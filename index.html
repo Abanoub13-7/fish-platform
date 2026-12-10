@@ -1,0 +1,43 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- Installed on a phone, this is how customers open the shop. The manifest gives
+         Android a real splash: the cream the site actually uses, and the artwork at its
+         own resolution instead of a shortcut's stretched favicon. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#001a3d" />
+    <title>fish-menu | منيو رقمي لمطاعم الأسماك</title>
+    <meta name="description" content="fish-menu: منيو رقمي لمطاعم الأسماك بأسعار يومية تتغير كل يوم، مع لوحة تحكم لصاحب المحل." />
+    <meta name="keywords" content="fish-menu, منيو أسماك, أسعار السمك اليوم, منيو رقمي" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="fish-menu" />
+    <meta property="og:title" content="fish-menu | منيو رقمي لمطاعم الأسماك" />
+    <meta property="og:description" content="منيو رقمي لمطاعم الأسماك بأسعار يومية." />
+    <meta property="og:locale" content="ar_EG" />
+
+    <!-- The Arabic face is served from our own host, so the first paint never waits on a
+         third-party stylesheet. The two weights the top of the menu uses are preloaded. -->
+    <link rel="preload" href="/fonts/tajawal-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/tajawal-arabic-700.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The splash's mark is fetched while the HTML is still parsing, so the first painted
+       splash frame already has the logo instead of an empty box and a bare bar. -->
+  <link rel="preload" as="image" href="/brand/platform-lockup-sm.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/brand/platform-lockup-dark-sm.webp" fetchpriority="high" />
+</head>
+  <body style="background-color: rgb(var(--frame))">
+    <div id="root"></div>
+    <!-- Loaded before the app, unversioned, so a stale or missing bundle cannot leave a
+         blank page with nothing to click. See public/boot.js. -->
+    <script src="/boot.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

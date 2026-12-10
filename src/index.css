@@ -1,0 +1,395 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/tajawal-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/tajawal-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/tajawal-arabic-500.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/tajawal-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/tajawal-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/tajawal-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/tajawal-arabic-800.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/tajawal-latin-800.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The built-in palette. src/lib/theme.ts replaces these on <html> when the shop has its own
+   colour, so a shop that sets nothing renders exactly as it always did. */
+:root {
+  --accent: 242 154 74;
+  --accent-51: 197 104 62;
+  --accent-67: 245 170 99;
+  --accent-73: 244 215 126;
+  --accent-74: 251 210 125;
+  --accent-80: 247 212 160;
+  --accent-84: 241 223 189;
+  --accent-93: 255 243 221;
+  --accent-94: 253 241 227;
+  --accent-95: 255 240 231;
+  --accent-96: 255 248 233;
+  --accent-98: 255 253 246;
+  --accent-98b: 253 252 249;
+  --accent-98bb: 255 253 245;
+  --accent-99: 255 253 250;
+  --accent-ink: 168 96 40;
+  --accent-ink-36: 149 99 34;
+  --accent-ink-38: 164 94 30;
+  --accent-ink-42: 155 106 60;
+  --accent-ink-44: 180 118 42;
+  --on-accent: 57 35 19;
+  --brand: 47 128 94;
+  --hero: 47 128 94;
+  --brand-17: 24 62 48;
+  --brand-19: 23 75 56;
+  --brand-24: 32 90 65;
+  --brand-29: 39 109 79;
+  --brand-34: 57 116 84;
+  --brand-78: 183 213 194;
+  --brand-82: 191 226 202;
+  --brand-88: 217 232 220;
+  --brand-89: 220 232 220;
+  --brand-92: 227 242 232;
+  --brand-92b: 233 239 232;
+  --brand-92bb: 228 243 233;
+  --brand-93: 231 243 235;
+  --brand-93b: 234 243 233;
+  --brand-94: 234 245 238;
+  --brand-94b: 234 244 237;
+  --brand-96: 242 250 243;
+  --brand-98: 247 251 248;
+  --brand-strong: 47 128 94;
+  --frame: 246 243 233;
+  --ink: 32 53 42;
+  --muted: 104 114 104;
+  --muted-35: 82 97 87;
+  --muted-36: 82 102 90;
+  --muted-40: 95 108 97;
+  --muted-42: 101 114 102;
+  --muted-43: 102 115 103;
+  --muted-43b: 100 117 106;
+  --muted-43bb: 100 118 107;
+  --muted-47: 113 129 118;
+  --muted-50: 124 132 123;
+  --muted-55: 138 145 135;
+  --muted-55b: 138 144 136;
+  --muted-61: 154 161 152;
+  --muted-64: 160 166 158;
+  --on-brand: 255 255 255;
+  --on-hero: 255 255 255;
+  --line: 232 224 210;
+  --line-81: 215 210 200;
+  --line-83: 222 213 199;
+  --line-85: 222 219 211;
+  --line-86: 229 222 209;
+  --line-86b: 230 223 211;
+  --line-88: 232 229 216;
+  --paper: 251 250 246;
+  --paper-90: 238 232 221;
+  --paper-91: 240 234 223;
+  --paper-92: 240 236 228;
+  --paper-92b: 240 238 231;
+  --paper-93: 243 240 232;
+  --paper-93b: 244 239 229;
+  --paper-93bb: 240 238 233;
+  --paper-95: 247 243 235;
+  --paper-95b: 247 247 239;
+  --paper-95bb: 246 248 239;
+  --paper-97: 250 248 243;
+  --brand-glow: rgb(47 128 94 / 0.2);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--frame));
+    color: rgb(var(--ink));
+    @apply font-body antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: rgb(var(--accent) / 0.4);
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
+}
+
+/* ---- Single-order invoice printing (see components/OrderInvoicePrint.tsx) ---- */
+.invoice-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 4mm;
+  }
+
+  html,
+  body.printing-invoice {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide the entire app; only the invoice portal is printed. */
+  body.printing-invoice > #root {
+    display: none !important;
+  }
+
+  body.printing-invoice .invoice-print-root {
+    display: block !important;
+  }
+
+  .invoice {
+    width: 100%;
+    max-width: 80mm;
+    margin: 0 auto;
+    color: #000;
+    font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .invoice-header {
+    text-align: center;
+  }
+
+  .invoice-store-ar {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+}
+
+
+/* ---- Branded loading screen ---- */
+.brand-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 32%, #fdfaf3 0%, #f7f4ec 55%, #edeae0 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 400ms ease, visibility 400ms ease;
+}
+/* The page arrives after the splash is gone, from its own background, so the handoff is a
+   fade up and never a blend of two screens. */
+#root.page-in { animation: brand-page-in 280ms ease-out both; }
+@keyframes brand-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root.page-in { animation: none; }
+}
+.brand-splash__content {
+  width: min(100%, 320px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.brand-splash__logo-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+/* The mark arrives once and settles. No loop: a splash that breathes forever reads as
+   decoration, and this screen is here to say "the page is coming", not to perform. */
+.brand-splash__logo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(64vw, 224px);
+  object-fit: contain;
+  animation: brand-mark-in 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+/* The three orange bars of the mark, filling one after another: the page is arriving. */
+.brand-splash__bars {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.brand-splash__bars > span {
+  display: block;
+  width: 26px;
+  height: 4px;
+  border-radius: 999px;
+  background: #fc7c01;
+  transform-origin: right center;
+  animation: brand-bar-fill 560ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.brand-splash__bars > span:nth-child(2) { animation-delay: 130ms; }
+.brand-splash__bars > span:nth-child(3) { animation-delay: 260ms; }
+.brand-splash__title {
+  margin: 0;
+  color: #001a3d;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+}
+.brand-splash__subtitle {
+  margin: 4px 0 0;
+  color: #5b6b80;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 15px;
+}
+@keyframes brand-mark-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes brand-bar-fill {
+  from { transform: scaleX(0); opacity: 0.35; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes brand-progress-slide {
+  0% { transform: translateX(-150%); }
+  100% { transform: translateX(250%); }
+}
+/* The customer's order page: while an order is in flight, the step it is on
+   breathes and a highlight travels along the line toward the next step, so the
+   page reads as moving rather than stuck. */
+.order-step-dot--current::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--brand) / 0.45);
+  animation: order-step-pulse 1.9s ease-out infinite;
+}
+@keyframes order-step-pulse {
+  0% { transform: scale(0.7); opacity: 0.85; }
+  70% { transform: scale(1.3); opacity: 0; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+.order-step-sweep {
+  animation: order-step-sweep 1.7s ease-in-out infinite;
+}
+@keyframes order-step-sweep {
+  0% { transform: translateX(-140%); opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { transform: translateX(320%); opacity: 0; }
+}
+[dir='rtl'] .order-step-sweep {
+  animation-direction: reverse;
+}
+.order-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.order-typing i {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.3;
+  animation: order-typing 1.2s ease-in-out infinite;
+}
+.order-typing i:nth-child(2) { animation-delay: 0.16s; }
+.order-typing i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes order-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-splash__logo, .brand-splash__bars > span {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+  .brand-splash, .brand-splash--leaving { transition: none; }
+  /* The menu keeps its small motions for everyone else; here they collapse to nothing. */
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,418 @@
+/* The staff worker. Two jobs:
+   1. show the notification the server sent, and open the order it is about when the
+      staff member taps it;
+   2. keep a copy of the console's own shell, so the board still opens when the phone
+      has no connection and the person can see the last thing it knew.
+
+   What it deliberately does not do: it never stores the shop's data. The customer
+   menu and its order pages open from the saved shell too, because a guest who scans a
+   table's card with no connection should still get the shop's menu, but the menu they
+   see comes from the copy the page itself saved on the phone and is labelled as that
+   copy. Nothing here can make an order look sent: the page refuses to send with no
+   connection, and the database refuses anything that never reached it. */
+
+/* The build this copy belongs to. The build step writes the real value in
+   (see vite.config.ts), so a deploy ships a worker whose cache has a new name, and
+   the old copy is deleted the moment this one takes over. */
+const BUILD = '__BUILD_ID__'
+/* The same public VAPID key the page subscribes with (public by definition). */
+const VAPID_PUBLIC_KEY = '__VAPID_PUBLIC_KEY__'
+const SHELL_CACHE = `shell-${BUILD}`
+
+/* The worker's own line in the trace. A push that the server sent, the push service
+   accepted, and the phone never drew is the one failure no server can see, so every
+   step the worker takes is stamped here: received, shown, or failed. Best effort
+   always: a trace that cannot be written must never stop an alert. */
+const TRACE_URL = '__TRACE_URL__'
+const TRACE_KEY = '__TRACE_KEY__'
+function trace(hop, orderId) {
+  if (!orderId || !TRACE_URL || !TRACE_KEY) return Promise.resolve()
+  return fetch(`${TRACE_URL}/rest/v1/rpc/push_trace_log`, {
+    method: 'POST',
+    headers: {
+      apikey: TRACE_KEY,
+      authorization: `Bearer ${TRACE_KEY}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ p_order_id: orderId, p_hop: hop }),
+  }).catch(() => undefined)
+}
+
+/* Every page the app serves from its own saved shell. */
+const SHELL_PATHS = [
+  /^\/s\/[^/]+\/admin(\/|$)/,
+  /^\/s\/[^/]+\/barista(\/|$)/,
+  /^\/platform(\/|$)/,
+  /^\/login\/?$/,
+  /^\/shops(\/|$)/,
+  /^\/account\//,
+  // The driver's own link. It holds no order data offline either: it opens on the
+  // same «مفيش نت، جرّب تاني» refusal instead of the browser's error page.
+  /^\/d\//,
+  // The guest's menu and the order pages under it. The shell is the same file for every
+  // shop; the shop's own name, prices and cart come from that phone's saved copy, keyed
+  // by shop, and the page says plainly that it is a saved copy and that nothing can be
+  // sent. A menu that cannot reach the shop therefore never looks like a live one.
+  /^\/s\/[^/]+\/?$/,
+  /^\/s\/[^/]+\/order(\/|$)/,
+  // The installed app opens at the manifest's start_url, which is the site root. A launch
+  // with no connection and no address bar must still land on the app, not on the
+  // browser's own error page.
+  /^\/$/,
+  /^\/index\.html$/,
+]
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(SHELL_CACHE)
+      // The whole shell, not just the page: the page plus every script and style it
+      // names. A saved page whose own files are missing is a blank screen, which is
+      // worse than no offline copy at all.
+      const page = await fetch(new Request('/index.html', { cache: 'reload' }))
+      if (page.ok) {
+        await cache.put('/index.html', page.clone())
+        const html = await page.text()
+        const assets = Array.from(html.matchAll(/\/assets\/[A-Za-z0-9_.\-]+\.(?:js|css)/g)).map((hit) => hit[0])
+        await Promise.all(assets.map(async (url) => {
+          try { await cache.add(new Request(url, { cache: 'reload' })) } catch { /* one missing file must not block the worker */ }
+        }))
+      }
+    } catch {
+      /* no copy means a board that needs a connection, not a broken worker */
+    }
+    await self.skipWaiting()
+  })())
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys()
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith('shell-') && name !== SHELL_CACHE)
+        .map((name) => caches.delete(name)),
+    )
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request
+  if (request.method !== 'GET') return
+  let url
+  try {
+    url = new URL(request.url)
+  } catch {
+    return
+  }
+  // Nothing from another origin is touched: the shop's orders live in the database
+  // and belong to whoever is signed in, not to this phone's disk.
+  if (url.origin !== self.location.origin) return
+  if (url.pathname === '/sw.js') return
+
+  if (request.mode === 'navigate') {
+    if (!SHELL_PATHS.some((pattern) => pattern.test(url.pathname))) return
+    event.respondWith(shellNavigation(request))
+    return
+  }
+
+  if (
+    /^\/assets\//.test(url.pathname) ||
+    /^\/(images|fonts)\//.test(url.pathname) ||
+    /\.(png|jpe?g|webp|svg|woff2?|css)$/.test(url.pathname)
+  ) {
+    event.respondWith(keepAsset(request))
+  }
+})
+
+/**
+ * The console page: the network first, every time.
+ *
+ * That is the whole guarantee that a cached copy never outlives a deploy. The copy
+ * is read only when the network does not answer at all, so a phone that is online
+ * always gets the current deploy on its very next load.
+ *
+ * A slow connection is not a failure. This used to give up after six seconds and
+ * answer from the copy, and on a phone that was still fetching the page that showed
+ * as a blank dark screen, or as the browser's own error page when there was no copy
+ * yet. The request is left to finish now; the copy is only for one that failed.
+ */
+async function shellNavigation(request) {
+  const cache = await caches.open(SHELL_CACHE)
+  try {
+    const response = await fetch(request)
+    if (response && response.ok) {
+      cache.put('/index.html', response.clone()).catch(() => {})
+    }
+    // A real answer from the server, even a bad one, is the server's to give.
+    return response
+  } catch {
+    const stored = await cache.match('/index.html')
+    // A saved shell is only worth serving if the script it runs is saved with it.
+    // Half a shell is a blank cream page, which is worse than saying what is happening.
+    if (stored && await shellComplete(cache, stored)) return stored
+    return new Response(UPDATING_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+  }
+}
+
+/** Whether the saved shell still has the script that mounts the app. */
+async function shellComplete(cache, stored) {
+  try {
+    const html = await stored.clone().text()
+    const entry = html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/)
+    if (!entry) return true
+    return Boolean(await cache.match(entry[0]))
+  } catch {
+    return true
+  }
+}
+
+/* Shown instead of a half shell: one line and one reload, once. */
+const UPDATING_PAGE = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>بنحدّث الصفحة</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#f6f3e9;color:#0a3d33;font-family:system-ui,-apple-system,sans-serif"><div style="text-align:center;padding:24px"><p style="font-weight:800;font-size:17px;margin:0 0 8px">بنحدّث الصفحة…</p><p style="font-size:13px;margin:0 0 16px;opacity:.75">افتح الصفحة تاني لو مااشتغلتش لوحدها.</p><a href="/" style="display:inline-block;padding:10px 18px;border-radius:12px;background:#0a3d33;color:#f6f3e9;font-weight:800;text-decoration:none;font-size:14px">تحديث</a></div><script>try{if(!sessionStorage.getItem('jm-shell-retry')){sessionStorage.setItem('jm-shell-retry','1');location.replace('/')}}catch(e){}</script></body></html>`
+
+/** Scripts, styles, fonts and pictures: from the copy when there is one, otherwise
+ *  from the network and kept for next time.
+ *
+ * A file served from the copy is fetched again in the background and replaced, so a
+ * stale body cannot outlive a deploy; a file the server no longer has is dropped from
+ * the copy instead of being served as a broken script. */
+/** A notification call that never settles would leave the worker waiting until Chrome
+ *  kills it, and then no trace row is written at all - which is exactly how an order can
+ *  look like it was never drawn. Every call is bounded, so the trace always ends with a
+ *  shown or a failed. */
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms)
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value) },
+      (error) => { clearTimeout(timer); reject(error) },
+    )
+  })
+}
+
+function isHtml(response) {
+  return (response.headers.get('content-type') || '').indexOf('text/html') === 0
+}
+
+async function keepAsset(request) {
+  const cache = await caches.open(SHELL_CACHE)
+  const isCode = /\.(js|css)$/.test(new URL(request.url).pathname)
+  // Code goes to the network first, always. The document is already network-first, but
+  // a launch could still pair a current document with a script the phone kept from an
+  // older build - and if that older build's script is what the saved document names, the
+  // page mounts from stale code at best and not at all at worst. The network answer wins
+  // whenever there is one; the saved copy is for a phone with no connection, which is
+  // the case that has to keep working.
+  if (isCode) {
+    try {
+      const fresh = await fetch(request)
+      if (fresh.ok && !isHtml(fresh)) {
+        cache.put(request, fresh.clone()).catch(() => {})
+        return fresh
+      }
+      const saved = await cache.match(request)
+      if (saved) return saved
+      return fresh
+    } catch {
+      const saved = await cache.match(request)
+      if (saved) return saved
+      return Response.error()
+    }
+  }
+  const stored = await cache.match(request)
+  if (stored) {
+    fetch(request).then((fresh) => {
+      // A file this deploy no longer has can answer with the site's HTML fallback
+      // instead of a 404. Storing that would put a page where a script belongs.
+      if (fresh.ok && !isHtml(fresh)) return cache.put(request, fresh.clone())
+      if (!fresh.ok || isHtml(fresh)) return cache.delete(request)
+      return undefined
+    }).catch(() => undefined)
+    return stored
+  }
+  const response = await fetch(request)
+  if (response.ok && response.type === 'basic' && !isHtml(response)) {
+    cache.put(request, response.clone()).catch(() => {})
+  }
+  return response
+}
+
+/* Whether the open board says it can play the chime itself. It starts false, and false
+   means the phone keeps its own notification sound: a quiet alert is a lost order, so
+   the fallback is always sound. */
+let boardCanRing = false
+
+/* The same note, kept on disk, because the browser stops an idle worker and the note
+   used to live only in its memory. A stopped worker then forgot the board was open,
+   took the loud path, and the phone played its own sound underneath the page's chime -
+   one order, two sounds. The note carries the moment it was written: older than a
+   minute it is not trusted, since the page may be gone and a silent notification with
+   nobody to ring is a lost alert. */
+const ALERT_STATE_CACHE = 'alert-state'
+const ALERT_READY_TTL_MS = 60000
+
+async function readBoardReady() {
+  try {
+    const cache = await caches.open(ALERT_STATE_CACHE)
+    const stored = await cache.match('/__alert-ready')
+    if (!stored) return false
+    const state = await stored.json()
+    return Boolean(state.ready) && Date.now() - Number(state.at) < ALERT_READY_TTL_MS
+  } catch {
+    return false
+  }
+}
+
+async function writeBoardReady(ready) {
+  try {
+    const cache = await caches.open(ALERT_STATE_CACHE)
+    await cache.put('/__alert-ready', new Response(JSON.stringify({ ready: Boolean(ready), at: Date.now() }), {
+      headers: { 'content-type': 'application/json' },
+    }))
+  } catch {
+    /* a note that cannot be kept is the old behaviour, never a lost alert */
+  }
+}
+
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'alert-ready') return
+  boardCanRing = Boolean(event.data.ready)
+  void writeBoardReady(boardCanRing)
+})
+
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = {}
+  }
+  const title = typeof data.title === 'string' && data.title ? data.title : 'طلب جديد'
+  const tag = typeof data.tag === 'string' ? data.tag : undefined
+  const options = {
+    body: typeof data.body === 'string' ? data.body : '',
+    icon: '/apple-touch-icon.png',
+    badge: '/apple-touch-icon.png',
+    dir: 'rtl',
+    lang: 'ar',
+    // A per-order tag with renotify: two orders are two separate alerts on screen,
+    // not one that quietly replaces the other.
+    tag,
+    renotify: Boolean(tag),
+    // Silent only when the board is on screen and says it can ring: then one sound
+    // plays, the shop's own, instead of the phone's default underneath it. With the
+    // app closed, in the background, or not yet unlocked for audio, the phone's sound
+    // is the only alert there is, so it is kept.
+    silent: false,
+    // The alert stays until the person deals with it, instead of sliding away after
+    // a few seconds while the phone is in a pocket.
+    requireInteraction: true,
+    // A repeated pattern reads as an alert; a single short buzz reads as a text.
+    vibrate: [0, 400, 180, 400, 180, 600],
+    data: { url: typeof data.url === 'string' ? data.url : '/' },
+  }
+  const orderId = tag ? tag.replace(/^order-/, '') : ''
+  // Stamped first, before anything that can fail: if this row is the last one for an
+  // order, the push did reach the phone and the fault is in drawing it; if it never
+  // appears, the push never got here at all and the showing code was never the issue.
+  const received = trace('worker_received', orderId)
+  event.waitUntil((async () => {
+    let shown = false
+    try {
+      let open = null
+      try {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        open = windows.find((client) => client.visibilityState === 'visible') || null
+      } catch {
+        open = null
+      }
+      // The live note first, then the one on disk: a worker that was stopped between
+      // the page's announcement and this push still knows the board can ring.
+      const canRing = boardCanRing || (await readBoardReady())
+      const ringHere = Boolean(open) && canRing
+      // Which sound path this order took, so the double-sound question is answered by
+      // the next real order instead of by opinion: silent means the page rang it.
+      const path = trace(ringHere ? 'worker_silent' : 'worker_loud', orderId)
+      if (open) {
+        // Told even when the board cannot chime: the page refreshes its list from this
+        // message, so the alert card is on screen in the same second as the banner
+        // instead of waiting for the next poll. Whether it also rings is the page's
+        // call, and it makes it from the audio state it actually has.
+        try { open.postMessage({ type: 'order-alert', orderId }) } catch { /* a closed tab needs nothing */ }
+      }
+      // A silent notification may not carry a vibration pattern or ask to re-alert:
+      // Chrome refuses the whole call with a TypeError, and the phone then draws
+      // nothing at all. That is exactly what happened on the 09:40 order - the board
+      // was open, so the chime was the sound, and the vibration pattern that came with
+      // it made the notification itself impossible. The pattern and the re-alert are
+      // dropped whenever the alert is silent, not the other way round.
+      const payload = { ...options, silent: !ringHere }
+      if (ringHere) {
+        delete payload.vibrate
+        payload.renotify = false
+      }
+      try {
+        await withTimeout(self.registration.showNotification(title, payload), 8000)
+        shown = true
+      } catch {
+        // Whatever the phone objected to, the order still has to be announced: the
+        // smallest notification that every browser accepts, instead of none.
+        try {
+          await withTimeout(self.registration.showNotification(title, { body: options.body, icon: options.icon, data: options.data }), 5000)
+          shown = true
+        } catch {
+          shown = false
+        }
+      }
+    } catch {
+      // A notification the phone refused to draw: said out loud in the trace instead
+      // of vanishing, because the order is already real and nobody was told.
+      shown = false
+    }
+    await Promise.allSettled([received, path, trace(shown ? 'worker_shown' : 'worker_failed', orderId)])
+  })())
+})
+
+/* The push service can hand a phone a new endpoint on its own, without the page ever
+   running: a browser update, a token rotation, a long silence. When that happens the row
+   the server has is the old endpoint, and an alert sent to it is accepted by the push
+   service and never shown — which is exactly how an order rings silently. Re-subscribe
+   here, so the next console load finds a live subscription and saves it again. */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const key = self.registration.pushManager && VAPID_PUBLIC_KEY
+  event.waitUntil((async () => {
+    try {
+      if (!key) return
+      await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: VAPID_PUBLIC_KEY,
+      })
+    } catch {
+      /* the page re-subscribes on its next load anyway */
+    }
+  })())
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const existing = windows.find((client) => client.url.startsWith(self.location.origin))
+      if (existing) {
+        await existing.focus()
+        if (typeof existing.navigate === 'function') {
+          try {
+            await existing.navigate(target)
+          } catch {
+            /* a window that refuses to navigate is still focused, which is enough */
+          }
+        }
+        return
+      }
+      await self.clients.openWindow(target)
+    })(),
+  )
+})

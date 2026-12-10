@@ -1,0 +1,1627 @@
+/**
+ * The order layer, as one router.
+ *
+ * Every operation takes a plain `db` object and plain arguments, so the whole flow can be
+ * tested without Appwrite and deployed without rewriting a line. `db` is:
+ *
+ *   list(collection, queries)            -> rows
+ *   create(collection, id, data)         -> row
+ *   update(collection, id, data)         -> row
+ *   remove(collection, id)               -> void
+ *   get(collection, id)                  -> row | null
+ *
+ * The rules that matter, and why:
+ * - An order never exists without a table. A guest with no QR cannot order, and the server
+ *   refuses rather than trusting the page.
+ * - A table's token is what opens a session; the number is never enough, so nobody can
+ *   type "table 3" from home and order onto someone's bill.
+ * - A closed session cannot take an order, and an order's status only moves forward.
+ */
+
+import { newOrderPayload, pushConfigured, sendToShop } from './push.js'
+
+// The console's own vocabulary, not a parallel one: a table order ends at «مكتمل»
+// (`completed`), which is the status every total in the app counts as money. The
+// order layer used to end at `done`, a name nothing else in the app knew, so a
+// finished order never counted as settled revenue anywhere.
+const ORDER_STATUSES = ['new', 'preparing', 'ready', 'completed']
+const LEGACY_STATUS_ALIASES = { done: 'completed' }
+const MANAGE_ROLES = ['owner', 'manager']
+
+export class ApiError extends Error {
+  constructor(code, message) {
+    super(message || code)
+    this.code = code
+  }
+}
+
+function nowIso() {
+  return new Date().toISOString()
+}
+
+function newId() {
+  // Appwrite accepts a client-made id; 20 chars of entropy is plenty for a row id.
+  return crypto.randomUUID().replace(/-/g, '').slice(0, 20)
+}
+
+function newToken() {
+  return crypto.randomUUID()
+}
+
+/** A short code a person can say out loud, like the ones on the juice board. */
+function displayCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let code = ''
+  for (let i = 0; i < 5; i += 1) code += alphabet[Math.floor(Math.random() * alphabet.length)]
+  return `CD-${code}`
+}
+
+function num(value) {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+async function requireRole(db, shopId, userId, roles) {
+  if (!userId) throw new ApiError('unauthorized', 'Sign in first.')
+  const rows = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'equal', attribute: 'user_id', values: [userId] },
+  ])
+  const role = rows[0]?.role
+  if (!role) throw new ApiError('forbidden', 'Not a member of this shop.')
+  if (roles && !roles.includes(role)) throw new ApiError('forbidden', `Needs one of: ${roles.join(', ')}.`)
+  return role
+}
+
+async function sessionById(db, sessionId) {
+  const session = await db.get('table_sessions', sessionId)
+  if (!session) throw new ApiError('table-required', 'This order needs a table.')
+  return session
+}
+
+/** The guest's order. Table session required, prices recomputed here, never trusted from the page. */
+async function createOrder(db, { shop_id, table_session_id, items, notes }) {
+  if (!shop_id) throw new ApiError('shop-required', 'No shop.')
+  const session = await sessionById(db, table_session_id)
+  if (session.shop_id !== shop_id) throw new ApiError('table-required', 'That table belongs to another shop.')
+  if (session.status !== 'open') throw new ApiError('table-closed', 'This table is closed.')
+
+  const lines = Array.isArray(items) ? items.filter((line) => num(line.quantity) > 0) : []
+  if (!lines.length) throw new ApiError('empty-order', 'No dishes in the order.')
+
+  // Prices come from the shop's own price table, not from the page: the guest's browser
+  // never decides what a kilo costs. The newest row for the dish is today's price, and a
+  // half-kilo uses the half price the shop set for that day.
+  // The guest's cart carries ids and sizes, not names: the name on the order is the
+  // shop's own, read here, so the board and the customer's own page never show a dish
+  // with no name on it.
+  const shopItems = await db.list('items', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'limit', values: [1000] },
+  ])
+  const nameById = new Map(shopItems.map((item) => [String(item.$id), String(item.name_ar ?? '')]))
+
+  const priceCache = new Map()
+  async function priceFor(line) {
+    const key = String(line.product_id ?? '')
+    if (priceCache.has(key)) return priceCache.get(key)
+    const rows = await db.list('prices', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'equal', attribute: 'item_id', values: [key] },
+      { method: 'orderDesc', attribute: 'date' },
+      { method: 'limit', values: [1] },
+    ])
+    priceCache.set(key, rows[0] ?? null)
+    return rows[0] ?? null
+  }
+
+  // Every price is read here, from the shop's own tables, in piasters. The browser
+  // sends what the guest chose (a weight, a cooking method, add-on ids with counts);
+  // it never sends a number that becomes money. Rounding happens once, per line.
+  const addonRows = await db.list('addons', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'limit', values: [500] },
+  ])
+  const addonById = new Map(addonRows.map((row) => [String(row.$id), row]))
+  const unitById = new Map(shopItems.map((item) => [String(item.$id), String(item.unit ?? '')]))
+  const piasters = (value) => Math.round(num(value) * 100)
+  const quarter = (value) => Math.round(num(value) * 4) / 4
+
+  const priced = []
+  for (const line of lines) {
+    const productId = String(line.product_id ?? '')
+    const quantity = Math.max(1, Math.floor(num(line.quantity)))
+    const priceRow = await priceFor(line)
+    if (!priceRow) throw new ApiError('no-price', 'This dish has no price today.')
+    const kiloPrice = piasters(priceRow.price)
+    const isKilo = String(unitById.get(productId) ?? '').includes('كيلو')
+    // A weight the guest typed: fractions are the point, so it is rounded to the
+    // nearest quarter rather than refused, and it can never be zero or negative.
+    const weight = isKilo ? Math.max(0.25, quarter(line.weight_kg)) : null
+    const base = isKilo ? Math.round(kiloPrice * weight) : kiloPrice
+
+    const chosen = Array.isArray(line.addons) ? line.addons : []
+    const addons = []
+    let addonsEach = 0
+    for (const pick of chosen) {
+      const row = addonById.get(String(pick.id ?? pick.addon_id ?? ''))
+      if (!row || row.active === false) continue
+      const count = Math.max(1, Math.floor(num(pick.quantity ?? pick.qty ?? 1)))
+      const unit = piasters(row.price)
+      addons.push({ id: String(row.$id), name: String(row.name_ar ?? ''), name_en: row.name_en ?? null, price: unit / 100, quantity: count })
+      addonsEach += unit * count
+    }
+    const lineTotal = (base + addonsEach) * quantity
+    priced.push({
+      product_id: productId,
+      product_name_snapshot: String(nameById.get(productId) ?? line.product_name ?? ''),
+      size: String(line.size ?? ''),
+      quantity,
+      unit_price: kiloPrice / 100,
+      subtotal: lineTotal / 100,
+      notes: line.notes ? String(line.notes).slice(0, 2000) : null,
+      addons,
+      addons_total: (addonsEach * quantity) / 100,
+      weight_kg: weight,
+      cooking: line.cooking ? String(line.cooking).slice(0, 64) : null,
+    })
+  }
+
+  const total = Math.round(priced.reduce((sum, line) => sum + line.subtotal * 100, 0)) / 100
+  const id = newId()
+  const createdAt = nowIso()
+
+  const order = await db.create('orders', id, {
+    shop_id,
+    display_code: displayCode(),
+    status: 'new',
+    public_token: newToken(),
+    table_session_id: session.$id ?? session.id,
+    table_number: session.table_number,
+    channel: 'dine-in',
+    notes: notes ? String(notes).slice(0, 2000) : null,
+    total_amount: total,
+    created_at: createdAt,
+    updated_at: createdAt,
+  })
+
+  for (const line of priced) {
+    await db.create('order_items', newId(), { order_id: id, ...line })
+  }
+
+  // The staff phones hear about it after the order is safely stored, never before, and
+  // never at the cost of the order: the guest's request has already succeeded here.
+  // Awaited so the attempt and its counts land in this execution's own log, and wrapped
+  // so a push failure can never fail an order that is already stored.
+  try {
+    await sendToShop(db, shop_id, newOrderPayload({ ...order, shop_id }))
+  } catch {
+    // The order stands; the alert is the part that failed.
+  }
+
+  return { order: { ...order, items: priced } }
+}
+
+async function orderByToken(db, { token }) {
+  if (!token) throw new ApiError('token-required', 'No order token.')
+  const rows = await db.list('orders', [{ method: 'equal', attribute: 'public_token', values: [String(token)] }])
+  const order = rows[0]
+  if (!order) throw new ApiError('not-found', 'No such order.')
+  const items = await db.list('order_items', [{ method: 'equal', attribute: 'order_id', values: [order.$id ?? order.id] }])
+  return {
+    order: {
+      ...order,
+      id: order.$id ?? order.id,
+      items: items.map((item) => ({ ...item, id: item.$id ?? item.id })),
+    },
+  }
+}
+
+/** What the board reads: the shop's live orders, newest first, each with its dishes. */
+async function listOrdersShop(db, { shop_id, limit, user_id }) {
+  if (!shop_id) throw new ApiError('shop-required', 'No shop.')
+  // The board is staff-only. Without this a guest could read every order of a shop.
+  await requireRole(db, shop_id, user_id, null)
+  const orders = await db.list('orders', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [Math.min(Math.max(Number(limit) || 60, 1), 200)] },
+  ])
+  const withItems = []
+  for (const order of orders) {
+    const items = await db.list('order_items', [
+      { method: 'equal', attribute: 'order_id', values: [order.$id ?? order.id] },
+    ])
+    withItems.push({
+      ...order,
+      id: order.$id ?? order.id,
+      items: items.map((item) => ({ ...item, id: item.$id ?? item.id })),
+    })
+  }
+  return { orders: withItems }
+}
+
+/** Status only ever moves forward: new → preparing → ready → done. */
+async function advanceOrderStatus(db, { order_id, status, user_id, shop_id }) {
+  // A caller still asking for the old name is served the same end state.
+  const wanted = LEGACY_STATUS_ALIASES[status] ?? status
+  if (!ORDER_STATUSES.includes(wanted)) throw new ApiError('bad-status', 'Unknown status.')
+  const order = await db.get('orders', order_id)
+  if (!order) throw new ApiError('not-found', 'No such order.')
+  await requireRole(db, order.shop_id ?? shop_id, user_id, null)
+  const current = ORDER_STATUSES.indexOf(LEGACY_STATUS_ALIASES[order.status] ?? order.status)
+  const next = ORDER_STATUSES.indexOf(wanted)
+  status = wanted
+  if (next < current) throw new ApiError('status-backwards', 'An order cannot go back.')
+  const updated = await db.update('orders', order_id, { status, updated_at: nowIso() })
+  return { order: updated }
+}
+
+async function tableByToken(db, token) {
+  if (!token) throw new ApiError('token-required', 'No table code.')
+  const rows = await db.list('shop_tables', [{ method: 'equal', attribute: 'access_token', values: [String(token)] }])
+  const table = rows[0]
+  if (!table) throw new ApiError('table-unknown', 'This code is not a table of this shop.')
+  return table
+}
+
+/** A scanned QR opens the table, or hands back the session already open on it.
+ *  Only the scan may open one: the caller has to say so. A page reading an old
+ *  confirmation must never put a table back on the owner's board. */
+async function openTableSessionByToken(db, { token, open: mayOpen }) {
+  const table = await tableByToken(db, token)
+  const openRows = await db.list('table_sessions', [
+    { method: 'equal', attribute: 'shop_id', values: [table.shop_id] },
+    { method: 'equal', attribute: 'table_number', values: [table.table_number] },
+    { method: 'equal', attribute: 'status', values: ['open'] },
+  ])
+  if (openRows[0]) return { session: openRows[0], session_id: openRows[0].$id, table_number: table.table_number, shop_id: table.shop_id, resumed: true }
+  if (mayOpen !== true && mayOpen !== 'true') {
+    throw new ApiError('table-closed', `Table is closed:${table.table_number}`)
+  }
+  const session = await db.create('table_sessions', newId(), {
+    shop_id: table.shop_id,
+    table_number: table.table_number,
+    status: 'open',
+    opened_at: nowIso(),
+  })
+  return { session, session_id: session.$id, table_number: table.table_number, shop_id: table.shop_id, resumed: false }
+}
+
+async function tableSessionStatus(db, { session_id }) {
+  const session = await db.get('table_sessions', session_id)
+  if (!session) return { status: 'unknown' }
+  return { status: session.status, table_number: session.table_number }
+}
+
+async function listTables(db, { shop_id, user_id, open_only }) {
+  await requireRole(db, shop_id, user_id, null)
+  const tables = await db.list('shop_tables', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'table_number' },
+  ])
+  const open = await db.list('table_sessions', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'status', values: ['open'] },
+  ])
+  const byNumber = new Map(open.map((session) => [session.table_number, session]))
+  // The board wants a little more than "is it open": when the visit started, and what
+  // is on the bill so far. Both are read per open session, which is a handful of rows.
+  const tablesOut = []
+  for (const table of tables) {
+    const session = byNumber.get(table.table_number)
+    // The board asks for the tables people are sitting at; the tables screen asks for all.
+    if (open_only && !session) continue
+    const sessionId = session ? (session.$id ?? session.id) : null
+    let ordersCount = 0
+    let ordersTotal = 0
+    if (sessionId) {
+      const rows = await db.list('orders', [
+        { method: 'equal', attribute: 'table_session_id', values: [sessionId] },
+      ])
+      ordersCount = rows.length
+      ordersTotal = rows.reduce((sum, row) => sum + num(row.total_amount), 0)
+    }
+    tablesOut.push({
+      table_number: table.table_number,
+      session_id: sessionId,
+      opened_at: session?.opened_at ?? null,
+      orders_count: ordersCount,
+      orders_total: ordersTotal,
+      open: Boolean(sessionId),
+    })
+  }
+  return { tables: tablesOut }
+}
+
+async function tableTokens(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const tables = await db.list('shop_tables', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'table_number' },
+  ])
+  return { tokens: tables.map((table) => ({ table_number: table.table_number, access_token: table.access_token })) }
+}
+
+/**
+ * The owner sets how many tables the shop has. Growing adds tables with their own tokens.
+ * Shrinking removes the highest numbers, but never a table someone is sitting at.
+ */
+async function setTableCount(db, { shop_id, count, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const target = Math.max(0, Math.floor(num(count)))
+  const tables = await db.list('shop_tables', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'table_number' },
+  ])
+  const open = await db.list('table_sessions', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'status', values: ['open'] },
+  ])
+  const openNumbers = new Set(open.map((session) => session.table_number))
+
+  for (const table of tables) {
+    if (table.table_number <= target) continue
+    if (openNumbers.has(table.table_number)) {
+      throw new ApiError('table-open', `Table ${table.table_number} is open right now.`)
+    }
+    await db.remove('shop_tables', table.$id ?? table.id)
+  }
+  const highest = tables.reduce((max, table) => Math.max(max, table.table_number), 0)
+  for (let number = Math.max(highest + 1, 1); number <= target; number += 1) {
+    if (tables.some((table) => table.table_number === number)) continue
+    await db.create('shop_tables', newId(), { shop_id, table_number: number, access_token: newToken() })
+  }
+  return listTables(db, { shop_id, user_id })
+}
+
+async function closeTableSession(db, { session_id, shop_id, table_number, user_id }) {
+  // The console closes a table by its number; the guest's page knows the session id.
+  let id = session_id
+  if (!id && shop_id && table_number != null) {
+    const open = await db.list('table_sessions', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'equal', attribute: 'table_number', values: [Number(table_number)] },
+      { method: 'equal', attribute: 'status', values: ['open'] },
+    ])
+    if (!open[0]) throw new ApiError('table-required', 'That table is not open.')
+    id = open[0].$id ?? open[0].id
+  }
+  const session = await sessionById(db, id)
+  await requireRole(db, session.shop_id, user_id, null)
+  const updated = await db.update('table_sessions', id, { status: 'closed', closed_at: nowIso() })
+  return { session: updated }
+}
+
+async function staffOpenTable(db, { shop_id, table_number, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const open = await db.list('table_sessions', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'table_number', values: [Number(table_number)] },
+    { method: 'equal', attribute: 'status', values: ['open'] },
+  ])
+  if (open[0]) return { session: open[0], resumed: true }
+  const session = await db.create('table_sessions', newId(), {
+    shop_id,
+    table_number: Number(table_number),
+    status: 'open',
+    opened_at: nowIso(),
+  })
+  return { session, resumed: false }
+}
+
+async function isShopStaff(db, { shop_id, user_id }) {
+  if (!user_id) return { role: null }
+  const rows = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'user_id', values: [user_id] },
+  ])
+  return { role: rows[0]?.role ?? null }
+}
+
+
+/** The shops this login belongs to, with its role in each. Every console page asks this
+ *  first, so it is answered from the staff table the order layer already keeps. */
+async function myShops(db, { user_id }) {
+  if (!user_id) throw new ApiError('unauthorized', 'Sign in first.')
+  const rows = await db.list('staff', [{ method: 'equal', attribute: 'user_id', values: [user_id] }])
+  const shops = []
+  for (const row of rows) {
+    const shop = await db.get('shops', row.shop_id)
+    shops.push({
+      shop_id: row.shop_id,
+      name_ar: shop?.name_ar ?? row.shop_id,
+      name_en: shop?.name_en ?? null,
+      role: row.role,
+    })
+  }
+  return { shops }
+}
+
+/** Platform administration is a separate platform-level table this shop does not use. */
+/** The platform owner is the account carrying the platform-admin label. Read from the
+ *  account itself, so the answer cannot drift from who actually holds it. */
+async function amIPlatformAdmin(db, { user_id }) {
+  if (!user_id) return { platformAdmin: false }
+  const user = await db.userById(user_id)
+  const labels = Array.isArray(user?.labels) ? user.labels : []
+  return { platformAdmin: labels.includes('platformadmin') || labels.includes('platform-admin') }
+}
+
+
+/** Who works at this shop, with the email the owner knows them by. Owner and manager only. */
+async function staffList(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const rows = await db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
+  const members = []
+  for (const row of rows) {
+    const user = await db.userById(row.user_id)
+    members.push({
+      user_id: row.user_id,
+      email: user?.email ?? null,
+      role: row.role,
+      member_since: row.created_at,
+    })
+  }
+  return { staff: members }
+}
+
+/** Adds someone who already has an account on the platform; it never makes a login. */
+async function staffAdd(db, { shop_id, email, role, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  if (!email) throw new ApiError('email-required', 'No email.')
+  if (!['owner', 'admin', 'barista'].includes(role)) throw new ApiError('bad-role', 'Unknown role.')
+  const found = await db.usersByEmail(String(email).trim())
+  const user = found[0]
+  if (!user) throw new ApiError('user-not-found', 'No account with that email.')
+  const existing = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'user_id', values: [user.$id] },
+  ])
+  if (existing[0]) throw new ApiError('already-staff', 'Already a member of this shop.')
+  await db.create('staff', `staff_${shop_id}_${user.$id}`.slice(0, 36), {
+    shop_id,
+    user_id: user.$id,
+    role,
+    created_at: nowIso(),
+  })
+  return { added: user.$id }
+}
+
+async function staffSetRole(db, { shop_id, target_user_id, user_id, role }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  if (!['owner', 'admin', 'barista'].includes(role)) throw new ApiError('bad-role', 'Unknown role.')
+  const rows = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'user_id', values: [target_user_id] },
+  ])
+  if (!rows[0]) throw new ApiError('not-staff', 'Not a member of this shop.')
+  await db.update('staff', rows[0].$id ?? rows[0].id, { role })
+  return { updated: target_user_id, role }
+}
+
+async function staffRemove(db, { shop_id, target_user_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  if (target_user_id === user_id) throw new ApiError('self-remove', 'You cannot remove yourself.')
+  const rows = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'user_id', values: [target_user_id] },
+  ])
+  if (!rows[0]) throw new ApiError('not-staff', 'Not a member of this shop.')
+  // A shop with no owner can never be recovered from inside the console, so the last
+  // owner stays until another owner exists.
+  if (rows[0].role === 'owner') {
+    const owners = await db.list('staff', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'equal', attribute: 'role', values: ['owner'] },
+    ])
+    if (owners.length <= 1) throw new ApiError('last-owner', 'This is the shop\'s only owner.')
+  }
+  await db.remove('staff', rows[0].$id ?? rows[0].id)
+  return { removed: target_user_id }
+}
+
+/** Every order of one trading day, newest first, with its dishes. The overview and the
+ *  day report both read this, so the numbers come from the same rows the board shows. */
+async function listOrdersForDay(db, { shop_id, from, to, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const orders = await db.list('orders', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'greaterThanEqual', attribute: 'created_at', values: [from] },
+    { method: 'lessThan', attribute: 'created_at', values: [to] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [200] },
+  ])
+  const out = []
+  for (const order of orders) {
+    const items = await db.list('order_items', [{ method: 'equal', attribute: 'order_id', values: [order.$id ?? order.id] }])
+    out.push({
+      ...order,
+      id: order.$id ?? order.id,
+      items: items.map((item) => ({ ...item, id: item.$id ?? item.id })),
+    })
+  }
+  return { orders: out }
+}
+
+
+/** One row per device: the endpoint is the key, so a rotated endpoint is a new row. */
+async function savePushSubscription(db, { endpoint, p256dh, auth, shop_id, user_agent, user_id }) {
+  if (!user_id) throw new ApiError('sign-in-required', 'Sign in first.')
+  await requireRole(db, shop_id, user_id, null)
+  if (!endpoint || !p256dh || !auth) throw new ApiError('subscription-incomplete', 'The device sent no keys.')
+  const rowId = String(endpoint).slice(-36).replace(/[^A-Za-z0-9._-]/g, '_')
+  const data = {
+    endpoint: String(endpoint),
+    p256dh: String(p256dh),
+    auth: String(auth),
+    shop_id,
+    user_id,
+    user_agent: user_agent ? String(user_agent).slice(0, 120) : null,
+    last_seen: nowIso(),
+    dead_at: null,
+  }
+  const updated = await db.update('push_subscriptions', rowId, data)
+  if (!updated) await db.create('push_subscriptions', rowId, data)
+  return { saved: true, id: rowId }
+}
+
+async function findPushSubscription(db, { endpoint, user_id }) {
+  if (!user_id) throw new ApiError('sign-in-required', 'Sign in first.')
+  const rows = await db.list('push_subscriptions', [{ method: 'equal', attribute: 'endpoint', values: [String(endpoint)] }])
+  const row = rows[0]
+  if (!row) return { subscription: null }
+  return { subscription: { id: row.$id ?? row.id, endpoint: row.endpoint, dead_at: row.dead_at ?? null } }
+}
+
+async function touchPushSubscription(db, { id, endpoint, user_id }) {
+  if (!user_id) throw new ApiError('sign-in-required', 'Sign in first.')
+  if (id) {
+    await db.update('push_subscriptions', String(id), { last_seen: nowIso() })
+    return { touched: true }
+  }
+  const rows = await db.list('push_subscriptions', [{ method: 'equal', attribute: 'endpoint', values: [String(endpoint)] }])
+  const row = rows[0]
+  if (row) await db.update('push_subscriptions', row.$id ?? row.id, { last_seen: nowIso() })
+  return { touched: Boolean(row) }
+}
+
+async function removePushSubscription(db, { endpoint, user_id }) {
+  if (!user_id) throw new ApiError('sign-in-required', 'Sign in first.')
+  const rows = await db.list('push_subscriptions', [
+    { method: 'equal', attribute: 'endpoint', values: [String(endpoint)] },
+    { method: 'equal', attribute: 'user_id', values: [user_id] },
+  ])
+  for (const row of rows) await db.remove('push_subscriptions', row.$id ?? row.id)
+  return { removed: rows.length }
+}
+
+/** Proves the whole path on one phone: the same sender the order uses, one device set. */
+async function pushSelfTest(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  return await sendToShop(db, shop_id, {
+    title: 'تنبيه تجريبي',
+    body: 'الإشعارات شغالة على الجهاز ده',
+    url: `/s/${shop_id}/barista`,
+    tag: 'push-self-test',
+  })
+}
+
+async function pushStatus(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const rows = await db.list('push_subscriptions', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
+  return { configured: pushConfigured(), devices: rows.filter((row) => !row.dead_at).length }
+}
+
+
+/** The archive: the shop's whole history, paged, with the filters the screen offers.
+ *  `settled` is the screen's own word for the finished set, not a stored status. */
+async function listOrdersArchive(db, { shop_id, from, to, status, channel, search, limit, offset, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const filters = [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }]
+  if (from) filters.push({ method: 'greaterThanEqual', attribute: 'created_at', values: [String(from)] })
+  if (to) filters.push({ method: 'lessThan', attribute: 'created_at', values: [String(to)] })
+  if (status === 'settled') filters.push({ method: 'equal', attribute: 'status', values: ['completed'] })
+  else if (status) filters.push({ method: 'equal', attribute: 'status', values: [String(status)] })
+  if (channel) filters.push({ method: 'equal', attribute: 'channel', values: [String(channel)] })
+
+  const size = Math.min(200, Math.max(1, Math.floor(num(limit) || 50)))
+  const skip = Math.max(0, Math.floor(num(offset) || 0))
+  const total = await db.count('orders', filters)
+  let rows = await db.list('orders', [
+    ...filters,
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [size] },
+    { method: 'offset', values: [skip] },
+  ])
+  const needle = search ? String(search).trim().toLowerCase() : ''
+  if (needle) {
+    rows = rows.filter((row) => String(row.display_code ?? '').toLowerCase().includes(needle)
+      || String(row.customer_phone ?? '').includes(needle))
+  }
+  return {
+    total,
+    rows: rows.map((row) => ({
+      id: row.$id ?? row.id,
+      display_code: row.display_code ?? '',
+      created_at: row.created_at,
+      channel: row.channel ?? null,
+      table_number: row.table_number ?? null,
+      customer_name: row.customer_name ?? null,
+      customer_phone: row.customer_phone ?? null,
+      total_amount: num(row.total_amount),
+      status: row.status,
+      handled_by: null,
+    })),
+  }
+}
+
+
+/** The menu screen's own catalogue: one row per product and size, with today's price.
+ *  Same shape the console already parses, assembled from items, categories and the
+ *  newest price row of each item. */
+async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const [items, categories, prices] = await Promise.all([
+    db.list('items', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'orderAsc', attribute: 'sort' },
+      { method: 'limit', values: [500] },
+    ]),
+    db.list('categories', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'limit', values: [200] },
+    ]),
+    db.list('prices', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'orderDesc', attribute: 'date' },
+      { method: 'limit', values: [2000] },
+    ]),
+  ])
+
+  const latest = new Map()
+  for (const price of prices) {
+    const key = String(price.item_id ?? '')
+    if (key && !latest.has(key)) latest.set(key, price)
+  }
+
+  const rows = []
+  items.forEach((item, index) => {
+    const id = String(item.$id ?? item.id)
+    const price = latest.get(id)
+    const category = categories.find((row) => String(row.$id ?? row.id) === String(item.category_id))
+    const unit = String(item.unit ?? 'كيلو')
+    const halfLabel = unit === 'طبق' ? null : 'نصف كيلو'
+    const base = {
+      product_id: id,
+      product_name: String(item.name_ar ?? ''),
+      product_name_en: item.name_en ?? null,
+      ingredients: item.notes_ar ?? null,
+      ingredients_en: null,
+      category_id: String(item.category_id ?? ''),
+      category_name: String(category?.name_ar ?? ''),
+      category_name_en: category?.name_en ?? null,
+      subcategory_id: null,
+      subcategory_name: null,
+      subcategory_name_en: null,
+      product_sort_order: num(item.sort ?? index),
+      is_active: price ? price.available !== false : false,
+      product_is_active: item.active !== false,
+      seasonal_price: false,
+      en_reviewed: false,
+    }
+    rows.push({ ...base, size: unit, unit_price: price ? num(price.price) : 0, size_sort_order: 0 })
+    if (halfLabel && price && price.half_price != null) {
+      rows.push({ ...base, size: halfLabel, unit_price: num(price.half_price), size_sort_order: 1 })
+    }
+  })
+  return rows
+}
+
+
+/* ---- the menu's write side -------------------------------------------------
+   The console edits this shop's own tables: items, prices and categories. Every
+   operation checks that the caller manages the shop before it writes, and every
+   price it writes is dated today, so the shop's history is never rewritten. */
+
+function todayInShopZone() {
+  // Cairo is the shop's trading zone; en-CA gives YYYY-MM-DD directly.
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+}
+
+function priceRowId(itemId, date) {
+  return `${String(itemId).replace(/[^A-Za-z0-9._-]/g, '_')}_${String(date).replace(/-/g, '')}`
+}
+
+function isHalfSize(size) {
+  return /نص|half/i.test(String(size))
+}
+
+/** The newest price row of an item, or null. */
+async function latestPrice(db, shopId, itemId) {
+  const rows = await db.list('prices', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'equal', attribute: 'item_id', values: [String(itemId)] },
+    { method: 'orderDesc', attribute: 'date' },
+    { method: 'limit', values: [1] },
+  ])
+  return rows[0] ?? null
+}
+
+/** One catalogue row in the shape the console parses. */
+async function catalogRow(db, shopId, item, size) {
+  const price = await latestPrice(db, shopId, item.$id ?? item.id)
+  const categories = await db.list('categories', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }])
+  const category = categories.find((row) => String(row.$id ?? row.id) === String(item.category_id))
+  const unit = String(item.unit ?? 'كيلو')
+  const half = isHalfSize(size)
+  return {
+    product_id: String(item.$id ?? item.id),
+    product_name: String(item.name_ar ?? ''),
+    product_name_en: item.name_en ?? null,
+    ingredients: item.notes_ar ?? null,
+    ingredients_en: null,
+    category_id: String(item.category_id ?? ''),
+    category_name: String(category?.name_ar ?? ''),
+    category_name_en: category?.name_en ?? null,
+    subcategory_id: null,
+    subcategory_name: null,
+    subcategory_name_en: null,
+    product_sort_order: num(item.sort),
+    size: half ? 'نصف كيلو' : unit,
+    unit_price: price ? num(half ? price.half_price ?? num(price.price) / 2 : price.price) : 0,
+    size_sort_order: half ? 1 : 0,
+    is_active: price ? price.available !== false : false,
+    product_is_active: item.active !== false,
+    seasonal_price: false,
+    en_reviewed: false,
+  }
+}
+
+async function updateCatalogPrice(db, { product_id, size, unit_price, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const price = num(unit_price)
+  if (!(price > 0)) throw new ApiError('bad-price', 'Enter a price above zero.')
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const date = todayInShopZone()
+  const id = priceRowId(product_id, date)
+  const half = isHalfSize(size)
+  const existing = await priceRowFor(db, shop_id, product_id, date)
+  if (existing) {
+    await db.update('prices', existing.$id, half ? { half_price: price, available: true } : { price, available: true })
+  } else {
+    await db.create('prices', id, {
+      shop_id,
+      item_id: String(product_id),
+      date,
+      price,
+      half_price: half ? price : null,
+      available: true,
+    })
+  }
+  return await catalogRow(db, shop_id, item, size)
+}
+
+/** A shop's price row can be seeded as `pr_<item>` or written as `<item>_<date>`.
+ *  Always update the row that already covers that item and date; creating a second
+ *  one would leave the menu reading whichever row Appwrite happened to return. */
+async function priceRowFor(db, shopId, itemId, date, cache = null) {
+  const rows = cache ?? await db.list('prices', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'equal', attribute: 'date', values: [date] },
+    { method: 'limit', values: [2000] },
+  ])
+  return rows.find((row) => String(row.item_id) === String(itemId)) ?? null
+}
+
+/** The shop's own identity: the name, phones and addresses a customer sees, and the
+ *  cover photo on the menu. Only an owner or manager of this shop can read or write it. */
+/** Platform-owner reads. The label on the account is the whole authority check. */
+async function requirePlatformAdmin(db, userId) {
+  if (!userId) throw new ApiError('unauthorized', 'Sign in first.')
+  const user = await db.userById(userId)
+  const labels = Array.isArray(user?.labels) ? user.labels : []
+  if (!labels.includes('platformadmin') && !labels.includes('platform-admin')) {
+    throw new ApiError('forbidden', 'Platform owner only.')
+  }
+  return user
+}
+
+function cairoDayStart(offsetDays = 0) {
+  // The trading day is the shop's, not the server's: 6am to 6am in Cairo.
+  const now = new Date()
+  const cairo = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }))
+  cairo.setHours(6, 0, 0, 0)
+  cairo.setDate(cairo.getDate() + offsetDays)
+  // The value above is Cairo wall clock read as UTC; shift it back to a real instant.
+  const offset = now.getTime() - new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' })).getTime()
+  return new Date(cairo.getTime() + offset).toISOString()
+}
+
+async function platformOverview(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shops = await db.list('shops', [{ method: 'limit', values: [200] }])
+  const rows = []
+  for (const shop of shops) {
+    const shopId = String(shop.$id ?? shop.id)
+    const [staff, items, todayOrders] = await Promise.all([
+      db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }, { method: 'limit', values: [200] }]),
+      db.count('items', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }]),
+      db.list('orders', [
+        { method: 'equal', attribute: 'shop_id', values: [shopId] },
+        { method: 'greaterThanEqual', attribute: 'created_at', values: [cairoDayStart()] },
+        { method: 'orderDesc', attribute: 'created_at' },
+        { method: 'limit', values: [500] },
+      ]),
+    ])
+    const emails = []
+    for (const member of staff) {
+      if (member.role !== 'owner') continue
+      const user = await db.userById(member.user_id)
+      if (user?.email) emails.push(user.email)
+    }
+    const revenue = todayOrders
+      .filter((order) => order.status === 'completed')
+      .reduce((sum, order) => sum + num(order.total_amount), 0)
+    rows.push({
+      shop_id: shopId,
+      name_ar: String(shop.name_ar ?? ''),
+      name_en: shop.name_en ?? '',
+      owner_emails: emails.length ? emails.join(' · ') : null,
+      staff_count: staff.length,
+      catalog_count: items,
+      orders_today: todayOrders.filter((order) => order.status !== 'cancelled').length,
+      revenue_today: revenue,
+      last_order_at: todayOrders[0]?.created_at ?? null,
+    })
+  }
+  return rows
+}
+
+/** The platform board: the shop's own counts, read from the tables, in the shape the
+ *  home page draws. Subscriptions are not on this platform yet, so the board says so
+ *  instead of inventing a subscription state for a shop. */
+async function platformBoard(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shops = await db.list('shops', [{ method: 'limit', values: [200] }])
+  const todayStart = cairoDayStart()
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
+  const monthAgo = new Date(Date.now() - 30 * 86400000).toISOString()
+  const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+  const days = []
+  for (let i = 6; i >= 0; i -= 1) days.push(dayKey(new Date(Date.now() - i * 86400000).toISOString()))
+
+  const totals = {
+    shops: shops.length, shops_active: 0, shops_new_30d: 0, shops_using_today: 0, shops_using_7d: 0,
+    subs_active: 0, subs_expired: 0, subs_suspended: 0, subs_pending: 0, subs_due_soon: 0,
+    tables: 0, open_tables: 0, table_capacity: 0, staff: 0, menu_rows: 0, categories: 0,
+    push_devices: 0, alerts_unseen: 0, alerts_7d: 0, subscriptions_available: false,
+  }
+  const rows = []
+  for (const shop of shops) {
+    const shopId = String(shop.$id ?? shop.id)
+    const eq = (attribute, value) => [{ method: 'equal', attribute, values: [value] }]
+    const [staff, items, activeItems, categories, tables, sessions, push, orders] = await Promise.all([
+      db.list('staff', [...eq('shop_id', shopId), { method: 'limit', values: [200] }]),
+      db.count('items', eq('shop_id', shopId)),
+      db.count('items', [...eq('shop_id', shopId), { method: 'equal', attribute: 'active', values: [true] }]),
+      db.count('categories', eq('shop_id', shopId)),
+      db.count('shop_tables', eq('shop_id', shopId)),
+      db.list('table_sessions', [...eq('shop_id', shopId), { method: 'equal', attribute: 'status', values: ['open'] }, { method: 'limit', values: [200] }]),
+      db.count('push_subscriptions', eq('shop_id', shopId)),
+      db.list('orders', [...eq('shop_id', shopId), { method: 'greaterThanEqual', attribute: 'created_at', values: [monthAgo] }, { method: 'orderDesc', attribute: 'created_at' }, { method: 'limit', values: [1000] }]),
+    ])
+    const live = orders.filter((order) => order.status !== 'cancelled')
+    const today = live.filter((order) => String(order.created_at ?? '') >= todayStart)
+    const week = live.filter((order) => String(order.created_at ?? '') >= weekAgo)
+    const activeDays7 = new Set(week.map((order) => dayKey(order.created_at))).size
+    const activeDays30 = new Set(live.map((order) => dayKey(order.created_at))).size
+    const daily = days.map((day) => ({ day, orders: live.filter((order) => dayKey(order.created_at) === day).length }))
+    let ownerEmail = null
+    for (const member of staff) {
+      if (member.role !== 'owner') continue
+      const user = await db.userById(member.user_id)
+      if (user?.email) { ownerEmail = user.email; break }
+    }
+    rows.push({
+      id: shopId,
+      name_ar: String(shop.name_ar ?? ''),
+      name_en: shop.name_en ?? '',
+      logo_url: shop.logo_url ?? null,
+      is_active: shop.active !== false,
+      created_at: String(shop.$createdAt ?? ''),
+      updated_at: String(shop.$updatedAt ?? ''),
+      subscription_status: null,
+      subscription_due_on: null,
+      grace_days: 0,
+      table_limit: tables,
+      owner_email: ownerEmail,
+      staff: staff.length,
+      menu_rows: items,
+      menu_active_rows: activeItems,
+      categories,
+      addons: 0,
+      tables,
+      open_tables: sessions.length,
+      push_devices: push,
+      orders_today: today.length,
+      orders_7d: week.length,
+      orders_30d: live.length,
+      orders_total: live.length,
+      last_order_at: live[0]?.created_at ?? null,
+      active_days_7d: activeDays7,
+      active_days_30d: activeDays30,
+      daily,
+      plan_code: null,
+      plan_name_ar: null,
+      pending_payment_id: null,
+      pending_amount_egp: null,
+      has_address: Boolean(shop.address_ar),
+      has_phone: Boolean(shop.phone),
+      has_location: shop.latitude != null && shop.longitude != null,
+      delivery_enabled: false,
+      has_logo: Boolean(shop.logo_url),
+      has_cover: Boolean(shop.cover_url),
+    })
+    if (shop.active !== false) totals.shops_active += 1
+    if (String(shop.$createdAt ?? '') >= monthAgo) totals.shops_new_30d += 1
+    if (today.length) totals.shops_using_today += 1
+    if (week.length) totals.shops_using_7d += 1
+    totals.tables += tables
+    totals.open_tables += sessions.length
+    totals.staff += staff.length
+    totals.menu_rows += items
+    totals.categories += categories
+    totals.push_devices += push
+  }
+  totals.table_capacity = totals.tables
+  return { generated_at: new Date().toISOString(), totals, shops: rows }
+}
+
+async function platformShopDetails(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shop = await db.get('shops', String(p_shop_id ?? ''))
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  return {
+    id: String(shop.$id ?? shop.id),
+    name_ar: String(shop.name_ar ?? ''),
+    name_en: shop.name_en ?? null,
+    description: shop.notes_ar ?? null,
+    description_en: null,
+    address: shop.address_ar ?? null,
+    address_en: shop.address_en ?? null,
+    phone: shop.phone ?? null,
+    whatsapp: shop.whatsapp ?? null,
+    map_url: null,
+    timezone: String(shop.timezone ?? 'Africa/Cairo'),
+    currency: String(shop.currency ?? 'EGP'),
+    currency_label: String(shop.currency ?? 'جنيه'),
+    latitude: shop.latitude ?? null,
+    longitude: shop.longitude ?? null,
+  }
+}
+
+async function platformShopLive(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  const shop = await db.get('shops', shopId)
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  const [orders, sessions, staff, items, categories, push] = await Promise.all([
+    db.list('orders', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'greaterThanEqual', attribute: 'created_at', values: [cairoDayStart(-1)] },
+      { method: 'orderDesc', attribute: 'created_at' },
+      { method: 'limit', values: [500] },
+    ]),
+    db.list('table_sessions', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'equal', attribute: 'status', values: ['open'] },
+      { method: 'limit', values: [200] },
+    ]),
+    db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }, { method: 'limit', values: [200] }]),
+    db.count('items', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }]),
+    db.count('categories', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }]),
+    db.count('push_subscriptions', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }]).catch(() => 0),
+  ])
+  const today = orders.filter((order) => String(order.created_at) >= cairoDayStart())
+  const inFlight = today.filter((order) => ['new', 'preparing', 'ready'].includes(String(order.status)))
+  const minutesSince = (iso) => (iso ? Math.round((Date.now() - new Date(iso).getTime()) / 60000) : null)
+  const staffRows = []
+  for (const member of staff) {
+    const user = await db.userById(member.user_id)
+    staffRows.push({ email: user?.email ?? String(member.user_id), role: String(member.role), last_seen: null, last_action_at: null, actions_7d: 0 })
+  }
+  return {
+    shop_id: shopId,
+    generated_at: new Date().toISOString(),
+    shop: { is_active: shop.active !== false, delivery_enabled: false, delivery_areas: 0, delivery_minimum: null },
+    orders: {
+      in_flight: inFlight.length,
+      new: inFlight.filter((o) => o.status === 'new').length,
+      preparing: inFlight.filter((o) => o.status === 'preparing').length,
+      ready: inFlight.filter((o) => o.status === 'ready').length,
+      oldest_new_minutes: minutesSince(inFlight.find((o) => o.status === 'new')?.created_at),
+      oldest_in_flight_minutes: minutesSince(inFlight[inFlight.length - 1]?.created_at),
+      last_order_at: orders[0]?.created_at ?? null,
+      today: today.filter((o) => o.status !== 'cancelled').length,
+      last_24h: orders.length,
+      settled_7d: orders.filter((o) => o.status === 'completed').length,
+    },
+    tables: {
+      total: (await db.count('shop_tables', [{ method: 'equal', attribute: 'shop_id', values: [shopId] }])),
+      open: sessions.length,
+      oldest_open_hours: sessions.length
+        ? Math.round(Math.max(...sessions.map((row) => (Date.now() - new Date(row.opened_at).getTime()) / 3600000)) * 10) / 10
+        : null,
+      open_numbers: sessions.map((row) => Number(row.table_number)).sort((a, b) => a - b),
+    },
+    staff: staffRows,
+    push: { active: push, dead: 0, last_seen: null },
+    menu: { products: items, categories },
+    captcha_configured: false,
+    payment_channels: 0,
+    alerts_open: 0,
+  }
+}
+
+async function platformShopStats(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  const orders = await db.list('orders', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [2000] },
+  ])
+  const now = Date.now()
+  const since30 = now - 30 * 24 * 60 * 60 * 1000
+  // The panel is read in the shop's own clock (Cairo), so days and hours are counted there,
+  // not in UTC: an order at 00:30 Cairo must not land on the previous day's bar.
+  const cairo = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  })
+  const cairoDay = (at) => {
+    const parts = cairo.formatToParts(new Date(at))
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? ''
+    return `${get('year')}-${get('month')}-${get('day')}`
+  }
+  const cairoHour = (at) => {
+    const parts = cairo.formatToParts(new Date(at))
+    const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0')
+    return Number.isFinite(hour) ? hour % 24 : 0
+  }
+  const byStatus = {}
+  const byDay = new Map()
+  const byHour = new Array(24).fill(0)
+  const products = new Map()
+  let revenueTotal = 0
+  let revenue30 = 0
+  let orders30 = 0
+  let firstOrderAt = null
+  let lastOrderAt = null
+  for (const order of orders) {
+    const status = String(order.status)
+    byStatus[status] = (byStatus[status] ?? 0) + 1
+    const createdAt = String(order.created_at ?? '')
+    const at = Date.parse(createdAt)
+    const settled = status === 'completed'
+    const amount = settled ? num(order.total_amount) : 0
+    if (settled) revenueTotal += amount
+    if (Number.isFinite(at)) {
+      if (firstOrderAt === null || at < Date.parse(firstOrderAt)) firstOrderAt = createdAt
+      if (lastOrderAt === null || at > Date.parse(lastOrderAt)) lastOrderAt = createdAt
+      if (at >= since30) {
+        orders30 += 1
+        if (settled) revenue30 += amount
+      }
+      const day = cairoDay(at)
+      const row = byDay.get(day) ?? { day, orders: 0, revenue: 0 }
+      row.orders += 1
+      if (settled) row.revenue += amount
+      byDay.set(day, row)
+      byHour[cairoHour(at)] += 1
+    }
+  }
+  return {
+    shop_id: shopId,
+    orders_total: orders.length,
+    revenue_total: revenueTotal,
+    orders_30d: orders30,
+    revenue_30d: revenue30,
+    avg_order_30d: orders30 > 0 ? Math.round((revenue30 / orders30) * 100) / 100 : 0,
+    first_order_at: firstOrderAt,
+    last_order_at: lastOrderAt,
+    by_status: byStatus,
+    by_day: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-14),
+    by_hour: byHour.map((count, hour) => ({ hour, orders: count })),
+    top_products: [...products.values()],
+  }
+}
+
+async function getShopIdentity(db, { p_shop_id, shop_id, user_id }) {
+  const targetShop = String(p_shop_id ?? shop_id ?? '')
+  if (!targetShop) throw new ApiError('shop-required', 'No shop.')
+  await requireRole(db, targetShop, user_id, MANAGE_ROLES)
+  const shop = await db.get('shops', targetShop)
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  return { shop: shapeShopIdentity(shop) }
+}
+
+function shapeShopIdentity(shop) {
+  let branches = []
+  try {
+    const parsed = typeof shop.branches === 'string' ? JSON.parse(shop.branches || '[]') : shop.branches
+    if (Array.isArray(parsed)) {
+      branches = parsed
+        .map((row) => ({ name: String(row?.name ?? '').trim(), address: String(row?.address ?? '').trim() }))
+        .filter((row) => row.name || row.address)
+    }
+  } catch { branches = [] }
+  return {
+    slug: String(shop.slug ?? ''),
+    name_ar: String(shop.name_ar ?? ''),
+    name_en: shop.name_en ?? null,
+    phone: String(shop.phone ?? ''),
+    phone_alt: shop.phone_alt ?? null,
+    whatsapp: shop.whatsapp ?? null,
+    address_ar: String(shop.address_ar ?? ''),
+    address_en: shop.address_en ?? null,
+    branches,
+    cover_url: shop.cover_url ?? null,
+    brand_color: shop.brand_color ?? null,
+  }
+}
+
+async function updateShopIdentity(db, { p_shop_id, p_patch, patch: patchArg, shop_id, user_id }) {
+  const targetShop = String(p_shop_id ?? shop_id ?? '')
+  if (!targetShop) throw new ApiError('shop-required', 'No shop.')
+  await requireRole(db, targetShop, user_id, MANAGE_ROLES)
+  const patch = (p_patch ?? patchArg) && typeof (p_patch ?? patchArg) === 'object' ? (p_patch ?? patchArg) : {}
+  const clean = {}
+
+  const text = (value, max) => String(value ?? '').trim().slice(0, max)
+  const optional = (value, max) => {
+    const out = text(value, max)
+    return out ? out : null
+  }
+
+  if (Object.prototype.hasOwnProperty.call(patch, 'name_ar')) {
+    const name = text(patch.name_ar, 80)
+    if (!name) throw new ApiError('name-required', 'The shop needs a name.')
+    clean.name_ar = name
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'name_en')) clean.name_en = optional(patch.name_en, 80)
+  if (Object.prototype.hasOwnProperty.call(patch, 'phone')) {
+    const phone = text(patch.phone, 20)
+    if (!/^[0-9+\s-]{6,20}$/.test(phone)) throw new ApiError('bad-phone', 'Enter a phone number.')
+    clean.phone = phone
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'phone_alt')) {
+    const alt = optional(patch.phone_alt, 20)
+    if (alt && !/^[0-9+\s-]{6,20}$/.test(alt)) throw new ApiError('bad-phone', 'Enter a phone number.')
+    clean.phone_alt = alt
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'whatsapp')) {
+    // wa.me only takes digits with the country code, so the number is stored that way.
+    const digits = String(patch.whatsapp ?? '').replace(/[^0-9]/g, '').slice(0, 15)
+    clean.whatsapp = digits || null
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'address_ar')) clean.address_ar = text(patch.address_ar, 120)
+  if (Object.prototype.hasOwnProperty.call(patch, 'address_en')) clean.address_en = optional(patch.address_en, 120)
+  if (Object.prototype.hasOwnProperty.call(patch, 'branches')) {
+    const rows = Array.isArray(patch.branches) ? patch.branches.slice(0, 8) : []
+    const branches = rows
+      .map((row) => ({ name: text(row?.name, 60), address: text(row?.address, 80) }))
+      .filter((row) => row.name || row.address)
+    clean.branches = JSON.stringify(branches)
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'cover_url')) {
+    const url = optional(patch.cover_url, 500)
+    if (url && !/^https:\/\//i.test(url)) throw new ApiError('bad-url', 'The cover has to be a link that starts with https.')
+    clean.cover_url = url
+  }
+
+  if (!Object.keys(clean).length) throw new ApiError('nothing-to-save', 'Nothing changed.')
+  const shop = await db.update('shops', targetShop, clean)
+  return { shop: shapeShopIdentity(shop) }
+}
+
+
+async function createProductAuto(db, { product_name, category_id, category_name, ingredients, sizes, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const name = String(product_name ?? '').trim()
+  if (!name) throw new ApiError('name-required', 'No product name.')
+  const list = Array.isArray(sizes) && sizes.length ? sizes : [{ size: 'كيلو', price: 0 }]
+  const items = await db.list('items', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
+  const nextSort = items.reduce((max, row) => Math.max(max, num(row.sort)), 0) + 1
+  const id = `${shop_id}_itm_${Date.now().toString(36)}`
+  const unit = String(list[0]?.size ?? 'كيلو')
+  const item = await db.create('items', id, {
+    shop_id,
+    category_id: String(category_id ?? ''),
+    name_ar: name,
+    name_en: null,
+    unit,
+    notes_ar: ingredients ? String(ingredients) : null,
+    sort: nextSort,
+    active: true,
+  })
+  const date = todayInShopZone()
+  const rows = []
+  for (const line of list) {
+    const half = isHalfSize(line.size)
+    const price = num(line.price)
+    const priceId = priceRowId(id, date)
+    const existing = await db.get('prices', priceId)
+    if (existing) {
+      await db.update('prices', priceId, half ? { half_price: price, available: true } : { price, available: true })
+    } else {
+      await db.create('prices', priceId, {
+        shop_id,
+        item_id: id,
+        date,
+        price: half ? price : price,
+        half_price: half ? price : null,
+        available: true,
+      })
+    }
+    rows.push(await catalogRow(db, shop_id, item, line.size))
+  }
+  return rows
+}
+
+async function updateProduct(db, { product_id, product_name, category_id, ingredients, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const patch = {}
+  if (product_name) patch.name_ar = String(product_name)
+  if (category_id) patch.category_id = String(category_id)
+  if (ingredients !== undefined) patch.notes_ar = ingredients ? String(ingredients) : null
+  const updated = await db.update('items', String(product_id), patch)
+  return [await catalogRow(db, shop_id, updated, updated.unit)]
+}
+
+async function deleteProduct(db, { product_id, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const prices = await db.list('prices', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'item_id', values: [String(product_id)] },
+  ])
+  for (const row of prices) await db.remove('prices', row.$id ?? row.id)
+  await db.remove('items', String(product_id))
+  return { deleted: String(product_id), prices: prices.length }
+}
+
+/** The add-ons a shop sells: rice, salad, whatever the owner puts on the list with
+ *  its own price. The guest reads them with the menu, and the kitchen prices them from
+ *  here, never from the page. */
+function addonRow(row) {
+  return {
+    id: String(row.$id ?? row.id),
+    name: String(row.name_ar ?? ''),
+    name_en: row.name_en ?? null,
+    price: num(row.price),
+    sort_order: num(row.sort),
+    is_active: row.active !== false,
+  }
+}
+
+async function menuAddons(db, { shop_id }) {
+  const rows = await db.list('addons', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shop_id ?? '')] },
+    { method: 'limit', values: [500] },
+  ])
+  return rows
+    .filter((row) => row.active !== false)
+    .sort((a, b) => num(a.sort) - num(b.sort))
+    .map(addonRow)
+}
+
+async function adminListAddons(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const rows = await db.list('addons', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shop_id)] },
+    { method: 'limit', values: [500] },
+  ])
+  return rows.sort((a, b) => num(a.sort) - num(b.sort)).map(addonRow)
+}
+
+async function createAddon(db, { shop_id, name, name_en, price, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const label = String(name ?? '').trim()
+  if (!label) throw new ApiError('name-required', 'An add-on needs a name.')
+  const amount = num(price)
+  if (!(amount > 0)) throw new ApiError('price-required', 'An add-on needs a price.')
+  const rows = await db.list('addons', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shop_id)] },
+    { method: 'limit', values: [500] },
+  ])
+  const sort = rows.reduce((max, row) => Math.max(max, num(row.sort)), 0) + 1
+  const created = await db.create('addons', newId(), {
+    shop_id: String(shop_id),
+    name_ar: label,
+    name_en: name_en ? String(name_en).trim() : null,
+    price: Math.round(amount * 100) / 100,
+    active: true,
+    sort,
+  })
+  return String(created.$id ?? created.id)
+}
+
+async function updateAddon(db, { shop_id, id, name, name_en, price, is_active, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('addons', String(id))
+  if (!row || String(row.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such add-on.')
+  const patch = {}
+  if (name !== undefined && String(name).trim()) patch.name_ar = String(name).trim()
+  if (name_en !== undefined) patch.name_en = name_en ? String(name_en).trim() : null
+  if (price !== undefined) {
+    const amount = num(price)
+    if (!(amount > 0)) throw new ApiError('price-required', 'An add-on needs a price.')
+    patch.price = Math.round(amount * 100) / 100
+  }
+  if (is_active !== undefined) patch.active = Boolean(is_active)
+  await db.update('addons', String(id), patch)
+  return { saved: true, id: String(id) }
+}
+
+async function deleteAddon(db, { shop_id, id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('addons', String(id))
+  if (!row || String(row.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such add-on.')
+  await db.remove('addons', String(id))
+  return 1
+}
+
+async function setProductActive(db, { product_id, is_active, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const updated = await db.update('items', String(product_id), { active: Boolean(is_active) })
+  return [await catalogRow(db, shop_id, updated, updated.unit)]
+}
+
+async function setProductPosition(db, { product_id, position, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const siblings = await db.list('items', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'category_id', values: [String(item.category_id)] },
+    { method: 'orderAsc', attribute: 'sort' },
+  ])
+  const ordered = siblings.filter((row) => String(row.$id ?? row.id) !== String(product_id))
+  const wanted = position == null ? ordered.length : Math.max(0, Math.min(ordered.length, Math.floor(num(position)) - 1))
+  ordered.splice(wanted, 0, item)
+  for (let index = 0; index < ordered.length; index += 1) {
+    await db.update('items', String(ordered[index].$id ?? ordered[index].id), { sort: index + 1 })
+  }
+  return [await catalogRow(db, shop_id, item, item.unit)]
+}
+
+async function setProductEnglish(db, { product_id, name_en, ingredients_en, en_reviewed, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const updated = await db.update('items', String(product_id), { name_en: name_en ? String(name_en) : null })
+  return [await catalogRow(db, shop_id, updated, updated.unit)]
+}
+
+async function listCategoriesAdmin(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const rows = await db.list('categories', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'sort' },
+  ])
+  return rows.map((row) => ({
+    id: String(row.$id ?? row.id),
+    name: String(row.name_ar ?? ''),
+    name_en: row.name_en ?? null,
+    image_url: null,
+    sort_order: num(row.sort),
+    is_active: row.active !== false,
+  }))
+}
+
+async function upsertCategory(db, { id, name, name_en, sort_order, is_active, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const title = String(name ?? '').trim()
+  if (!title) throw new ApiError('name-required', 'No category name.')
+  const rows = await db.list('categories', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
+  const data = {
+    shop_id,
+    name_ar: title,
+    name_en: name_en ? String(name_en) : null,
+    sort: sort_order == null ? rows.length + 1 : Math.floor(num(sort_order)),
+    active: is_active === undefined || is_active === null ? true : Boolean(is_active),
+  }
+  const rowId = id ? String(id) : `${shop_id}_cat_${Date.now().toString(36)}`
+  const existing = await db.get('categories', rowId)
+  if (existing) await db.update('categories', rowId, data)
+  else await db.create('categories', rowId, data)
+  return await listCategoriesAdmin(db, { shop_id, user_id })
+}
+
+async function deleteCategory(db, { id, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const items = await db.list('items', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'category_id', values: [String(id)] },
+  ])
+  if (items.length) throw new ApiError('category-not-empty', 'This category still has products.')
+  await db.remove('categories', String(id))
+  return await listCategoriesAdmin(db, { shop_id, user_id })
+}
+
+async function moveCategory(db, { id, direction, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const rows = await db.list('categories', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'sort' },
+  ])
+  const index = rows.findIndex((row) => String(row.$id ?? row.id) === String(id))
+  const target = index + (num(direction) < 0 ? -1 : 1)
+  if (index >= 0 && target >= 0 && target < rows.length) {
+    const a = rows[index]
+    const b = rows[target]
+    await db.update('categories', String(a.$id ?? a.id), { sort: num(b.sort) })
+    await db.update('categories', String(b.$id ?? b.id), { sort: num(a.sort) })
+  }
+  return await listCategoriesAdmin(db, { shop_id, user_id })
+}
+
+async function setCategoryEnglish(db, { id, name_en, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  await db.update('categories', String(id), { name_en: name_en ? String(name_en) : null })
+  return await listCategoriesAdmin(db, { shop_id, user_id })
+}
+
+/* ---- the shop's look: colour, logo, cover, sub-colours and the QR poster layout ---- */
+
+const HEX = /^#[0-9a-fA-F]{6}$/
+
+function parseJson(text) {
+  if (!text || typeof text !== 'string') return null
+  try { return JSON.parse(text) } catch { return null }
+}
+
+function themeState(shop) {
+  const overrides = parseJson(shop.theme_overrides)
+  return {
+    shop_id: String(shop.$id ?? shop.id),
+    brand_color: HEX.test(String(shop.brand_color ?? '')) ? String(shop.brand_color).toLowerCase() : null,
+    logo_url: shop.logo_url ?? null,
+    cover_url: shop.cover_url ?? null,
+    theme_overrides: overrides && typeof overrides === 'object' && !Array.isArray(overrides) && Object.keys(overrides).length ? overrides : null,
+  }
+}
+
+async function platformShopThemeState(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shops = await db.list('shops', [{ method: 'limit', values: [200] }])
+  return shops.map(themeState)
+}
+
+async function platformSetShopTheme(db, params) {
+  await requirePlatformAdmin(db, params.user_id)
+  const shopId = String(params.p_shop_id ?? '')
+  const shop = shopId ? await db.get('shops', shopId) : null
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  const color = params.p_brand_color == null || params.p_brand_color === '' ? null : String(params.p_brand_color).trim()
+  if (color && !HEX.test(color)) throw new ApiError('bad-color', 'The colour has to look like #1e5f9e.')
+  const url = (value, label) => {
+    const out = value == null || value === '' ? null : String(value).trim().slice(0, 500)
+    if (out && !/^https:\/\//i.test(out)) throw new ApiError('bad-url', `The ${label} has to be a link that starts with https.`)
+    return out
+  }
+  let overrides = null
+  if (params.p_theme_overrides && typeof params.p_theme_overrides === 'object' && !Array.isArray(params.p_theme_overrides)) {
+    const clean = {}
+    for (const [key, value] of Object.entries(params.p_theme_overrides).slice(0, 60)) {
+      if (!/^[a-z0-9-]{1,32}$/.test(key)) throw new ApiError('bad-color', 'Unknown colour slot.')
+      if (typeof value !== 'string' || !HEX.test(value)) throw new ApiError('bad-color', 'Each colour has to look like #1e5f9e.')
+      clean[key] = value.toLowerCase()
+    }
+    overrides = Object.keys(clean).length ? clean : null
+  }
+  const saved = await db.update('shops', shopId, {
+    brand_color: color ? color.toLowerCase() : null,
+    logo_url: url(params.p_logo_url, 'logo'),
+    cover_url: url(params.p_cover_url, 'cover'),
+    theme_overrides: overrides ? JSON.stringify(overrides) : null,
+  })
+  return themeState(saved)
+}
+
+async function platformShopPosterLayout(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shop = await db.get('shops', String(p_shop_id ?? ''))
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  return parseJson(shop.poster_layout)
+}
+
+async function platformSaveShopPosterLayout(db, { p_shop_id, p_layout, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shop = await db.get('shops', String(p_shop_id ?? ''))
+  if (!shop) throw new ApiError('not-found', 'No such shop.')
+  const text = p_layout && typeof p_layout === 'object' ? JSON.stringify(p_layout) : null
+  if (text && text.length > 3900) throw new ApiError('too-big', 'The layout is too large.')
+  await db.update('shops', String(p_shop_id), { poster_layout: text })
+  return null
+}
+
+
+const HANDLERS = {
+  create_order: createOrder,
+  get_order_by_token: orderByToken,
+  list_orders_shop: listOrdersShop,
+  advance_order_status: advanceOrderStatus,
+  open_table_session_by_token: openTableSessionByToken,
+  table_session_status: tableSessionStatus,
+  admin_list_tables: listTables,
+  list_open_tables: (db, params) => listTables(db, { ...params, open_only: true }),
+  admin_table_tokens: tableTokens,
+  admin_set_table_count: setTableCount,
+  close_table_session: closeTableSession,
+  staff_open_table: staffOpenTable,
+  is_shop_staff: isShopStaff,
+  my_shops: myShops,
+  staff_list: staffList,
+  staff_add: staffAdd,
+  staff_set_role: staffSetRole,
+  staff_remove: staffRemove,
+  list_orders_for_day_shop: listOrdersForDay,
+  am_i_platform_admin: amIPlatformAdmin,
+  platform_board: platformBoard,
+  get_menu_addons: menuAddons,
+  get_menu_addons_admin: adminListAddons,
+  admin_create_menu_addon: createAddon,
+  admin_update_menu_addon: updateAddon,
+  admin_delete_menu_addon: deleteAddon,
+  save_push_subscription: savePushSubscription,
+  find_push_subscription: findPushSubscription,
+  touch_push_subscription: touchPushSubscription,
+  remove_push_subscription: removePushSubscription,
+  push_self_test: pushSelfTest,
+  push_status: pushStatus,
+  list_orders_archive: listOrdersArchive,
+  get_menu_catalog_admin_v2: getMenuCatalogAdmin,
+  update_catalog_price: updateCatalogPrice,
+  platform_overview: platformOverview,
+  platform_shop_details: platformShopDetails,
+  platform_shop_live: platformShopLive,
+  platform_shop_stats: platformShopStats,
+  platform_shop_theme_state: platformShopThemeState,
+  platform_set_shop_theme: platformSetShopTheme,
+  platform_shop_poster_layout: platformShopPosterLayout,
+  platform_save_shop_poster_layout: platformSaveShopPosterLayout,
+  get_shop_identity: getShopIdentity,
+  admin_update_shop: updateShopIdentity,
+  admin_create_product_auto: createProductAuto,
+  admin_update_product: updateProduct,
+  admin_delete_product: deleteProduct,
+  admin_set_product_active: setProductActive,
+  admin_set_product_position: setProductPosition,
+  admin_set_product_english: setProductEnglish,
+  get_menu_categories_admin: listCategoriesAdmin,
+  admin_upsert_menu_category: upsertCategory,
+  admin_delete_menu_category: deleteCategory,
+  admin_move_menu_category: moveCategory,
+  admin_set_category_english: setCategoryEnglish,
+}
+
+export async function run(db, fn, params = {}, callerId = null) {
+  const handler = HANDLERS[fn]
+  if (!handler) throw new ApiError('not-implemented', `${fn} is not part of the order layer.`)
+  return handler(db, { ...params, user_id: callerId })
+}
+
+export const OPERATIONS = Object.keys(HANDLERS)

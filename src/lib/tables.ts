@@ -1,0 +1,282 @@
+/**
+ * The shop's tables, the session a guest opens by scanning one, and the guest's
+ * memory of that session.
+ *
+ * A printed QR carries the shop and the table number only, so the card never has
+ * to be reprinted. The visit is a session: the first scan opens one, the order is
+ * bound to it, and closing the table from the staff side ends it. That is what
+ * makes a closed table's link stop taking orders.
+ */
+import { backend } from '../backend'
+import { getActiveShopId } from './shop'
+import { scopedGet, scopedRemove, scopedSet } from './scopedStorage'
+import { TABLE_TOKEN_KEY, TABLE_VISIT_KEY } from './tableKeys'
+
+export class TableError extends Error {
+  /** Arabic message safe to show to staff or to a guest. */
+  userMessage: string
+  /** Set when the refusal has its own line in the interface. */
+  code?: 'table-closed' | 'table-limit' | 'table-delete'
+  constructor(userMessage: string, technicalMessage?: string, code?: 'table-closed' | 'table-limit' | 'table-delete') {
+    super(technicalMessage ?? userMessage)
+    this.userMessage = userMessage
+    this.code = code
+  }
+}
+
+
+export interface ShopTable {
+  table_number: number
+  /** The open session on this table, or null when nobody is sitting at it. */
+  session_id: string | null
+  opened_at: string | null
+  orders_count: number
+  orders_total: number
+}
+
+export interface TableSession {
+  session_id: string
+  shop_id: string
+  table_number: number
+  opened_at: string
+  /** The card this visit was opened from, when it is known. */
+  token?: string | null
+}
+
+/** Every table the shop has, with the state of the open one. Staff only. */
+export async function listTables(shopId = getActiveShopId()): Promise<ShopTable[]> {
+  const { data, error } = await backend.call('admin_list_tables', { p_shop_id: shopId })
+  if (error) throw new TableError('تعذر تحميل الطاولات', error.message)
+  return (data ?? []) as ShopTable[]
+}
+
+/** Sets how many tables the shop has. Tables above the count are removed, except
+ *  the ones with guests sitting at them right now. Staff only. */
+export async function setTableCount(count: number, shopId = getActiveShopId(), confirmDelete: number[] = []): Promise<{ count: number; removed: number }> {
+  const { data, error } = await backend.call('admin_set_table_count', {
+    p_shop_id: shopId,
+    p_count: count,
+    // The tables the owner was shown and said yes to. The server removes exactly these
+    // and refuses the save when the set it would remove is anything else.
+    p_confirm_delete: confirmDelete,
+  })
+  if (error) {
+    // The platform's ceiling: say the number instead of a generic refusal.
+    const refused = /table_limit:(\d+)/.exec(error.message)
+    if (refused) throw new TableError(`الحد الأقصى اللي حددته المنصة ${refused[1]} طاولات`, error.message, 'table-limit')
+    const unconfirmed = /table_delete_unconfirmed:(\d+)/.exec(error.message)
+    if (unconfirmed) throw new TableError(`العدد ده هيمسح ${unconfirmed[1]} طاولة. راجع الطاولات اللي هتتشال الأول`, error.message, 'table-delete')
+    if (/table_delete_mismatch/.test(error.message)) throw new TableError('الطاولات اتغيرت من وقت ما راجعت العدد. راجع العدد تاني', error.message, 'table-delete')
+    throw new TableError('تعذر حفظ عدد الطاولات', error.message)
+  }
+  return data as { count: number; removed: number }
+}
+
+/** What saving this count would delete, without saving anything: the tables that go,
+ *  and the ones kept because someone is sitting at them right now. Staff only. */
+export async function tableCountPreview(count: number, shopId = getActiveShopId()): Promise<{ current: number; count: number; remove: number[]; kept: number[] }> {
+  const { data, error } = await backend.call('admin_table_count_preview', { p_shop_id: shopId, p_count: count })
+  if (error) throw new TableError('تعذر التحقق من الطاولات', error.message)
+  const row = (data ?? {}) as { current?: number; count?: number; to_delete?: number[]; kept_open?: number[] }
+  return {
+    current: Number(row.current ?? 0),
+    count: Number(row.count ?? count),
+    remove: (row.to_delete ?? []).map(Number),
+    kept: (row.kept_open ?? []).map(Number),
+  }
+}
+
+/** The most tables the platform allows this shop. Ten when the platform never set one. */
+export async function tableLimit(shopId = getActiveShopId()): Promise<number | null> {
+  const { data, error } = await backend.call('admin_table_limit', { p_shop_id: shopId })
+  if (error) throw new TableError('تعذر تحميل حد الطاولات', error.message)
+  return data === null || data === undefined ? null : Number(data)
+}
+
+/** The platform's own view of a shop's tables: what it set (or nothing), the line in
+ *  force, and how many tables the shop actually uses. Platform side only. */
+export async function platformTableLimit(shopId: string): Promise<{ limit: number | null; ceiling: number; isDefault: boolean; count: number }> {
+  const { data, error } = await backend.call('platform_table_limit', { p_shop_id: shopId })
+  if (error) throw new TableError('تعذر تحميل حد الطاولات', error.message)
+  const row = (data ?? {}) as { limit: number | null; ceiling: number; is_default: boolean; count: number }
+  return {
+    limit: row.limit === null || row.limit === undefined ? null : Number(row.limit),
+    ceiling: Number(row.ceiling ?? 10),
+    isDefault: Boolean(row.is_default),
+    count: Number(row.count ?? 0),
+  }
+}
+
+/** Sets that ceiling. Platform side only: the shop works under it, it does not set it. */
+export async function setTableLimit(limit: number, shopId: string): Promise<{ limit: number; count: number }> {
+  const { data, error } = await backend.call('platform_set_table_limit', { p_shop_id: shopId, p_limit: limit })
+  if (error) throw new TableError('تعذر حفظ الحد الأقصى', error.message)
+  return data as { limit: number; count: number }
+}
+
+/** The tables that are open right now, for the board's table strip. Staff only. */
+export async function listOpenTables(shopId = getActiveShopId()): Promise<ShopTable[]> {
+  const { data, error } = await backend.call('list_open_tables', { p_shop_id: shopId })
+  if (error) throw new TableError('تعذر تحميل الطاولات المفتوحة', error.message)
+  return (data ?? []) as ShopTable[]
+}
+
+/** Ends the visit on one table. Orders from pages already open on that table are
+ *  refused from here on; the next scan starts a new session. */
+export async function closeTable(tableNumber: number, shopId = getActiveShopId()): Promise<void> {
+  const { error } = await backend.call('close_table_session', { p_shop_id: shopId, p_table_number: tableNumber })
+  if (error) throw new TableError('تعذر إغلاق الطاولة', error.message)
+}
+
+/**
+ * Joins the visit already open on a table. This is what a scanned card calls,
+ * and it can only join: a table nobody opened refuses here, which is what makes
+ * closing a table actually stop the code from taking orders.
+ */
+export async function openTableSessionByToken(token: string, { open = true }: { open?: boolean } = {}): Promise<TableSession> {
+  // Only the scan opens a visit. Anything else that reads a table's code asks with
+  // open:false, and the function answers "closed" instead of writing a session.
+  const { data, error } = await backend.call('open_table_session_by_token', { p_token: token, p_open: open })
+  if (error || !data) {
+    if (error?.message?.includes('Table is closed')) {
+      throw new TableError('الطاولة مقفولة، كلّم الكاشير من فضلك', error.message, 'table-closed')
+    }
+    throw new TableError('الكود مش مقروء، كلّم الكاشير من فضلك', error?.message)
+  }
+  // The function answers { session: {...}, table_number, shop_id, resumed }; the page
+  // needs the session's own id, which is what create_order takes. Without this the guest
+  // could fill a cart and the submit arrived with no table at all.
+  const raw = data as {
+    session?: { $id?: string; table_number?: number; shop_id?: string; opened_at?: string }
+    session_id?: string
+    table_number?: number
+    shop_id?: string
+    opened_at?: string
+  }
+  const sessionId = String(raw.session_id ?? raw.session?.$id ?? '')
+  if (!sessionId) throw new TableError('الكود مش مقروء، كلّم الكاشير من فضلك', 'no-session-id')
+  return {
+    session_id: sessionId,
+    shop_id: String(raw.shop_id ?? raw.session?.shop_id ?? ''),
+    table_number: Number(raw.table_number ?? raw.session?.table_number ?? 0),
+    opened_at: String(raw.opened_at ?? raw.session?.opened_at ?? ''),
+    token,
+  }
+}
+
+/** Each table's own code token, for printing the cards. Staff only. */
+export async function listTableTokens(shopId = getActiveShopId()): Promise<{ table_number: number; access_token: string }[]> {
+  const { data, error } = await backend.call('admin_table_tokens', { p_shop_id: shopId })
+  if (error) throw new TableError('تعذر تحميل أكواد الطاولات', error.message)
+  return (data ?? []) as { table_number: number; access_token: string }[]
+}
+
+export async function openTableSession(tableNumber: number, shopId = getActiveShopId()): Promise<TableSession> {
+  const { data, error } = await backend.call('open_table_session', { p_shop_id: shopId, p_table_number: tableNumber })
+  if (error || !data) {
+    if (error?.message?.includes('Table is closed')) {
+      throw new TableError('الطاولة مقفولة، كلّم الكاشير من فضلك', error.message, 'table-closed')
+    }
+    throw new TableError('الكود مش مقروء، كلّم الكاشير من فضلك', error?.message)
+  }
+  return data as TableSession
+}
+
+/** Opens a table for new guests. Staff only: the code itself never opens one. */
+export async function staffOpenTable(tableNumber: number, shopId = getActiveShopId()): Promise<void> {
+  const { error } = await backend.call('staff_open_table', { p_shop_id: shopId, p_table_number: tableNumber })
+  if (error) throw new TableError('تعذر فتح الطاولة', error.message)
+}
+
+/** Whether the guest's session is still open, so the page can say the table closed. */
+export async function tableSessionStatus(sessionId: string): Promise<'open' | 'closed' | 'unknown'> {
+  const { data, error } = await backend.call('table_session_status', { p_session_id: sessionId })
+  if (error) return 'unknown'
+  const status = (data as { status?: string } | null)?.status
+  return status === 'open' || status === 'closed' ? status : 'unknown'
+}
+
+const STORAGE_KEY = 'table-session'
+
+/** The guest's own visit, kept per shop so a reload or a walk to the order page
+ *  does not lose the table. It is only a pointer; the database decides whether
+ *  the session is still open when the order is placed. */
+export function rememberTableSession(session: TableSession): void {
+  try {
+    scopedSet(STORAGE_KEY, JSON.stringify(session))
+  } catch {
+    // A phone with storage turned off still orders; it just forgets on reload.
+  }
+}
+
+export function storedTableSession(): TableSession | null {
+  try {
+    const raw = scopedGet(STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as TableSession
+    return typeof parsed?.session_id === 'string' && typeof parsed?.table_number === 'number' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+/** The visit this tab opened from one card, if that is the card it is looking at now.
+ *  With no connection there is no way to ask the database whether the table is still
+ *  open, so the page shows this and says plainly that nothing can be sent. */
+export function storedTableSessionForToken(token: string): TableSession | null {
+  const session = storedTableSession()
+  if (!session) return null
+  return session.token && session.token.toLowerCase() === token.toLowerCase() ? session : null
+}
+
+export function forgetTableSession(): void {
+  try {
+    scopedRemove(STORAGE_KEY)
+  } catch {
+    // nothing to clear
+  }
+}
+
+/** The table number in the scanned link, or null for the plain menu link. */
+/** Marks this browser tab as one that arrived from a table's code. A plain shop
+ *  link never sets it, so it never inherits a table left open by an earlier scan. */
+export function markTableVisit(): void {
+  try { window.sessionStorage.setItem(TABLE_VISIT_KEY, '1') } catch { /* private mode */ }
+}
+
+export function isTableVisit(): boolean {
+  try { return window.sessionStorage.getItem(TABLE_VISIT_KEY) === '1' } catch { return false }
+}
+
+/** Drops the visit marker. A load with no token in its link does this first, so a
+ *  plain shop link can never inherit a table from an earlier scan in this tab. */
+export function clearTableVisit(): void {
+  try { window.sessionStorage.removeItem(TABLE_VISIT_KEY) } catch { /* private mode */ }
+}
+
+/** The token of the card this tab scanned, kept only so an in-app trip to the
+ *  order page and back can put the same table's code back in the link. */
+export function rememberTableToken(token: string): void {
+  try { window.sessionStorage.setItem(TABLE_TOKEN_KEY, token) } catch { /* private mode */ }
+}
+
+export function storedTableToken(): string | null {
+  try { return window.sessionStorage.getItem(TABLE_TOKEN_KEY) } catch { return null }
+}
+
+export function forgetTableToken(): void {
+  try { window.sessionStorage.removeItem(TABLE_TOKEN_KEY) } catch { /* private mode */ }
+}
+
+/** The code on a table's card: the table's own token, never the table number. */
+export function tableTokenFromSearch(search: string): string | null {
+  const value = new URLSearchParams(search).get('t')
+  return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null
+}
+
+export function tableFromSearch(search: string): number | null {
+  const value = new URLSearchParams(search).get('table')
+  if (!value) return null
+  const parsed = Number.parseInt(value, 10)
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 200 ? parsed : null
+}

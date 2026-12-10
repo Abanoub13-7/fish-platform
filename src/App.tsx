@@ -1,0 +1,114 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { ShopProvider } from './context/ShopContext'
+import ShopLayout from './components/ShopLayout'
+import LegacyRedirect from './components/LegacyRedirect'
+import ShopRedirect from './components/ShopRedirect'
+import LoadingScreen from './components/LoadingScreen'
+import RecoverPasswordPage from './pages/RecoverPasswordPage'
+import ConsoleThemeSync from './components/ConsoleThemeSync'
+import MenuPage from './pages/MenuPage'
+// A walk-in customer only ever opens the menu, so the menu ships in the main bundle.
+// The shop board, the platform dashboard and the account pages are fetched when their
+// address is actually opened, which keeps the visitor's download to the menu alone.
+const OrderPage = lazy(() => import('./pages/OrderPage'))
+const BaristaLoginPage = lazy(() => import('./pages/BaristaLoginPage'))
+const BaristaDashboardPage = lazy(() => import('./pages/BaristaDashboardPage'))
+const AdminMenuPage = lazy(() => import('./pages/AdminMenuPage'))
+const DailyPricesPage = lazy(() => import('./pages/DailyPricesPage'))
+const OwnerDashboardPage = lazy(() => import('./pages/OwnerDashboardPage'))
+const PrintMenuPage = lazy(() => import('./pages/PrintMenuPage'))
+const StaffPage = lazy(() => import('./pages/StaffPage'))
+const ShopIdentityPage = lazy(() => import('./pages/ShopIdentityPage'))
+const AdminTablesPage = lazy(() => import('./pages/AdminTablesPage'))
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
+const ConsoleHubPage = lazy(() => import('./pages/ConsoleHubPage'))
+const AdminDayPage = lazy(() => import('./pages/AdminDayPage'))
+const AdminAllOrdersPage = lazy(() => import('./pages/AdminAllOrdersPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const ShopsPage = lazy(() => import('./pages/ShopsPage'))
+const CreateShopPage = lazy(() => import('./pages/CreateShopPage'))
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'))
+const AccountSecurityPage = lazy(() => import('./pages/AccountSecurityPage'))
+const PlatformPage = lazy(() => import('./pages/PlatformPage'))
+const PlatformShopPage = lazy(() => import('./pages/PlatformShopPage'))
+const PlatformBillingPage = lazy(() => import('./pages/PlatformBillingPage'))
+const PlatformSubscriptionsPage = lazy(() => import('./pages/PlatformSubscriptionsPage'))
+// The three public pages a shop owner (and a payment reviewer) opens once: kept out of
+// the visitor's download like every other page that is not the menu.
+const TermsPage = lazy(() => import('./pages/LegalPages').then((module) => ({ default: module.TermsPage })))
+const PrivacyPage = lazy(() => import('./pages/LegalPages').then((module) => ({ default: module.PrivacyPage })))
+const RefundsPage = lazy(() => import('./pages/LegalPages').then((module) => ({ default: module.RefundsPage })))
+
+function PageFallback() {
+  return (
+    <div dir="rtl" className="flex min-h-[60vh] items-center justify-center text-sm font-bold text-muted">
+      جارِ التحميل...
+    </div>
+  )
+}
+
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ShopProvider>
+        <ConsoleThemeSync />
+        <Suspense fallback={<PageFallback />}>
+        <Routes>
+          {/* One shop per address: /s/<slug>/... */}
+          <Route path="/s/:slug" element={<ShopLayout />}>
+            <Route index element={<MenuPage />} />
+            <Route path="order" element={<OrderPage />} />
+            <Route path="order/:token" element={<OrderPage />} />
+            <Route path="barista/login" element={<BaristaLoginPage />} />
+            <Route path="barista" element={<BaristaDashboardPage />} />
+            <Route path="admin" element={<OwnerDashboardPage />} />
+            <Route path="admin/prices" element={<DailyPricesPage />} />
+            <Route path="admin/print" element={<PrintMenuPage />} />
+            <Route path="admin/menu" element={<AdminMenuPage />} />
+            <Route path="admin/staff" element={<StaffPage />} />
+            <Route path="admin/shop" element={<ShopIdentityPage />} />
+            <Route path="admin/tables" element={<AdminTablesPage />} />
+            <Route path="admin/dashboard" element={<ConsoleHubPage />} />
+            <Route path="admin/overview" element={<AdminDashboardPage />} />
+            <Route path="admin/day" element={<AdminDayPage />} />
+            <Route path="admin/all-orders" element={<AdminAllOrdersPage />} />
+            <Route path="*" element={<ShopRedirect />} />
+          </Route>
+
+          {/* Account pages: one login, then the shop (or the list of shops). */}
+          {/* The driver's page: one order, no login, nothing else. */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/shops" element={<ShopsPage />} />
+          <Route path="/shops/new" element={<CreateShopPage />} />
+          <Route path="/account/password" element={<ChangePasswordPage />} />
+          <Route path="/account/recover" element={<RecoverPasswordPage />} />
+          <Route path="/account/security" element={<AccountSecurityPage />} />
+          <Route path="/platform" element={<PlatformPage />} />
+          <Route path="/platform/shop/:shopId" element={<PlatformShopPage />} />
+          <Route path="/platform/billing" element={<PlatformBillingPage />} />
+          <Route path="/platform/subscriptions" element={<PlatformSubscriptionsPage />} />
+
+          {/* Public pages: no login, and nothing from the database is needed to read them. */}
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/refunds" element={<RefundsPage />} />
+
+          {/* Old addresses: redirect to the same page of the original shop (alharam). */}
+          <Route path="/" element={<LegacyRedirect />} />
+          <Route path="/order" element={<LegacyRedirect to="order" />} />
+          <Route path="/order/:token" element={<LegacyRedirect to="order" />} />
+          <Route path="/barista/login" element={<LegacyRedirect to="barista/login" />} />
+          <Route path="/barista" element={<LegacyRedirect to="barista" />} />
+          <Route path="/admin" element={<LegacyRedirect to="admin/menu" />} />
+          <Route path="/admin/prices" element={<LegacyRedirect to="admin/menu" />} />
+          <Route path="/admin/menu" element={<LegacyRedirect to="admin/menu" />} />
+          <Route path="*" element={<LegacyRedirect />} />
+        </Routes>
+        </Suspense>
+        <LoadingScreen />
+      </ShopProvider>
+    </BrowserRouter>
+  )
+}

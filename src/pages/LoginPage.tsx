@@ -1,0 +1,147 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { signInBarista } from '../lib/baristaAuth'
+import { amIPlatformAdmin, myShops } from '../lib/staff'
+import { OrderError } from '../lib/orders'
+import { backend } from '../backend'
+import { BRAND } from '../branding'
+import { shopPath } from '../lib/shopPath'
+import { logSignIn, logSignInFailed, needsSecondStep, verifySecondStep } from '../lib/security'
+
+/** /login: one login for every shop. Lands in the shop, or in the list when there are several. */
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  // 'password' until the password is right; 'code' only when the account has a
+  // second step (two-step verification) enrolled.
+  const [stage, setStage] = useState<'password' | 'code'>('password')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  /** Where the account belongs, once it is fully signed in. */
+  async function land() {
+    const isPlatform = await amIPlatformAdmin().catch(() => false)
+    if (isPlatform) {
+      navigate('/platform', { replace: true })
+      return
+    }
+    const shops = await myShops().catch(() => [])
+    if (shops.length === 1) navigate(shopPath(shops[0].shop_id, 'barista'), { replace: true })
+    else if (shops.length === 0) {
+      setError('الحساب ده مش تابع لأي محل لسه. كلّم صاحب المنصة يضيفك.')
+    } else navigate('/shops', { replace: true })
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+    try {
+      await signInBarista(email.trim(), password)
+      if (await needsSecondStep()) {
+        setStage('code')
+        setCode('')
+        return
+      }
+      await logSignIn()
+      await land()
+    } catch (err) {
+      void logSignInFailed(email.trim())
+      setError(err instanceof OrderError ? err.userMessage : 'تعذر تسجيل الدخول')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleCode(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+    try {
+      await verifySecondStep(code)
+      await logSignIn()
+      await land()
+    } catch {
+      setError('الكود مش مظبوط، اكتب الكود اللي في التطبيق دلوقتي')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="login-page min-h-screen flex items-center justify-center px-6">
+      <form onSubmit={stage === 'code' ? handleCode : handleSubmit} className="w-full max-w-xs">
+        <img src={BRAND.logoWebp} alt="fish-menu" className="brand-lockup mx-auto mb-5 h-auto w-[136px]" />
+        <h1 className="font-display text-xl font-bold mb-1 text-center">{stage === 'code' ? 'خطوة تانية' : 'دخول'}</h1>
+        <p className="login-sub text-[12px] mb-6 text-center">
+          {stage === 'code' ? 'اكتب الكود اللي في تطبيق المصادقة' : 'كل محل بيشوف بياناته بس'}
+        </p>
+
+        {!backend.configured && (
+          <p className="mb-4 rounded-lg bg-[#fdecec] px-3 py-2 text-[12.5px] text-[#9b2c2c] text-center">قاعدة البيانات مش متوصّلة حاليًا</p>
+        )}
+
+        {stage === 'code' ? (
+          <label className="block mb-4">
+            <span className="login-sub block text-[12px] mb-1">كود التحقق (6 أرقام)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              autoFocus
+              dir="ltr"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-center text-[22px] font-bold tracking-[0.3em] outline-none focus:border-[#001a3d]"
+            />
+          </label>
+        ) : (
+          <>
+            <label className="block mb-3">
+              <span className="login-sub block text-[12px] mb-1">البريد الإلكتروني</span>
+              <input type="email" required dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            </label>
+
+            <label className="block mb-4">
+              <span className="login-sub block text-[12px] mb-1">كلمة المرور</span>
+              <input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            </label>
+          </>
+        )}
+
+        {error && <p className="mb-3 text-[12.5px] text-[#9b2c2c] text-center">{error}</p>}
+
+        <button type="submit" disabled={loading || !backend.configured} className="w-full rounded-full bg-[#001a3d] py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
+          {loading ? (stage === 'code' ? 'جارِ التحقق...' : 'جارِ الدخول...') : stage === 'code' ? 'تأكيد' : 'دخول'}
+        </button>
+
+        {stage === 'code' ? (
+          <button
+            type="button"
+            onClick={() => {
+              setStage('password')
+              setCode('')
+              setError(null)
+            }}
+            className="mt-3 w-full text-center text-[11.5px] font-bold text-[#001a3d]"
+          >
+            رجوع
+          </button>
+        ) : (
+          <>
+            <p className="login-sub mt-4 text-center text-[11.5px] leading-5">
+              نسيت كلمة المرور؟ كلّم صاحب المحل أو مسؤول المنصة يعملك واحدة جديدة.
+            </p>
+            <p className="mt-2 text-center text-[11.5px]">
+              <Link to="/account/password" className="font-bold text-[#001a3d]">تغيير كلمة المرور</Link>
+            </p>
+          </>
+        )}
+      </form>
+    </div>
+  )
+}

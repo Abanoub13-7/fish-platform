@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ChevronLeft, LogOut, Store } from 'lucide-react'
+import { getBaristaSession, signOutBarista } from '../lib/baristaAuth'
+import { amIPlatformAdmin, friendlyStaffError, myShops, type MyShop } from '../lib/staff'
+import { shopPath } from '../lib/shopPath'
+import { backend } from '../backend'
+import { BRAND } from '../branding'
+
+const ROLE_AR: Record<string, string> = { owner: 'صاحب المحل', admin: 'مدير', barista: 'باريستا' }
+
+/** /shops: the shops this login belongs to. The owner switcher. */
+export default function ShopsPage() {
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [shops, setShops] = useState<MyShop[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      if (!backend.configured) {
+        setError('قاعدة البيانات مش متوصّلة حاليًا')
+        setLoading(false)
+        return
+      }
+      const session = await getBaristaSession()
+      if (!session) {
+        navigate('/login', { replace: true })
+        return
+      }
+      try {
+        const [list, isAdmin] = await Promise.all([myShops(), amIPlatformAdmin()])
+        if (cancelled) return
+        // The platform admin works from the dashboard, so this list is for shop logins only.
+        if (isAdmin) {
+          navigate('/platform', { replace: true })
+          return
+        }
+        setShops(list)
+      } catch (err) {
+        if (!cancelled) setError(friendlyStaffError(err, 'تعذر تحميل محلاتك'))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [navigate])
+
+  return (
+    <div className="min-h-screen bg-[#fbfaf6] px-4 py-8 text-[#0b1b33]">
+      <div className="mx-auto w-full max-w-2xl lg:max-w-4xl">
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src={BRAND.logo} alt="fish-menu" className="brand-lockup h-9 w-auto shrink-0" />
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-bold">محلاتي</h1>
+              <p className="mt-1 text-sm text-[#5b6b80]">اختار المحل اللي هتشتغل فيه</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void signOutBarista().then(() => navigate('/login', { replace: true }))}
+            aria-label="تسجيل الخروج"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3e6ee] text-[#66758a]"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </header>
+
+        {loading && <p className="text-sm text-[#5b6b80]">جارٍ التحميل...</p>}
+        {error && <p className="rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
+
+        {!loading && !error && shops.length === 0 && (
+          <div className="rounded-2xl border border-[#e4e7ef] bg-white p-6 text-center">
+            <Store className="mx-auto h-8 w-8 text-[#b7ab95]" aria-hidden="true" />
+            <p className="mt-3 font-bold">الحساب ده مش تابع لأي محل لسه</p>
+            <p className="mt-1 text-sm text-[#5b6b80]">كلّم صاحب المنصة يضيفك على المحل.</p>
+          </div>
+        )}
+
+        <ul className="space-y-3">
+          {shops.map((shop) => (
+            <li key={shop.shop_id}>
+              <Link
+                to={shopPath(shop.shop_id, 'barista')}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#e4e7ef] bg-white px-4 py-4 active:scale-[0.99]"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-lg font-bold">{shop.name_ar}</span>
+                  <span className="mt-0.5 block text-xs text-[#5b6b80]">
+                    {shop.name_en ? `${shop.name_en} · ` : ''}{shop.shop_id}
+                    {!shop.is_active && ' · متوقف'}
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full bg-[#eef3fa] px-3 py-1 text-xs font-bold text-[#001a3d]">{ROLE_AR[shop.role] ?? shop.role}</span>
+                  <ChevronLeft className="h-4 w-4 text-[#b7ab95]" aria-hidden="true" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+      </div>
+    </div>
+  )
+}
