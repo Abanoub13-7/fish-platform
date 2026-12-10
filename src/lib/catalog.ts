@@ -18,6 +18,7 @@ export interface CatalogRow {
   is_active: boolean
   product_is_active: boolean
   seasonal_price: boolean
+  image_url?: string | null
   product_name_en?: string | null
   ingredients_en?: string | null
   category_name_en?: string | null
@@ -45,6 +46,8 @@ export interface CatalogProduct {
   product_id: string
   product_name: string
   product_name_en: string | null
+  /** The dish's own photo, uploaded from the product edit screen; null shows the tile. */
+  image_url: string | null
   ingredients_en: string | null
   category_id: string
   category_name: string
@@ -163,6 +166,7 @@ function parseCatalogResponse(data: unknown, error: { message?: string } | null)
     is_active: Boolean(row.is_active),
     product_is_active: Boolean(row.product_is_active),
     seasonal_price: Boolean(row.seasonal_price),
+    image_url: row.image_url ? String(row.image_url) : null,
     product_name_en: row.product_name_en ? String(row.product_name_en) : null,
     ingredients_en: row.ingredients_en ? String(row.ingredients_en) : null,
     category_name_en: row.category_name_en ? String(row.category_name_en) : null,
@@ -269,13 +273,14 @@ export async function addCatalogSize(productId: string, size: string, unitPrice:
   return await catalogMutation('admin_add_size', { p_product_id: productId, p_size: size, p_unit_price: unitPrice }) as CatalogRow
 }
 
-export async function updateCatalogProduct(input: { productId: string; productName: string; categoryId: string; categoryName: string; ingredients?: string; subcategoryId?: string; subcategoryName?: string }): Promise<void> {
+export async function updateCatalogProduct(input: { productId: string; productName: string; categoryId: string; categoryName: string; ingredients?: string; imageUrl?: string | null; subcategoryId?: string; subcategoryName?: string }): Promise<void> {
   await catalogMutation('admin_update_product', {
     p_product_id: input.productId,
     p_product_name: input.productName,
     p_category_id: input.categoryId,
     p_category_name: input.categoryName,
     p_ingredients: input.ingredients ?? null,
+    p_image_url: input.imageUrl === undefined ? undefined : (input.imageUrl || null),
     p_subcategory_id: input.subcategoryId ?? null,
     p_subcategory_name: input.subcategoryName ?? null,
   })
@@ -349,6 +354,7 @@ export function buildLiveCategories(rows: CatalogRow[], fallback: Category[], ma
     target.ingredients = row.ingredients ?? undefined
     target.ingredientsEn = row.ingredients_en ?? undefined
     target.seasonalPrice = row.seasonal_price
+    target.imageUrl = row.image_url ?? undefined
     const size = { label: row.size, price: row.unit_price, labelEn: sizeLabels[row.size] ?? undefined }
     const existing = target.sizes.find((item) => item.label === row.size)
     if (existing) existing.price = row.unit_price
@@ -384,6 +390,7 @@ export function groupCatalogProducts(rows: CatalogRow[]): CatalogProduct[] {
       product_name: row.product_name,
       product_name_en: row.product_name_en ?? null,
       ingredients_en: row.ingredients_en ?? null,
+      image_url: row.image_url ?? null,
       category_id: row.category_id,
       category_name: row.category_name,
       subcategory_id: row.subcategory_id,

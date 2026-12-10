@@ -23,6 +23,9 @@ export interface Product {
   ingredients?: string
   ingredientsEn?: string
   sizes: SizeOption[]
+  /** The dish's own photo. Absent for most dishes today: the card then shows the branded
+   *  tile, and a photo drops into the same frame without touching the layout. */
+  imageUrl?: string
   /** Set for products flagged in DATA_REVIEW.md as needing manual price confirmation. */
   needsReview?: boolean
   /** Product price can vary with seasonal availability. */

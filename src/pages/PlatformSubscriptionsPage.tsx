@@ -35,6 +35,7 @@ import {
 import { backend } from '../backend'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, Num, PANEL, count } from '../components/console'
 import { dayMonth, type Tone } from '../lib/platformBoard'
+import ShopMark from '../components/ShopMark'
 
 /**
  * /platform/subscriptions: every shop's subscription in one place.
@@ -123,13 +124,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
   return (
     <details className="group border-b border-white/10 last:border-b-0">
       <summary className="flex cursor-pointer items-start gap-2.5 px-3.5 py-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10">
-          {shop.logo_url ? (
-            <img src={shop.logo_url} alt="" className="h-full w-full object-contain" />
-          ) : (
-            <Store className="h-4 w-4 text-white/40" aria-hidden="true" />
-          )}
-        </div>
+        <ShopMark src={shop.logo_url} name={shop.name_ar} size="h-10 w-10" initialClassName="text-[18px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
           {/* The plan line wraps instead of truncating, and the chips get their own row,

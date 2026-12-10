@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Header from '../components/Header'
 import CategoryNav from '../components/CategoryNav'
+import { posterArt } from '../lib/posterShops'
 import ProductGrid from '../components/ProductGrid'
 import Footer from '../components/Footer'
 import SearchOverlay from '../components/SearchOverlay'
@@ -59,6 +60,10 @@ export default function MenuPage() {
   // The shop's own cover when it has one. Without it the built-in photo stays, so a shop
   // that sets nothing looks exactly as before.
   const cover = shop?.cover_url ?? null
+  // the shop's dish art, when it has one: the menu's first screen then leads with the food
+  // the same way the printed poster does
+  const shopArt = posterArt(shop?.id ?? '')
+  const dishArt = shopArt.hero ?? shopArt.dish?.src ?? null
   const [searchOpen, setSearchOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
@@ -364,33 +369,58 @@ export default function MenuPage() {
           put on the wall, and his name under it in the shop's blue. Text never sits on the
           food; the panel is its own surface. */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-2 pt-4 sm:px-6 md:pt-6">
-        <div className="overflow-hidden rounded-[30px] bg-hero text-on-hero shadow-[0_18px_45px_var(--brand-glow)]">
-          <div className="grid md:grid-cols-2">
-            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/9] md:aspect-auto md:h-[360px]">
+        <div className="relative overflow-hidden rounded-[30px] bg-hero text-on-hero shadow-[0_18px_45px_var(--brand-glow)]">
+          {dishArt ? (
+            /* A shop with its own dish art leads with the food cut out of its photo, the same
+               art the poster uses: it sits on the shop's blue with its own shadow, so there is
+               no studio backdrop to hide and nothing is boxed next to the type. */
+            <div className="relative mx-auto h-[252px] w-full sm:h-[292px] md:absolute md:inset-y-0 md:left-0 md:h-full md:w-[48%]">
+              <img
+                src={dishArt}
+                alt={shop?.name_ar ?? ''}
+                width={900}
+                height={671}
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 m-auto max-h-[92%] w-auto max-w-[92%] object-contain"
+              />
+            </div>
+          ) : (
+            <>
               <img
                 src={cover ?? '/categories/hero-platter.jpg'}
                 srcSet={cover ? undefined : '/categories/hero-platter-640.jpg 640w, /categories/hero-platter.jpg 1200w'}
-                sizes="(min-width: 768px) 50vw, 100vw"
+                sizes="(min-width: 1152px) 1104px, 100vw"
                 alt={shop?.name_ar ?? ''}
                 width={1200}
                 height={800}
                 fetchPriority="high"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />
-            </div>
-            <div className="flex flex-col justify-center px-5 pb-6 pt-6 sm:px-8 sm:pt-7 md:py-7">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgb(var(--brand-17)/0.97) 0%, rgb(var(--brand-17)/0.88) 38%, rgb(var(--brand)/0.30) 66%, rgb(var(--brand)/0.06) 100%)',
+                }}
+              />
+            </>
+          )}
+          <div className="relative px-5 pb-6 pt-1 sm:px-8 md:ml-auto md:w-[52%] md:py-10 md:ps-10 md:pe-0">
               <img
                 src="/brand/kharboutly-shark.png"
                 alt=""
                 width="1087"
                 height="480"
-                className="h-auto w-[132px] sm:w-[168px]"
+                className="h-auto w-[124px] sm:w-[152px]"
               />
-              <h2 className="mt-3 font-display text-[27px] font-extrabold leading-[1.15] sm:text-[34px]">
+              <h2 className="mt-3 font-display text-[28px] font-extrabold leading-[1.12] sm:text-[36px]">
                 {shop?.name_ar ?? t('heroTitle')}
               </h2>
               <p className="mt-2 text-[13px] font-bold leading-6 text-on-hero/85">{t('heroTitle')}</p>
-              <p className="mt-1 text-[12px] font-medium leading-6 text-on-hero/70">{t('heroBody')}</p>
+              <p className="mt-1 max-w-[46ch] text-[12px] font-medium leading-6 text-on-hero/70">{t('heroBody')}</p>
               <div className="mt-5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                 <button
                   type="button"
@@ -422,7 +452,6 @@ export default function MenuPage() {
                   </button>
                 )}
               </div>
-            </div>
           </div>
         </div>
       </section>

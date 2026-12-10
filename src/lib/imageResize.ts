@@ -18,6 +18,12 @@ export const COVER_IMAGE_MAX_SIDE = 1600
 /** A logo is drawn at 32-56 px in the header and the splash. 512 keeps it crisp at 3x. */
 export const LOGO_IMAGE_MAX_SIDE = 512
 
+/** A dish photo is drawn in a 64 px tile and, once opened, no bigger than a phone screen:
+ *  1200 px on the long side is sharp at 3x and turns a 5 MB camera file into a few hundred
+ *  kilobytes before it ever leaves the phone. */
+export const PRODUCT_IMAGE_MAX_SIDE = 1200
+export const PRODUCT_IMAGE_QUALITY = 0.8
+
 export interface ResizedImage {
   file: File
   width: number

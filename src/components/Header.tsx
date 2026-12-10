@@ -1,5 +1,6 @@
 import { Search, MapPin, Languages, ClipboardList, Utensils } from 'lucide-react'
 import { useShopBadge, useShopLogo, useStoreConfig } from '../context/ShopContext'
+import ShopMark from './ShopMark'
 import { useLanguage } from '../lib/language'
 
 interface HeaderProps {
@@ -31,21 +32,16 @@ export default function Header({
     <header className="sticky top-0 z-30 bg-brand text-on-brand shadow-[0_6px_18px_rgb(var(--brand)/0.22)]">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
-          {/* A shop that has a round badge wears it: the mark alone on a white disc, which
-              still reads as a shark at 40px. Everyone else keeps the uploaded logo in the
-              white card, or the two blues meet on the brand bar and it disappears. */}
-          {badge ? (
-            <img
-              src={badge}
-              alt={storeConfig.nameAr}
-              className="h-10 w-10 shrink-0 rounded-full bg-white object-contain shadow-sm sm:h-11 sm:w-11"
-              fetchPriority="high"
-            />
-          ) : (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-white p-1 shadow-sm sm:h-11 sm:w-11">
-              <img src={logo} alt={storeConfig.nameAr} className="h-full w-full object-contain" fetchPriority="high" />
-            </span>
-          )}
+          {/* The mark is round everywhere: a shop with a badge wears it on the white disc,
+              everyone else has its uploaded logo in the same disc, and the two blues never
+              meet on the brand bar. */}
+          <ShopMark
+            src={badge || logo}
+            name={storeConfig.nameAr}
+            size="h-10 w-10 sm:h-11 sm:w-11"
+            className="rounded-full"
+            initialClassName="text-[18px] sm:text-[20px]"
+          />
           <div className="min-w-0">
             <h1 className="break-words font-display text-[15px] font-extrabold leading-tight text-on-brand sm:text-lg">{pick(storeConfig.nameEn, storeConfig.nameAr)}</h1>
             {/* In English the line above is already the English name, so repeating it here

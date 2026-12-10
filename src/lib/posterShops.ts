@@ -12,6 +12,8 @@
  */
 export interface PosterArt {
   dish?: { src: string; x: number; y: number }
+  /** A lighter copy of the same art for the menu's hero, where 2 MB would be wasteful. */
+  hero?: string
   /** The one amber line under the code. */
   line?: string
 }
@@ -19,6 +21,7 @@ export interface PosterArt {
 const ART: Record<string, PosterArt> = {
   elkharboutly: {
     dish: { src: '/images/poster/elkharboutly-dish.png', x: 60, y: 51 },
+    hero: '/images/poster/elkharboutly-dish-900.webp',
     line: 'امسح وشوف المنيو',
   },
 }

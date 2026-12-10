@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { AlertTriangle, Bike, CheckCircle2, MapPin, Phone, RefreshCw, Wallet } from 'lucide-react'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PANEL, money } from '../components/console'
 import { driverDelivered, driverStart, driverView, type DriverOrder } from '../lib/driverLink'
+import ShopMark from '../components/ShopMark'
 
 /**
  * The page the driver opens from the link the shop sent. No login: the token in
@@ -156,11 +157,7 @@ export default function DriverPage() {
 
       <div className="relative mx-auto w-full max-w-md pb-28">
         <header className="mb-4 flex items-center gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1">
-            {order.shop_logo
-              ? <img src={order.shop_logo} alt="" className="h-full w-full object-contain" />
-              : <span className="font-display text-lg text-[#5c6b60]">{order.shop_name.slice(0, 1)}</span>}
-          </div>
+          <ShopMark src={order.shop_logo} name={order.shop_name} size="h-14 w-14" initialClassName="text-[24px]" />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold tracking-wide text-[#fc7c01]">توصيل طلب</p>
             <h1 className="break-words font-display text-lg font-extrabold leading-tight">{order.shop_name}</h1>

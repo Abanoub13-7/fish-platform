@@ -9,6 +9,7 @@ import {
 } from '../lib/platform'
 import { EDITABLE_TOKENS, THEME_PRESETS, isHexColor, themeStyle, themeVarsFor, varsToHex, withOverrides } from '../lib/theme'
 import ColorPicker from './ColorPicker'
+import ShopMark from './ShopMark'
 
 interface ShopThemePanelProps {
   shopId: string
@@ -291,11 +292,11 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
 
       {/* the logo */}
       <div className="mt-3 flex items-center gap-2">
-        <div className="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-dashed border-white/15 bg-white/5 px-1">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-dashed border-white/15 bg-white/5">
           {logo ? (
-            <img src={logo} alt={`لوجو ${nameAr}`} className="max-h-10 w-auto max-w-full object-contain" />
+            <ShopMark src={logo} name={nameAr} size="h-12 w-12" initialClassName="text-[21px]" />
           ) : (
-            <span className="text-[9px] text-[#7f93b0]">اللوجو الأصلي</span>
+            <span className="text-center text-[9px] leading-tight text-[#7f93b0]">اللوجو الأصلي</span>
           )}
         </div>
         <div className="min-w-0 flex-1">

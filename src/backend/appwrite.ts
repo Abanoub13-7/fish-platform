@@ -195,6 +195,7 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
         product_name: p.p_product_name,
         category_id: p.p_category_id,
         ingredients: p.p_ingredients,
+        image_url: p.p_image_url,
       }
     case 'admin_delete_product':
       return { shop_id: p.p_shop_id, product_id: p.p_product_id }
@@ -220,6 +221,7 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
         name_en: p.p_name_en,
         sort_order: p.p_sort_order,
         is_active: p.p_is_active,
+        image_url: p.p_image_url,
       }
     case 'admin_delete_menu_category':
       return { shop_id: p.p_shop_id, id: p.p_id }
@@ -370,6 +372,8 @@ export function createAppwriteBackend(): Backend {
         subcategory_id: null,
         subcategory_name: null,
         product_sort_order: Number(row.sort ?? itemIndex),
+        // the dish's own photo, when the owner added one from the console
+        image_url: (row.image_url as string | null) ?? null,
         is_active: row.active !== false,
         product_is_active: row.active !== false,
         // a dated row is today's price, so the card does not carry a "seasonal" badge on every dish

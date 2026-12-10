@@ -705,6 +705,7 @@ async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
       subcategory_name: null,
       subcategory_name_en: null,
       product_sort_order: num(item.sort ?? index),
+      image_url: item.image_url ?? null,
       is_active: price ? price.available !== false : false,
       product_is_active: item.active !== false,
       seasonal_price: false,
@@ -768,6 +769,9 @@ async function catalogRow(db, shopId, item, size) {
     subcategory_name: null,
     subcategory_name_en: null,
     product_sort_order: num(item.sort),
+    // the dish's own photo, when the owner added one from the console; null keeps the
+    // card's branded tile
+    image_url: item.image_url ?? null,
     size: half ? 'نصف كيلو' : unit,
     unit_price: price ? num(half ? price.half_price ?? num(price.price) / 2 : price.price) : 0,
     size_sort_order: half ? 1 : 0,
@@ -1275,7 +1279,7 @@ async function createProductAuto(db, { product_name, category_id, category_name,
   return rows
 }
 
-async function updateProduct(db, { product_id, product_name, category_id, ingredients, shop_id, user_id }) {
+async function updateProduct(db, { product_id, product_name, category_id, ingredients, image_url, shop_id, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const item = await db.get('items', String(product_id))
   if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
@@ -1283,6 +1287,8 @@ async function updateProduct(db, { product_id, product_name, category_id, ingred
   if (product_name) patch.name_ar = String(product_name)
   if (category_id) patch.category_id = String(category_id)
   if (ingredients !== undefined) patch.notes_ar = ingredients ? String(ingredients) : null
+  // an empty string clears the photo, so removing it puts the branded tile back
+  if (image_url !== undefined) patch.image_url = image_url ? String(image_url) : null
   const updated = await db.update('items', String(product_id), patch)
   return [await catalogRow(db, shop_id, updated, updated.unit)]
 }

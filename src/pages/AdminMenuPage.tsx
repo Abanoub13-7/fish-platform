@@ -1,12 +1,15 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, Plus, RefreshCw, SearchX, ShieldAlert, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Plus, RefreshCw, SearchX, ShieldAlert, Trash2, ImagePlus, Loader2 } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
 import OrderNotificationCenter from '../components/OrderNotificationCenter'
 import AdminCatalogToolbar from '../components/AdminCatalogToolbar'
 import OfflineBanner from '../components/OfflineBanner'
 import AdminAddonManager from '../components/AdminAddonManager'
 import CategoryManager from '../components/CategoryManager'
+import { PRODUCT_IMAGE_MAX_SIDE, PRODUCT_IMAGE_QUALITY, resizeToWebp } from '../lib/imageResize'
+import { deleteShopAsset, uploadProductImage } from '../lib/platform'
+import { getActiveShopId } from '../lib/shop'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader } from '../components/console'
 import { menu } from '../data/menu'
 import {
@@ -404,6 +407,84 @@ function ProductManager({ product, addons, rules, addonsOff, blockedSizes, queue
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  // the dish's own photo: what is stored, what is happening to it, and what the last
+  // upload saved in the owner's own terms
+  const [photo, setPhoto] = useState<string | null>(product.image_url ?? null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoNote, setPhotoNote] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const photoInput = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => { setPhoto(product.image_url ?? null) }, [product.product_id, product.image_url])
+
+  /** Bytes in the words an owner uses: «3.4 ميجا» and «180 كيلو». */
+  function readableSize(bytes: number): string {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} ميجا`
+    return `${Math.max(1, Math.round(bytes / 1024))} كيلو`
+  }
+
+  /** Picks a photo, shrinks it on the phone, uploads it, and points the product at it. */
+  async function takePhoto(file: File | null | undefined) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setPhotoError('الملف ده مش صورة. اختار صورة من الكاميرا أو المعرض.'); return }
+    setPhotoError(null)
+    setPhotoNote(null)
+    setPhotoBusy(true)
+    const before = file.size
+    try {
+      const resized = await resizeToWebp(file, PRODUCT_IMAGE_MAX_SIDE, PRODUCT_IMAGE_QUALITY)
+      const url = await uploadProductImage(getActiveShopId(), resized.file)
+      await updateCatalogProduct({
+        productId: product.product_id,
+        productName: product.product_name,
+        categoryId: product.category_id,
+        categoryName: product.category_name,
+        imageUrl: url,
+      })
+      const previous = photo
+      setPhoto(url)
+      if (previous && previous !== url) void deleteShopAsset(previous)
+      setPhotoNote(`الصورة اتصغرت من ${readableSize(before)} لـ ${readableSize(resized.file.size)} واتحفظت (${resized.width}×${resized.height})`)
+      await onRefresh()
+      onNotice('صورة المنتج اتحفظت')
+    } catch (photoFailure) {
+      const message = photoFailure instanceof Error ? photoFailure.message : ''
+      setPhotoError(
+        /network|fetch|offline|load failed/i.test(message)
+          ? 'النت قطع والصورة ما اتحفظتش. جرّب تاني لما الشبكة ترجع.'
+          : 'الصورة ما اتحفظتش. جرّب صورة تانية، ولو المشكلة فضلت قول لنا.',
+      )
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  /** Removes the photo: the file goes, the product stops pointing at it, the tile returns. */
+  async function clearPhoto() {
+    if (!photo) return
+    setPhotoBusy(true)
+    setPhotoError(null)
+    setPhotoNote(null)
+    try {
+      await updateCatalogProduct({
+        productId: product.product_id,
+        productName: product.product_name,
+        categoryId: product.category_id,
+        categoryName: product.category_name,
+        imageUrl: '',
+      })
+      void deleteShopAsset(photo)
+      setPhoto(null)
+      setPhotoNote('الصورة اتشالت والمنتج رجع للمربع بتاعه')
+      await onRefresh()
+      onNotice('صورة المنتج اتشالت')
+    } catch {
+      setPhotoError('الصورة ما اتشالتش. جرّب تاني.')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
 
   // Canonical sizes only: ص is L, ك is J, and «السعر» means the product has no size at all.
   const productSizes = useMemo(() => {
@@ -644,6 +725,69 @@ function ProductManager({ product, addons, rules, addonsOff, blockedSizes, queue
             <label className="flex items-center gap-1.5"><span className="w-14 shrink-0 text-[10px] font-bold text-white/40">المكونات</span><input value={ingredients} onChange={(event) => setIngredients(event.target.value)} className="min-w-0 flex-1 rounded-md border border-white/15 px-2 py-1 text-[16px] md:text-[12px] outline-none focus:border-[#fc7c01]" /></label>
             <label className="flex items-center gap-1.5"><span className="w-14 shrink-0 text-[10px] font-bold text-white/40">EN</span><input value={nameEn} onChange={(event) => setNameEn(event.target.value)} dir="ltr" className="min-w-0 flex-1 rounded-md border border-white/15 px-2 py-1 text-[16px] md:text-[12px] outline-none focus:border-[#fc7c01]" /></label>
             <label className="flex items-center gap-1.5"><span className="w-14 shrink-0 text-[10px] font-bold text-white/40">EN مقادير</span><input value={ingredientsEn} onChange={(event) => setIngredientsEn(event.target.value)} dir="ltr" className="min-w-0 flex-1 rounded-md border border-white/15 px-2 py-1 text-[16px] md:text-[12px] outline-none focus:border-[#fc7c01]" /></label>
+          </section>
+          <section className="border-b border-white/10 py-1.5">
+            <p className="text-[10px] font-bold text-white/40">صورة المنتج</p>
+            {/* The whole panel is the picker: on a phone a tap anywhere on it opens the camera
+                or the gallery, and on a desktop the same area takes a dropped file. */}
+            <label
+              onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault()
+                setDragging(false)
+                void takePhoto(event.dataTransfer.files?.[0])
+              }}
+              className={'mt-1 flex cursor-pointer items-center gap-2.5 rounded-xl border-2 border-dashed px-2.5 py-2 transition-colors ' + (dragging ? 'border-[#fc7c01] bg-[#fc7c01]/10' : 'border-white/20 bg-white/[0.03]')}
+            >
+              {/* what the photo looks like on the menu: the same 64 px square the card uses */}
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-white/10">
+                {photo ? (
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <ImagePlus className="h-5 w-5 text-white/40" aria-hidden="true" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                {photo ? (
+                  <>
+                    <p className="text-[11px] font-bold text-white">الصورة محفوظة على المنتج</p>
+                    <p className="text-[10px] leading-4 text-white/50">هي اللي بتظهر في المنيو مكان المربع الأزرق.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[11px] font-bold text-white">ضيف صورة للمنتج</p>
+                    <p className="text-[10px] leading-4 text-white/50">اضغط هنا تختار من الكاميرا أو المعرض، أو اسحب الصورة على المكان ده. بتتصغر لوحدها قبل الرفع.</p>
+                  </>
+                )}
+                <span className={'mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#fc7c01] px-2.5 text-[11px] font-bold text-white ' + (photoBusy ? 'opacity-50' : '')}>
+                  {photoBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {photoBusy ? 'بيرفع الصورة...' : photo ? 'استبدل الصورة' : 'اختار صورة'}
+                </span>
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  aria-label="صورة المنتج"
+                  disabled={photoBusy}
+                  className="sr-only"
+                  onChange={(event) => { void takePhoto(event.target.files?.[0]); event.target.value = '' }}
+                />
+              </div>
+            </label>
+            {photo && (
+              <button
+                type="button"
+                onClick={() => void clearPhoto()}
+                disabled={photoBusy}
+                className="mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#ffb35c]/40 px-2.5 text-[11px] font-bold text-[#ffb35c] disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                شيل الصورة
+              </button>
+            )}
+            {photoNote && <p className="mt-1 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">{photoNote}</p>}
+            {photoError && <p className="mt-1 rounded-lg bg-[#ff6b6b] px-2 py-1 text-[10px] font-bold text-white">{photoError}</p>}
           </section>
           <section className="border-b border-white/10 py-1.5">
             <div className="flex items-center justify-between gap-2">

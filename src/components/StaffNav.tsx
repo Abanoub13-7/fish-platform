@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { AlertTriangle, LayoutDashboard, LogOut, ReceiptText, Settings2, Store } from 'lucide-react'
+import { AlertTriangle, LayoutDashboard, LogOut, ReceiptText, Settings2 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import DeviceAlertsButton from './DeviceAlertsButton'
 import { signOutBarista } from '../lib/baristaAuth'
 import { amIPlatformAdmin } from '../lib/staff'
 import { useShopLogo, useShopPath, useShopIfReady, useShopSubscription, useStoreConfig } from '../context/ShopContext'
+import ShopMark from './ShopMark'
 import { addDays, cairoToday, dayMonth, duePhase, shopBilling, type ShopBilling } from '../lib/platform'
 import type { ShopRole } from '../lib/staff'
 
@@ -24,7 +25,7 @@ export default function StaffNav({ admin, role }: Props) {
   const shopId = shop?.id
   const [billing, setBilling] = useState<ShopBilling | null>(null)
   const logo = useShopLogo()
-  const [logoBroken, setLogoBroken] = useState(false)
+  const [logoBroken] = useState(false)
   const [noticeRead, setNoticeRead] = useState(false)
   const noticeKey = billing?.due_on ? `sub-notice-${shopId}-${billing.due_on}` : ''
 
@@ -144,11 +145,7 @@ export default function StaffNav({ admin, role }: Props) {
           title="الطلبات — الصفحة الرئيسية للمحل"
           className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fc7c01]"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white/[0.06] text-[#fc7c01] sm:h-9 sm:w-9">
-            {logoBroken
-              ? <Store className="h-4 w-4" aria-hidden="true" />
-              : <img src={logo} alt="" className="h-full w-full object-contain p-0.5" onError={() => setLogoBroken(true)} />}
-          </span>
+          <ShopMark src={logoBroken ? null : logo} name={storeConfig.nameAr} size="h-8 w-8 sm:h-9 sm:w-9" initialClassName="text-[14px] sm:text-[16px]" />
           <span className="min-w-0">
             {/* On a narrow phone the name wraps rather than ends in an ellipsis: the
                 shop's own name is the one thing in the header that must read whole. */}

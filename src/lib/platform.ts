@@ -452,6 +452,18 @@ export async function uploadCategoryImage(shopId: string, file: File, suffix = '
   return url.data
 }
 
+/** A product's own photo. Same bucket and the same compression path as the shop's logo and
+ *  cover, under its own prefix so a replaced photo can be cleaned up without touching
+ *  anything else in the bucket. */
+export async function uploadProductImage(shopId: string, file: File): Promise<string> {
+  const path = `${shopId}/product-${Date.now()}.webp`
+  const saved = await backend.storage.upload({ bucket: ASSET_BUCKET, path, file, contentType: file.type || 'image/webp' })
+  if (saved.error) throw new Error(saved.error.message)
+  const url = await backend.storage.publicUrl(ASSET_BUCKET, saved.data?.path ?? path)
+  if (url.error || !url.data) throw new Error(url.error?.message ?? 'no-url')
+  return url.data
+}
+
 /** Removes an uploaded file we no longer point at. Best effort: a leftover file is harmless. */
 export async function deleteShopAsset(url: string | null): Promise<void> {
   if (!url) return
@@ -460,7 +472,7 @@ export async function deleteShopAsset(url: string | null): Promise<void> {
   const fileId = decodeURIComponent(match[2])
   // Only a picture this panel uploaded is ever removed: its id carries logo-<time> or
   // cover-<time>. The shop's original files and every menu photo share the bucket and stay.
-  if (!/(logo|cover)-\d{10,}\.(webp|png|jpe?g)$/i.test(fileId)) return
+  if (!/(logo|cover|product)-\d{10,}\.(webp|png|jpe?g)$/i.test(fileId)) return
   try {
     await backend.storage.remove(ASSET_BUCKET, [fileId])
   } catch {

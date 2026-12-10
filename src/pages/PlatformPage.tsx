@@ -1,20 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  Activity,
-  ArrowUpLeft,
-  BadgeCheck,
-  CalendarClock,
-  CheckCircle2,
-  ClipboardCopy,
-  LogOut,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Store,
-  Table2,
-  TriangleAlert,
-} from 'lucide-react'
+import { Activity, ArrowUpLeft, BadgeCheck, CalendarClock, CheckCircle2, ClipboardCopy, LogOut, Plus, RefreshCw, ShieldCheck, Table2, TriangleAlert } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
 import SecurityPanel from '../components/SecurityPanel'
 import { getBaristaSession, signOutBarista } from '../lib/baristaAuth'
@@ -35,6 +21,7 @@ import {
 import { backend } from '../backend'
 import { BRAND } from '../branding'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, Num, PANEL, count } from '../components/console'
+import ShopMark from '../components/ShopMark'
 
 /**
  * /platform: the platform owner's home page, about the shops rather than about orders.
@@ -134,13 +121,7 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10">
-          {shop.logo_url ? (
-            <img src={shop.logo_url} alt="" className="h-full w-full object-contain" />
-          ) : (
-            <Store className="h-5 w-5 text-white/40" aria-hidden="true" />
-          )}
-        </div>
+        <ShopMark src={shop.logo_url} name={shop.name_ar} size="h-11 w-11" initialClassName="text-[19px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[15px] font-bold text-white">{shop.name_ar}</p>
           <p className="truncate text-[11px] text-white/45">{sub.note ?? sub.text}</p>

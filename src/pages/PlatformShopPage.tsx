@@ -53,6 +53,7 @@ import QrPosterEditor from '../components/QrPosterEditor'
 import ShopDetailsForm from '../components/ShopDetailsForm'
 import ShopThemePanel from '../components/ShopThemePanel'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, ACCENT, Num, AMBER, PANEL, count, money, tablePhrase } from '../components/console'
+import ShopMark from '../components/ShopMark'
 
 function cairoDayOf(iso: string) {
   return new Intl.DateTimeFormat('en-CA', {
@@ -632,11 +633,7 @@ export default function PlatformShopPage() {
         </div>
 
         <header className="pf-rise mb-4 mt-3 flex items-center gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1">
-            {theme?.logo_url
-              ? <img src={theme.logo_url} alt="" className="h-full w-full object-contain" />
-              : <span className="font-display text-lg text-[#5c6b60]">{row.name_ar.slice(0, 1)}</span>}
-          </div>
+          <ShopMark src={theme?.logo_url} name={row.name_ar} size="h-14 w-14" initialClassName="text-[24px]" />
           <div className="min-w-0 flex-1">
             <h1 className="break-words font-display text-xl font-extrabold leading-tight">{row.name_ar}</h1>
             <p dir="ltr" className="truncate text-right text-[11px] text-[#7f93b0]">{row.name_en} · {row.shop_id}</p>

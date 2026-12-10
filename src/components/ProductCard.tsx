@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react'
-import { Check, ChevronDown, Minus, Plus, ShoppingBag } from 'lucide-react'
+import { Check, ChevronDown, Fish, Minus, Plus, ShoppingBag } from 'lucide-react'
 import type { Product } from '../types/menu'
 import { useCart } from '../context/CartContext'
 import SizeSelector from './SizeSelector'
@@ -160,25 +160,49 @@ function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article ref={cardRef} className="min-w-0 scroll-mb-[calc(5.2rem+env(safe-area-inset-bottom))] scroll-mt-36 overflow-hidden rounded-[16px] border border-line bg-white shadow-[0_5px_16px_rgba(56,44,24,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(56,44,24,0.09)] motion-reduce:transition-none">
-      <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-right">
-        <span className="min-w-0">
+      <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="flex w-full items-stretch gap-3 px-3 py-3 text-right">
+        {/* Every row carries the same square on the same edge, at the same size: a dish with a
+            photo shows the photo, a dish without one shows the shop's own blue tile with the
+            fish line in it. No grey placeholder, and a photo added later lands in this frame
+            without moving anything else. */}
+        <span className="relative h-[64px] w-[64px] shrink-0 self-center overflow-hidden rounded-[14px]">
+          {product.imageUrl ? (
+            <img
+              src={product.imageUrl}
+              alt=""
+              width={64}
+              height={64}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="grid h-full w-full place-items-center bg-brand-96 ring-1 ring-inset ring-brand/10"
+            >
+              <Fish className="h-[26px] w-[26px] text-brand-strong/30" strokeWidth={1.7} />
+            </span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="block min-w-0 truncate font-bold text-[15px] leading-snug text-ink">{pick(product.nameEn, product.name)}</span>
+            <span className="block min-w-0 truncate text-[15.5px] font-extrabold leading-snug text-ink">{pick(product.nameEn, product.name)}</span>
             {product.seasonalPrice && <span className="shrink-0 rounded-full border border-accent-84 bg-accent-96 px-2 py-0.5 text-[10px] font-bold text-accent-ink-36">{t('seasonal')}</span>}
           </span>
-          {product.ingredients && <span className="mt-0.5 block line-clamp-2 text-[11px] leading-[1.45] text-muted-50">{pick(product.ingredientsEn, product.ingredients)}</span>}
+          {product.ingredients && <span className="line-clamp-2 text-[11px] leading-[1.5] text-muted-50">{pick(product.ingredientsEn, product.ingredients)}</span>}
         </span>
-        <span className="flex shrink-0 items-center gap-2">
+        <span className="flex shrink-0 items-center gap-1.5">
           {/* The price is the number a guest scans down the column, so it is the largest
               thing in the row and every row lines up on it. */}
-          <span className="flex min-w-[4.6rem] flex-col items-end text-brand-strong">
+          <span className="flex min-w-[4.4rem] flex-col items-end justify-center text-brand-strong">
             <span className="whitespace-nowrap text-[17px] font-extrabold leading-tight tabular-nums">
               {money(activeSize?.price ?? 0)}
             </span>
             {/* only the fish is sold by weight; a platter, a sandwich or a bowl of rice is a
                 piece price, and "1900 للكيلو" on a six-person platter reads as a kilo price */}
             {perKilo && (
-              <span className="text-[9.5px] font-bold leading-tight text-muted-55">{t('perKilo')}</span>
+              <span className="mt-0.5 text-[9.5px] font-bold leading-tight text-muted-55">{t('perKilo')}</span>
             )}
           </span>
           <ChevronDown className={'h-4 w-4 text-muted-61 transition-transform duration-200 ease-out motion-reduce:transition-none ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
