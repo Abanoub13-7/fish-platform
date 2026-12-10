@@ -68,8 +68,23 @@ export default function MenuPage() {
   const [cartOpen, setCartOpen] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
   const ordersTriggerRef = useRef<HTMLButtonElement | null>(null)
+  // The floating cart is fixed to the bottom of the screen, so while the first screen is
+  // in view it would sit on top of the hero's own button. It waits until the hero leaves.
+  const heroRef = useRef<HTMLElement | null>(null)
+  const [heroInView, setHeroInView] = useState(true)
   const [savedOrders, setSavedOrders] = useState<StoredCustomerOrder[]>([])
   const [orderStatuses, setOrderStatuses] = useState<Record<string, OrderStatus | 'loading' | 'unavailable'>>({})
+  useEffect(() => {
+    const node = heroRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') { setHeroInView(false); return }
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroInView(entry.isIntersecting),
+      { rootMargin: '0px 0px -35% 0px', threshold: 0 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   const { categories, loading, error, savedAt } = useLiveMenu()
   const { t, pick, money } = useLanguage()
   const online = useOnline()
@@ -368,46 +383,25 @@ export default function MenuPage() {
       {/* The shop's own food carries the first screen: the platter he serves, the shark he
           put on the wall, and his name under it in the shop's blue. Text never sits on the
           food; the panel is its own surface. */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-2 pt-4 sm:px-6 md:pt-6">
+      <section ref={heroRef} className="mx-auto w-full max-w-6xl px-4 pb-2 pt-4 sm:px-6 md:pt-6">
         <div className="relative overflow-hidden rounded-[30px] bg-hero text-on-hero shadow-[0_18px_45px_var(--brand-glow)]">
-          {dishArt ? (
-            /* A shop with its own dish art leads with the food cut out of its photo, the same
-               art the poster uses: it sits on the shop's blue with its own shadow, so there is
-               no studio backdrop to hide and nothing is boxed next to the type. */
-            <div className="relative mx-auto h-[252px] w-full sm:h-[292px] md:absolute md:inset-y-0 md:left-0 md:h-full md:w-[48%]">
-              <img
-                src={dishArt}
-                alt={shop?.name_ar ?? ''}
-                width={900}
-                height={671}
-                fetchPriority="high"
-                decoding="async"
-                className="absolute inset-0 m-auto max-h-[92%] w-auto max-w-[92%] object-contain"
-              />
-            </div>
-          ) : (
-            <>
-              <img
-                src={cover ?? '/categories/hero-platter.jpg'}
-                srcSet={cover ? undefined : '/categories/hero-platter-640.jpg 640w, /categories/hero-platter.jpg 1200w'}
-                sizes="(min-width: 1152px) 1104px, 100vw"
-                alt={shop?.name_ar ?? ''}
-                width={1200}
-                height={800}
-                fetchPriority="high"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(to top, rgb(var(--brand-17)/0.97) 0%, rgb(var(--brand-17)/0.88) 38%, rgb(var(--brand)/0.30) 66%, rgb(var(--brand)/0.06) 100%)',
-                }}
-              />
-            </>
-          )}
+          {/* The photo he set from his own page is the first screen. Without one the poster's
+              dish art stands in, and a shop with neither keeps the built-in platter. */}
+          <div className="relative mx-auto h-[248px] w-full sm:h-[292px] md:absolute md:inset-y-0 md:left-0 md:h-full md:w-[48%]">
+            <img
+              src={cover ?? dishArt ?? '/categories/hero-platter.jpg'}
+              srcSet={cover || dishArt ? undefined : '/categories/hero-platter-640.jpg 640w, /categories/hero-platter.jpg 1200w'}
+              sizes="(min-width: 768px) 48vw, 100vw"
+              alt={shop?.name_ar ?? ''}
+              width={1200}
+              height={800}
+              fetchPriority="high"
+              decoding="async"
+              className={cover
+                ? 'absolute inset-0 h-full w-full object-cover object-center'
+                : 'absolute inset-0 m-auto max-h-[92%] w-auto max-w-[92%] object-contain'}
+            />
+          </div>
           <div className="relative px-5 pb-6 pt-1 sm:px-8 md:ml-auto md:w-[52%] md:py-10 md:ps-10 md:pe-0">
               <img
                 src="/brand/kharboutly-shark.png"
@@ -482,7 +476,7 @@ export default function MenuPage() {
           footer stay readable instead of ending under the two buttons. */}
       <div aria-hidden="true" className="h-[calc(4.6rem+env(safe-area-inset-bottom))]" />
 
-      <CartButton onOpen={() => setCartOpen(true)} />
+      {!heroInView && <CartButton onOpen={() => setCartOpen(true)} />}
 
       {searchOpen && <SearchOverlay categories={categories} onClose={() => setSearchOpen(false)} />}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} tableSession={tableSession} />}
