@@ -84,3 +84,16 @@ request/cancel calls, `platform_update_shop`, `platform_shop_impact`,
 - Proved on a dummy image: the shop's owner uploaded through the page and opened the receipt; a signed-out visitor is refused (`unauthorized`). Not yet exercised: a different shop's owner being refused - the second test account could not be driven to the API from its browser session, so that one line is still open.
 - `api/menu-pdf.ts` now counts the Cairo trading day (6am cutover) instead of UTC, so the PDF and the menu agree on which price row is today's.
 - `createProductAuto` called `todayInShopZone()`, which the refactor removed: a new product was created and then the price step threw, leaving a half-made row. It uses `tradingDate()` again.
+
+## Remaining operations (written 15:43, so a fresh session can pick up here)
+35 calls in the UI have no operation behind them. Working order: delivery, drivers, platform caps, security, public menu, prices, tables. Each one is only done when it is reachable by clicking, in Arabic, with a proof frame.
+
+Delivery (9): place_delivery_order, list_order_delivery_info, public_delivery_settings, public_delivery_tracking, admin_get_delivery_settings, admin_save_delivery_settings, admin_patch_delivery_settings, staff_confirm_delivery_order.
+Drivers (6): create_driver_link, driver_link_view, driver_link_start, driver_link_delivered, driver_link_state, revoke_driver_link.
+Platform caps (5): platform_delivery_cap, platform_set_delivery_cap, platform_table_limit, platform_set_table_limit, admin_table_limit.
+Security (6): log_sign_in, log_sign_in_failed, platform_captcha_state, platform_set_captcha, platform_security_alerts, platform_mark_alerts_seen.
+Public menu (5): get_menu_catalog_v2, get_menu_categories, get_menu_bundle, get_shop_by_slug, get_shop_state_by_slug.
+Prices (3): save_daily_prices, admin_set_product_seasonal_price, admin_get_next_product_id.
+Tables (1): open_table_session.
+
+Rule for each: check whether the call sits on a live path a person can take. If it is a leftover fallback behind a route the app no longer uses, the call is deleted rather than given an operation, and the deletion is noted here.
