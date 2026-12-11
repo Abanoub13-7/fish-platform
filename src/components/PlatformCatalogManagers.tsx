@@ -70,6 +70,12 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
         offer_note_ar: editing.note.trim() || null,
         is_active: editing.offered,
         orders_enabled: editing.orders,
+        entitlements: {
+          orders: editing.orders,
+          overview: editing.overview,
+          max_tables: Math.max(0, Number(editing.maxTables) || 0),
+          max_staff: Math.max(0, Number(editing.maxStaff) || 0),
+        },
         sort_order: Number(editing.order) || 0,
         features_ar: editing.features.split('\n').map((line) => line.trim()).filter(Boolean),
       })
@@ -150,6 +156,11 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
                 </span>
               </div>
             </div>
+            <p className="mt-1 text-[11px] font-bold text-c-ink-muted">
+              {plan.entitlements?.overview === false ? 'مفيش نظرة عامة' : 'فيها نظرة عامة'}
+              {' · '}طاولات: {plan.entitlements?.max_tables ? count(plan.entitlements.max_tables) : 'من غير حد'}
+              {' · '}موظفين: {plan.entitlements?.max_staff ? count(plan.entitlements.max_staff) : 'من غير حد'}
+            </p>
             {(plan.features_ar ?? []).length > 0 && (
               <p className="mt-1.5 text-[11px] leading-5 text-c-ink-muted">{(plan.features_ar ?? []).join(' · ')}</p>
             )}
@@ -220,6 +231,17 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
             <button type="button" onClick={() => setEditing({ ...editing, orders: !editing.orders })} className={`min-h-10 rounded-xl border px-3 text-right text-[12px] font-bold ${editing.orders ? 'border-[#5cc98a]/40 bg-[#5cc98a]/10 text-c-ink-muted' : 'border-c-accent-soft/40 bg-c-accent-soft/10 text-c-accent-soft'}`}>
               {editing.orders ? 'الباقة فيها طلبات (السلة والطلب شغالين)' : 'منيو بس (مفيش سلة ولا طلبات)'}
             </button>
+            <button type="button" onClick={() => setEditing({ ...editing, overview: !editing.overview })} className={`min-h-10 rounded-xl border px-3 text-right text-[12px] font-bold ${editing.overview ? 'border-[#5cc98a]/40 bg-[#5cc98a]/10 text-c-ink-muted' : 'border-c-accent-soft/40 bg-c-accent-soft/10 text-c-accent-soft'}`}>
+              {editing.overview ? 'فيها النظرة العامة على أرقام المحل' : 'مفيش نظرة عامة (أرقام المحل مقفولة)'}
+            </button>
+            <label className="block">
+              <span className={LABEL}>أقصى عدد طاولات (0 = من غير حد من الباقة)</span>
+              <input className={FIELD} dir="ltr" inputMode="numeric" value={editing.maxTables} onChange={(e) => setEditing({ ...editing, maxTables: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className={LABEL}>أقصى عدد حسابات موظفين مع صاحب المحل (0 = من غير حد)</span>
+              <input className={FIELD} dir="ltr" inputMode="numeric" value={editing.maxStaff} onChange={(e) => setEditing({ ...editing, maxStaff: e.target.value })} />
+            </label>
             <button type="button" onClick={() => setEditing({ ...editing, offered: !editing.offered })} className={`min-h-10 rounded-xl border px-3 text-right text-[12px] font-bold ${editing.offered ? 'border-[#4c8dff]/40 bg-[#4c8dff]/10 text-c-ink-soft' : 'border-white/15 bg-white/[0.04] text-white/60'}`}>
               {editing.offered ? 'معروضة للمحلات' : 'موقوفة (مش بتظهر للمحلات)'}
             </button>
@@ -425,12 +447,15 @@ interface Draft {
   note: string
   features: string
   orders: boolean
+  overview: boolean
+  maxTables: string
+  maxStaff: string
   offered: boolean
   order: string
 }
 
 function blank(): Draft {
-  return { original: false, code: '', name: '', months: '1', price: '', listPrice: '', note: '', features: '', orders: true, offered: true, order: '0' }
+  return { original: false, code: '', name: '', months: '1', price: '', listPrice: '', note: '', features: '', orders: true, overview: true, maxTables: '0', maxStaff: '0', offered: true, order: '0' }
 }
 
 function toDraft(plan: SubscriptionPlan): Draft {
@@ -444,6 +469,9 @@ function toDraft(plan: SubscriptionPlan): Draft {
     note: plan.offer_note_ar ?? '',
     features: (plan.features_ar ?? []).join('\n'),
     orders: plan.orders_enabled !== false,
+    overview: plan.entitlements?.overview !== false,
+    maxTables: String(plan.entitlements?.max_tables ?? 0),
+    maxStaff: String(plan.entitlements?.max_staff ?? 0),
     offered: plan.is_active !== false,
     order: String(plan.sort_order ?? 0),
   }

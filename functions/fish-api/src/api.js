@@ -587,6 +587,16 @@ async function staffAdd(db, { shop_id, email, role, user_id }) {
     { method: 'equal', attribute: 'user_id', values: [user.$id] },
   ])
   if (existing[0]) throw new ApiError('already-staff', 'Already a member of this shop.')
+  const entitlements = await shopEntitlements(db, shop_id)
+  if (entitlements.max_staff > 0) {
+    const current = await db.list('staff', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'limit', values: [200] },
+    ])
+    if (current.length >= entitlements.max_staff) {
+      throw new ApiError('staff_limit', `staff_limit:${entitlements.max_staff}`)
+    }
+  }
   await db.create('staff', `staff_${shop_id}_${user.$id}`.slice(0, 36), {
     shop_id,
     user_id: user.$id,
@@ -979,8 +989,65 @@ async function shopOrdersEnabled(db, shopId) {
   if (!code) return true
   const plan = await db.get('subscription_plans', code)
   if (!plan) return true
-  return plan.orders_enabled !== false
+  return planEntitlements(plan).orders
 }
+
+/* ---- what a plan is worth ---------------------------------------------------
+   A plan is not a price with a switch next to it: it carries the features and the
+   numbers the shop gets, as data on the plan row, so the platform owner changes a
+   plan from the console and every route follows on the next request. A plan with no
+   entitlements column keeps the behaviour the platform already had, which is why
+   nothing broke when this arrived. */
+
+const ENTITLEMENT_DEFAULTS = {
+  // menu-only: a window with a small room and one person behind it
+  menu: { orders: false, overview: false, max_tables: 5, max_staff: 1 },
+  // a paid order plan: what those plans already did, unchanged
+  paid: { orders: true, overview: true, max_tables: 0, max_staff: 0 },
+}
+
+function planEntitlements(plan) {
+  const code = String(plan?.code ?? '')
+  const base = code === 'menu' ? ENTITLEMENT_DEFAULTS.menu : ENTITLEMENT_DEFAULTS.paid
+  let stored = null
+  if (plan?.entitlements) {
+    try { stored = JSON.parse(String(plan.entitlements)) } catch { stored = null }
+  }
+  const merged = { ...base, ...(stored && typeof stored === 'object' ? stored : {}) }
+  merged.orders = plan?.orders_enabled !== false && merged.orders !== false
+  merged.overview = merged.overview !== false
+  merged.max_tables = Math.max(0, Math.round(num(merged.max_tables ?? 0)))
+  merged.max_staff = Math.max(0, Math.round(num(merged.max_staff ?? 0)))
+  return merged
+}
+
+/** What this shop is entitled to today. A shop with no plan row keeps everything:
+ *  a missing subscription is not a downgrade. */
+async function shopEntitlements(db, shopId) {
+  const sub = await db.get('shop_subscriptions', String(shopId ?? ''))
+  const code = sub?.plan_code ? String(sub.plan_code) : ''
+  if (!code) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: null, plan_name_ar: null }
+  const plan = await db.get('subscription_plans', code)
+  if (!plan) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: code, plan_name_ar: null }
+  return { ...planEntitlements(plan), plan_code: code, plan_name_ar: String(plan.name_ar ?? '') }
+}
+
+async function shopEntitlementsView(db, { shop_id, p_shop_id, user_id }) {
+  const id = String(shop_id ?? p_shop_id ?? '')
+  await requireRole(db, id, user_id, null)
+  const entitlements = await shopEntitlements(db, id)
+  const [staff, tables] = await Promise.all([
+    db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [200] }]),
+    db.list('shop_tables', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [500] }]),
+  ])
+  return {
+    ...entitlements,
+    used_staff: staff.length,
+    used_tables: tables.length,
+  }
+}
+
+const OVERVIEW_OFF_MESSAGE = 'باقتك الحالية مفيهاش النظرة العامة على أرقام المحل. لو محتاجها، اترقّى لباقة فيها النظرة العامة.'
 
 const ORDERS_OFF_MESSAGE = 'المحل ده منيو للعرض بس، والطلبات مش متاحة فيه دلوقتي.'
 
@@ -1004,10 +1071,11 @@ async function platformPlans(db, { user_id }) {
     is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
     // A menu-only plan sells nothing: the menu is a window, and the server refuses orders.
     orders_enabled: row.orders_enabled !== false,
+    entitlements: planEntitlements(row),
   }))
 }
 
-async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, orders_enabled, user_id }) {
+async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, orders_enabled, entitlements, user_id }) {
   await requirePlatformAdmin(db, user_id)
   const key = String(code ?? '').trim()
   if (!key) throw new ApiError('plan-code-required', 'الباقة محتاجة كود.')
@@ -1022,6 +1090,14 @@ async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list
     is_active: is_active === undefined ? true : Boolean(is_active),
     sort_order: Math.floor(num(sort_order ?? 0)),
     orders_enabled: orders_enabled === undefined ? true : orders_enabled !== false,
+    entitlements: entitlements && typeof entitlements === 'object'
+      ? JSON.stringify({
+        orders: entitlements.orders !== false,
+        overview: entitlements.overview !== false,
+        max_tables: Math.max(0, Math.round(num(entitlements.max_tables ?? 0))),
+        max_staff: Math.max(0, Math.round(num(entitlements.max_staff ?? 0))),
+      })
+      : null,
   }
   const existing = await db.get('subscription_plans', key)
   if (existing) await db.update('subscription_plans', key, data)
@@ -1438,6 +1514,12 @@ async function shopBillingOverview(db, { shop_id, user_id }) {
   const daysLeft = dueOn ? Math.round((Date.parse(`${dueOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) : null
   const opensOn = dueOn ? new Date(Date.parse(`${dueOn}T00:00:00Z`) - settings.renewal_window_days * 86400000).toISOString().slice(0, 10) : null
   const currentPlan = billing.plan_code ? planByCode.get(String(billing.plan_code)) ?? null : null
+  // A shop is never shown a plan cheaper than the one it is on: the list is its own plan
+  // (to renew) plus everything above it. A shop on the top plan sees only its own plan.
+  const currentPrice = currentPlan ? num(currentPlan.price_egp) : null
+  const offeredPlans = currentPlan
+    ? plans.filter((row) => String(row.code) === String(currentPlan.code) || num(row.price_egp) > currentPrice)
+    : plans
   const open = payments.find((row) => String(row.status) === 'pending') ?? null
   const planRow = (row) => ({
     code: String(row.code ?? ''), name_ar: String(row.name_ar ?? ''), name_en: row.name_en ?? null,
@@ -1470,7 +1552,7 @@ async function shopBillingOverview(db, { shop_id, user_id }) {
       reference: open.reference ?? null, note: open.note ?? null, status: String(open.status ?? 'pending'),
       proof_path: open.proof_path ?? null, requested_at: String(open.requested_at ?? ''),
     } : null,
-    plans: plans.map(planRow),
+    plans: offeredPlans.map(planRow),
     channels: channels.filter((row) => row.is_active !== false).map(channelRow),
     requests: payments.map((row) => ({
       id: num(row.payment_id), plan_code: row.plan_code ?? null,
@@ -3086,8 +3168,18 @@ async function tableCeiling(db, shopId) {
     { method: 'limit', values: [500] },
   ])
   const count = tables.length
-  const ceiling = set == null ? Math.max(TABLE_LIMIT_DEFAULT, count) : Math.round(set)
-  return { limit: set == null ? null : Math.round(set), ceiling, isDefault: set == null, count }
+  const platformLimit = set == null ? null : Math.round(set)
+  const entitlements = await shopEntitlements(db, shopId)
+  const planLimit = entitlements.max_tables > 0 ? entitlements.max_tables : null
+  const limits = [platformLimit, planLimit].filter((value) => value != null)
+  const ceiling = limits.length
+    ? Math.min(...limits, Math.max(...limits, count))
+    : Math.max(TABLE_LIMIT_DEFAULT, count)
+  return {
+    limit: platformLimit, plan_limit: planLimit, ceiling,
+    isDefault: set == null && planLimit == null, count,
+    plan_code: entitlements.plan_code ?? null,
+  }
 }
 
 /** The shop's own view: the number it may not pass, as one number. Staff only. */
@@ -3635,6 +3727,7 @@ const HANDLERS = {
   platform_update_shop: platformUpdateShop,
   shop_request_subscription: shopRequestSubscription,
   shop_plan_quote: shopPlanQuote,
+  shop_entitlements: shopEntitlementsView,
   shop_cancel_subscription_request: shopCancelSubscriptionRequest,
   admin_patch_delivery_settings: patchDeliverySettings,
   public_delivery_settings: publicDeliverySettings,

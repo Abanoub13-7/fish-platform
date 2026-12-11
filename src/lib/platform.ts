@@ -684,6 +684,8 @@ export interface SubscriptionPlan {
   is_active: boolean
   /** What the plan includes, one line each. Empty when the platform owner clears it. */
   features_ar?: string[] | null
+  /** The features and numbers this plan grants. 0 on a limit means "no cap from the plan". */
+  entitlements?: PlanEntitlements | null
   sort_order?: number
   updated_at?: string
   updated_by_email?: string | null
@@ -904,6 +906,34 @@ export async function saveSubscriptionSettings(renewalWindowDays: number): Promi
   return (data ?? { renewal_window_days: renewalWindowDays }) as BillingSettings
 }
 
+/** What a plan grants a shop: the switches and the numbers the server enforces. */
+export interface PlanEntitlements {
+  orders: boolean
+  /** The shop's own numbers screen. A plan without it says so instead of showing zeros. */
+  overview: boolean
+  /** Tables the shop may create. 0 means the plan sets no cap. */
+  max_tables: number
+  /** Staff accounts including the owner. 0 means the plan sets no cap. */
+  max_staff: number
+}
+
+/** The shop's own entitlements and how much of each it already uses. */
+export async function shopEntitlements(shopId: string): Promise<PlanEntitlements & {
+  plan_code: string | null
+  plan_name_ar: string | null
+  used_staff: number
+  used_tables: number
+}> {
+  const { data, error } = await backend.call('shop_entitlements', { p_shop_id: shopId })
+  if (error) throw new Error(error.message)
+  return data as PlanEntitlements & {
+    plan_code: string | null
+    plan_name_ar: string | null
+    used_staff: number
+    used_tables: number
+  }
+}
+
 /** Every plan as stored, for the platform editor. */
 export async function subscriptionPlans(): Promise<SubscriptionPlan[]> {
   const { data, error } = await backend.call('platform_subscription_plans')
@@ -924,6 +954,8 @@ export async function saveSubscriptionPlan(plan: {
   features_ar?: string[] | null
   /** False makes the plan menu-only: the menu sells nothing and the server refuses orders. */
   orders_enabled?: boolean
+  /** The switches and numbers this plan grants. Left out keeps what the row has. */
+  entitlements?: PlanEntitlements | null
 }): Promise<void> {
   const { error } = await backend.call('platform_save_subscription_plan', {
     p_code: plan.code,
@@ -936,6 +968,7 @@ export async function saveSubscriptionPlan(plan: {
     p_sort_order: plan.sort_order ?? null,
     p_features_ar: plan.features_ar ?? null,
     p_orders_enabled: plan.orders_enabled !== false,
+    p_entitlements: plan.entitlements ?? null,
   })
   if (error) throw new Error(error.message)
 }

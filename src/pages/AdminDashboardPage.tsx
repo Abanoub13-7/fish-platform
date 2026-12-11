@@ -8,6 +8,7 @@ import { getBaristaSession } from '../lib/baristaAuth'
 import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
 import { shopAccess, type ShopRole } from '../lib/staff'
+import { shopEntitlements, type PlanEntitlements } from '../lib/platform'
 import { useShop, useShopPath } from '../context/ShopContext'
 import { backend } from '../backend'
 import { addDaysToDateString, listOrdersForDay, todayInBusinessZone } from '../lib/dailyReport'
@@ -86,6 +87,9 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
+  // The plan decides whether this screen exists for this shop. The server answers,
+  // and the page shows what it said instead of numbers the plan does not include.
+  const [entitlements, setEntitlements] = useState<(PlanEntitlements & { plan_name_ar?: string | null }) | null>(null)
   // The figures this phone last read, so the page opens on them with no connection.
   const copy = useAdminCopy<OverviewCopy>('overview', shop.id, userId)
 
@@ -138,7 +142,11 @@ export default function AdminDashboardPage() {
       setAdmin(Boolean(access?.platformAdmin))
       setCanManage(mayManage)
       setChecking(false)
-      if (mayManage) void load()
+      if (mayManage) {
+        const plan = await shopEntitlements(shop.id).catch(() => null)
+        if (!cancelled && plan) setEntitlements(plan)
+        void load()
+      }
       else setLoading(false)
     }
     void evaluate()
@@ -236,6 +244,30 @@ export default function AdminDashboardPage() {
   }
 
   const manager = canManage
+
+  // The plan says whether this shop has the overview at all. A menu-only plan gets the
+  // sentence and the way up, never a screen of zeros that looks like a quiet day.
+  if (entitlements && entitlements.overview === false) {
+    return (
+      <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
+        <ConsoleStyle />
+        <StaffNav admin={admin} role={role} />
+        <PageHeader title="لوحة التحكم" subtitle="أرقام المحل" icon={<LayoutDashboard className="h-5 w-5" aria-hidden="true" />} />
+        <div className="mx-auto mt-4 max-w-xl rounded-[18px] border border-c-accent/40 bg-c-accent/[0.07] px-4 py-4">
+          <p className="text-[13px] font-extrabold text-c-accent-ink">
+            باقتك الحالية{entitlements.plan_name_ar ? ` (${entitlements.plan_name_ar})` : ''} مفيهاش النظرة العامة
+          </p>
+          <p className="mt-1 text-[12px] leading-6 text-c-ink-soft">
+            النظرة العامة على أرقام المحل — الإيراد والطلبات وأكتر الأصناف — بتيجي مع الباقات اللي فيها طلبات.
+            لو محتاجها، اترقّى لباقة أعلى من صفحة الاشتراك.
+          </p>
+          <Link to={p('admin/subscription')} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-c-accent px-4 text-[12px] font-extrabold text-c-bg">
+            شوف الباقات
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>

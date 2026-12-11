@@ -100,6 +100,7 @@ const ORDER_LAYER = new Set([
   'shop_save_receipt',
   'shop_request_subscription',
   'shop_plan_quote',
+  'shop_entitlements',
   'shop_billing_overview',
   'get_shop_billing',
   'platform_save_payment_channel',
@@ -285,6 +286,8 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id }
     case 'shop_plan_quote':
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code }
+    case 'shop_entitlements':
+      return { shop_id: p.p_shop_id }
     case 'shop_request_subscription':
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code, method: p.p_method, reference: p.p_reference, note: p.p_note, proof_path: p.p_proof_path }
     case 'shop_cancel_subscription_request':
