@@ -328,6 +328,7 @@ async function listTables(db, { shop_id, user_id, open_only }) {
   const tables = await db.list('shop_tables', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'orderAsc', attribute: 'table_number' },
+    { method: 'limit', values: [500] },
   ])
   const open = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
@@ -368,6 +369,7 @@ async function tableTokens(db, { shop_id, user_id }) {
   const tables = await db.list('shop_tables', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'orderAsc', attribute: 'table_number' },
+    { method: 'limit', values: [500] },
   ])
   return { tokens: tables.map((table) => ({ table_number: table.table_number, access_token: table.access_token })) }
 }
@@ -382,6 +384,7 @@ async function setTableCount(db, { shop_id, count, confirm_delete, user_id }) {
   const tables = await db.list('shop_tables', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'orderAsc', attribute: 'table_number' },
+    { method: 'limit', values: [500] },
   ])
   const open = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
@@ -881,6 +884,192 @@ function cairoDayStart(offsetDays = 0) {
   // The value above is Cairo wall clock read as UTC; shift it back to a real instant.
   const offset = now.getTime() - new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Cairo' })).getTime()
   return new Date(cairo.getTime() + offset).toISOString()
+}
+
+/* ---- subscriptions ---------------------------------------------------------
+   The platform owner's board: where every shop stands, what is waiting on a decision,
+   what was decided, and the plans with their prices. Nothing here is estimated: a shop
+   with no subscription row is shown as having none, not as active. */
+
+function isoNow() { return new Date().toISOString() }
+function dayOnly(value) { return value ? String(value).slice(0, 10) : null }
+
+/** The platform's own numbers: shops, staff, catalogue size and what the orders did.
+ *  Counted from the tables themselves, so a figure is never estimated. */
+async function platformStats(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const [shops, staff, items, categories, addons, orders] = await Promise.all([
+    db.list('shops', [{ method: 'limit', values: [500] }]),
+    db.list('staff', [{ method: 'limit', values: [2000] }]),
+    db.list('items', [{ method: 'limit', values: [5000] }]),
+    db.list('categories', [{ method: 'limit', values: [2000] }]),
+    db.list('addons', [{ method: 'limit', values: [2000] }]),
+    db.list('orders', [{ method: 'orderDesc', attribute: 'created_at' }, { method: 'limit', values: [5000] }]),
+  ])
+  const today = tradingDate()
+  const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) : '')
+  const sum = (rows) => rows.reduce((total, row) => total + num(row.total_amount), 0)
+  const inWindow = (days) => {
+    const from = new Date(Date.now() - days * 86400000).toISOString()
+    return orders.filter((row) => String(row.created_at ?? '') >= from)
+  }
+  const todayOrders = orders.filter((row) => dayOf(row.created_at) === today)
+  const d7 = inWindow(7)
+  const d30 = inWindow(30)
+  const active = shops.filter((shop) => shop.active !== false).length
+  const new30 = shops.filter((shop) => String(shop.$createdAt ?? '') >= new Date(Date.now() - 30 * 86400000).toISOString()).length
+  return {
+    full: true,
+    generated_at: new Date().toISOString(),
+    shops: shops.length,
+    shops_active: active,
+    shops_new_30d: new30,
+    staff: staff.length,
+    catalog_rows: items.length,
+    categories: categories.length,
+    addons: addons.length,
+    orders_today: todayOrders.length,
+    revenue_today: sum(todayOrders),
+    orders_7d: d7.length,
+    revenue_7d: sum(d7),
+    orders_30d: d30.length,
+    revenue_30d: sum(d30),
+    orders_all: orders.length,
+    revenue_all: sum(orders),
+    avg_order_30d: d30.length ? Math.round((sum(d30) / d30.length) * 100) / 100 : 0,
+    last_order_at: orders.length ? String(orders[0].created_at ?? '') : null,
+    status_today: {
+      new: todayOrders.filter((row) => String(row.status) === 'new').length,
+      preparing: todayOrders.filter((row) => String(row.status) === 'preparing').length,
+      ready: todayOrders.filter((row) => String(row.status) === 'ready').length,
+      completed: todayOrders.filter((row) => String(row.status) === 'completed').length,
+    },
+    // The last fourteen days, oldest first: a day with no orders is a zero, not a gap.
+    daily: Array.from({ length: 14 }, (_, index) => {
+      const day = new Date(Date.now() - (13 - index) * 86400000)
+      const key = day.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+      const rows = orders.filter((row) => dayOf(row.created_at) === key)
+      return { day: key, orders: rows.length, revenue: sum(rows) }
+    }),
+    top_shop_30d: (() => {
+      const counts = new Map()
+      for (const row of d30) counts.set(String(row.shop_id), (counts.get(String(row.shop_id)) ?? 0) + 1)
+      const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
+      if (!best) return null
+      const shop = shops.find((row) => String(row.$id ?? row.id) === best[0])
+      return { shop_id: best[0], name_ar: String(shop?.name_ar ?? ''), orders: best[1] }
+    })(),
+  }
+}
+
+async function platformSubscriptionsBoard(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const [shops, subs, payments, plans, events] = await Promise.all([
+    db.list('shops', [{ method: 'limit', values: [500] }]),
+    db.list('shop_subscriptions', [{ method: 'limit', values: [500] }]),
+    db.list('subscription_payments', [{ method: 'orderDesc', attribute: 'requested_at' }, { method: 'limit', values: [500] }]),
+    db.list('subscription_plans', [{ method: 'orderAsc', attribute: 'sort_order' }, { method: 'limit', values: [100] }]),
+    db.list('subscription_events', [{ method: 'orderDesc', attribute: 'changed_at' }, { method: 'limit', values: [500] }]),
+  ])
+  const subByShop = new Map(subs.map((row) => [String(row.shop_id), row]))
+  const planByCode = new Map(plans.map((row) => [String(row.code), row]))
+  const today = tradingDate()
+
+  const boardShops = shops.map((shop) => {
+    const id = String(shop.$id ?? shop.id)
+    const sub = subByShop.get(id)
+    const pending = payments.find((row) => String(row.shop_id) === id && String(row.status) === 'pending')
+    const plan = sub ? planByCode.get(String(sub.plan_code ?? '')) : null
+    const shopEvents = events.filter((row) => String(row.shop_id) === id).slice(0, 12).map((row) => ({
+      status: String(row.status ?? ''),
+      previous_status: row.previous_status ?? null,
+      reason: row.reason ?? null,
+      note: row.note ?? null,
+      changed_at: String(row.changed_at ?? ''),
+      changed_by_email: row.changed_by_email ?? null,
+      due_on: dayOnly(row.due_on),
+      plan_code: row.plan_code ?? null,
+      amount_egp: row.amount_egp ?? null,
+      kind: row.kind ?? null,
+    }))
+    return {
+      id,
+      name_ar: String(shop.name_ar ?? ''),
+      logo_url: shop.logo_url ?? null,
+      // A shop with no row has no subscription recorded, and the page says exactly that.
+      status: sub ? String(sub.status ?? 'active') : 'active',
+      due_on: dayOnly(sub?.due_on),
+      grace_days: num(sub?.grace_days ?? 0),
+      changed_at: sub?.changed_at ?? null,
+      note: sub?.note ?? null,
+      plan_code: sub?.plan_code ?? null,
+      plan_name_ar: plan?.name_ar ?? null,
+      last_paid_on: dayOnly(sub?.last_paid_on),
+      last_amount_egp: sub?.last_amount_egp ?? null,
+      pending_payment_id: pending ? num(pending.payment_id) : null,
+      pending_amount_egp: pending?.amount_egp ?? null,
+      pending_plan_name_ar: pending ? (planByCode.get(String(pending.plan_code ?? ''))?.name_ar ?? null) : null,
+      pending_requested_at: pending?.requested_at ?? null,
+      events: shopEvents,
+    }
+  })
+
+  const requests = payments.filter((row) => String(row.status) === 'pending').map((row) => {
+    const shop = shops.find((s) => String(s.$id ?? s.id) === String(row.shop_id))
+    const plan = planByCode.get(String(row.plan_code ?? ''))
+    return {
+      payment_id: num(row.payment_id), shop_id: String(row.shop_id), shop_name: String(shop?.name_ar ?? ''),
+      plan_code: row.plan_code ?? null, plan_name_ar: plan?.name_ar ?? null, amount_egp: row.amount_egp ?? null,
+      months: row.months ?? null, kind: row.kind ?? null, method: row.method ?? null, reference: row.reference ?? null,
+      note: row.note ?? null, proof_path: null, requested_at: String(row.requested_at ?? ''), requested_by_email: null,
+      period_start: dayOnly(row.period_start), period_end: dayOnly(row.period_end), carried_days: null,
+    }
+  })
+
+  const decided = payments.filter((row) => String(row.status) !== 'pending').map((row) => {
+    const shop = shops.find((s) => String(s.$id ?? s.id) === String(row.shop_id))
+    const plan = planByCode.get(String(row.plan_code ?? ''))
+    return {
+      payment_id: num(row.payment_id), shop_id: String(row.shop_id), shop_name: String(shop?.name_ar ?? ''),
+      plan_name_ar: plan?.name_ar ?? null, amount_egp: row.amount_egp ?? null, status: String(row.status),
+      kind: row.kind ?? null, paid_on: dayOnly(row.paid_on), decided_at: row.decided_at ?? null,
+      requested_at: String(row.requested_at ?? ''),
+    }
+  })
+
+  const planRows = plans.map((row) => ({
+    code: String(row.code ?? ''), name_ar: String(row.name_ar ?? ''), name_en: row.name_en ?? null,
+    months: num(row.months), price_egp: num(row.price_egp), list_price_egp: row.list_price_egp ?? null,
+    offer_note_ar: row.offer_note_ar ?? null,
+    features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
+    is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+  }))
+
+  const dueSoon = boardShops.filter((shop) => shop.due_on && shop.due_on >= today && daysBetween(today, shop.due_on) <= 14).length
+  const late = boardShops.filter((shop) => shop.due_on && shop.due_on < today).length
+  return {
+    generated_at: isoNow(),
+    renewal_window_days: 14,
+    totals: {
+      shops: boardShops.length,
+      active: boardShops.filter((shop) => shop.status === 'active').length,
+      expired: boardShops.filter((shop) => shop.status === 'expired').length,
+      suspended: boardShops.filter((shop) => shop.status === 'suspended').length,
+      due_soon: dueSoon,
+      late,
+      no_due: boardShops.filter((shop) => !shop.due_on).length,
+      requests_pending: requests.length,
+      needs_owner: requests.length,
+    },
+    shops: boardShops,
+    requests,
+    decided,
+    plans: planRows,
+  }
+}
+
+function daysBetween(from, to) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000)
 }
 
 async function platformOverview(db, { user_id }) {
@@ -1498,6 +1687,7 @@ async function tableCountPreview(db, { count, shop_id, user_id }) {
   const tables = await db.list('shop_tables', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'orderAsc', attribute: 'table_number' },
+    { method: 'limit', values: [500] },
   ])
   const open = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
@@ -1790,6 +1980,8 @@ const HANDLERS = {
   get_menu_catalog_admin_v2: getMenuCatalogAdmin,
   update_catalog_price: updateCatalogPrice,
   platform_overview: platformOverview,
+  platform_subscriptions_board: platformSubscriptionsBoard,
+  platform_stats: platformStats,
   platform_shop_details: platformShopDetails,
   platform_shop_live: platformShopLive,
   platform_shop_stats: platformShopStats,

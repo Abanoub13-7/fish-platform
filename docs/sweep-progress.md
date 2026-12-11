@@ -17,14 +17,20 @@ Built and wired: `get_addon_settings_admin`, `admin_set_addon_blocked_sizes`,
 - `create_order` refuses an add-on on a blocked size: «الإضافات مش متاحة على مقاس طبق في المحل ده.»
 - Per-product rules are stored and read back; the order refuses a per-product disallow too.
 
-## Tables — in progress
-`admin_table_count_preview` built; `admin_set_table_count` now returns `{count, removed}`
-and honours the confirm list, so the page says «تم حفظ 3 طاولة» instead of `undefined`.
-Left: verify the reduce path with the delete confirm end to end.
+## Tables — done
+`admin_table_count_preview` built; `admin_set_table_count` returns `{count, removed}`, honours
+the confirm list, and lists every table (the row query was capped at the default page, so a
+shrink left tables behind). Verified: shrinking to 2 showed the exact tables to remove, the
+confirm answered «تم حفظ 2 طاولة، واتشال 10», and the page then listed two tables.
 
-## Subscriptions — not started
-`platform_subscriptions_board`, `platform_stats`, `platform_subscription_plans`,
-`platform_confirm_payment`, `platform_mark_shop_paid` and the rest of `lib/platform.ts`.
+## Subscriptions — board and stats done, decisions left
+New tables: `subscription_plans`, `shop_subscriptions`, `subscription_payments`,
+`subscription_events`. `platform_subscriptions_board` and `platform_stats` are built, so the
+board shows the real shops (3 shops, none with a due date yet — truthfully, since no
+subscription rows exist) and the platform home shows real counts instead of zeros.
+Left: `platform_subscription_plans`, `platform_confirm_payment`, `platform_mark_shop_paid`,
+`platform_pending_payments`, `platform_reject_payment`, `platform_save_payment_channel`,
+`platform_payment_channels`, the shop-side request/cancel calls, and `platform_update_shop`.
 
 ## Orders — not started
 `review_order`, `admin_delete_order`, `delete_completed_orders_by_id`.

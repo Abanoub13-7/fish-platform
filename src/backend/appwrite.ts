@@ -63,6 +63,8 @@ const ORDER_LAYER = new Set([
   'admin_delete_menu_addon',
   'platform_board',
   'platform_overview',
+  'platform_subscriptions_board',
+  'platform_stats',
   'platform_shop_details',
   'platform_shop_live',
   'platform_shop_stats',
@@ -171,6 +173,8 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, id: p.p_id }
     case 'platform_board':
     case 'platform_overview':
+    case 'platform_subscriptions_board':
+    case 'platform_stats':
       return {}
     case 'get_shop_identity':
       return { shop_id: p.p_shop_id }
