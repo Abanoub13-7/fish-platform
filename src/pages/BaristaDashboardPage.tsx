@@ -346,7 +346,7 @@ export default function BaristaDashboardPage() {
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] p-3">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-bold">الطاولات المفتوحة</h2>
-            <span className="text-[11px] text-c-ink/40">{openTables.length}</span>
+            <span className="text-[11px] text-c-ink-muted">{openTables.length}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {openTables.map((table) => (
@@ -371,10 +371,10 @@ export default function BaristaDashboardPage() {
                       «تم التسليم» headers. The order's own status word is untouched. */}
                   {status === 'completed' ? 'مكتمل / تم التسليم' : ORDER_STATUS_LABELS_AR[status]}
                   {(status === 'completed' || status === 'delivered') && (
-                    <span className="ms-1 text-[10px] font-normal text-c-ink/40">النهارده</span>
+                    <span className="ms-1 text-[10px] font-normal text-c-ink-muted">النهارده</span>
                   )}
                 </h2>
-                <span className="text-[11px] text-c-ink/40">{inColumn.length}</span>
+                <span className="text-[11px] text-c-ink-muted">{inColumn.length}</span>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -396,12 +396,12 @@ export default function BaristaDashboardPage() {
                       onPrint={() => setPrintJob({ order, delivery: deliveryInfo[order.id] ?? null, nonce: Date.now() })}
                     />
                     {status === 'completed' && platformAdmin && (
-                      <button type="button" disabled={!online} onClick={() => { setDeleteError(null); setDeleteTarget(order) }} className="self-end rounded-lg px-2 py-1 text-[10px] font-bold text-c-ink/30 transition hover:text-c-danger-ink disabled:opacity-30">حذف الطلب {order.display_code}</button>
+                      <button type="button" disabled={!online} onClick={() => { setDeleteError(null); setDeleteTarget(order) }} className="self-end rounded-lg px-2 py-1 text-[10px] font-bold text-c-ink-muted transition hover:text-c-danger-ink disabled:opacity-30">حذف الطلب {order.display_code}</button>
                     )}
                   </div>
                 ))}
                 {inColumn.length === 0 && (
-                  <p className="text-[12px] text-c-ink/30 text-center py-6">لا توجد طلبات</p>
+                  <p className="text-[12px] text-c-ink-muted text-center py-6">لا توجد طلبات</p>
                 )}
               </div>
             </div>
@@ -477,7 +477,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
           {order.table_number ? (
             <span className="rounded-md bg-c-accent/15 px-1.5 py-0.5 text-[11px] font-extrabold text-c-accent-ink">طاولة {order.table_number}</span>
           ) : null}
-          <span className="text-[10px] text-c-ink/40">
+          <span className="text-[10px] text-c-ink-muted">
             {new Date(order.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
           </span>
         </span>
