@@ -271,10 +271,13 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
     case 'platform_pending_payments':
       return {}
     case 'platform_save_subscription_plan':
+      // Every field the form edits has to travel, or the server falls back to its own
+      // default: that is how a save once turned orders on and dropped the plan's numbers.
       return {
         code: p.p_code, name_ar: p.p_name_ar, months: p.p_months, price_egp: p.p_price_egp,
         list_price_egp: p.p_list_price_egp, offer_note_ar: p.p_offer_note_ar,
         features_ar: p.p_features_ar, is_active: p.p_is_active, sort_order: p.p_sort_order,
+        orders_enabled: p.p_orders_enabled, entitlements: p.p_entitlements, grace_days: p.p_grace_days,
       }
     case 'platform_confirm_payment':
       return { payment_id: p.p_payment_id, paid_on: p.p_paid_on }

@@ -1235,6 +1235,13 @@ async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list
       : null,
   }
   const existing = await db.get('subscription_plans', key)
+  // A field the caller did not send is not a request to clear it: an older screen, a
+  // partial save or a retry must never turn a plan's orders on or wipe its numbers.
+  if (existing) {
+    if (orders_enabled === undefined) data.orders_enabled = existing.orders_enabled !== false
+    if (entitlements === undefined || entitlements === null) data.entitlements = existing.entitlements ?? null
+    if (grace_days === undefined || grace_days === null) data.grace_days = existing.grace_days ?? 1
+  }
   if (existing) await db.update('subscription_plans', key, data)
   else await db.create('subscription_plans', key, data)
   return platformPlans(db, { user_id })
