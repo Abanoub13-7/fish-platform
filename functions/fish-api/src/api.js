@@ -2900,8 +2900,14 @@ async function driverLinkDelivered(db, { p_token }) {
  * through an operation that has already checked who is asking.
  * ===================================================================== */
 
+/** Appwrite row ids take letters, digits, dot, hyphen and underscore, so a readable
+ *  key like `table_limit:<shop>` is stored under a safe id and keeps its name in `key`. */
+function settingId(key) {
+  return String(key).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 36)
+}
+
 async function settingRow(db, key) {
-  return await db.get('platform_settings', String(key))
+  return await db.get('platform_settings', settingId(key))
 }
 
 async function settingNumber(db, key, fallback) {
@@ -2914,8 +2920,8 @@ async function settingNumber(db, key, fallback) {
 async function saveSetting(db, key, value, userId) {
   const data = { value: String(value ?? ''), updated_at: nowIso(), updated_by: String(userId ?? '') }
   const existing = await settingRow(db, key)
-  if (existing) await db.update('platform_settings', String(key), data)
-  else await db.create('platform_settings', String(key), { key: String(key), ...data })
+  if (existing) await db.update('platform_settings', settingId(key), data)
+  else await db.create('platform_settings', settingId(key), { key: String(key), ...data })
   return data
 }
 

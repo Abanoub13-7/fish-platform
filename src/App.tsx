@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ShopProvider } from './context/ShopContext'
 import ShopLayout from './components/ShopLayout'
 import LegacyRedirect from './components/LegacyRedirect'
+import DriverPage from './pages/DriverPage'
 import ShopRedirect from './components/ShopRedirect'
 import LoadingScreen from './components/LoadingScreen'
 import RecoverPasswordPage from './pages/RecoverPasswordPage'
@@ -81,6 +82,9 @@ export default function App() {
 
           {/* Account pages: one login, then the shop (or the list of shops). */}
           {/* The driver's page: one order, no login, nothing else. */}
+          {/* The driver opens this with no login: the token in the address is the whole
+              credential, and it resolves to one order and nothing else. */}
+          <Route path="/d/:token" element={<DriverPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/shops" element={<ShopsPage />} />
           <Route path="/shops/new" element={<CreateShopPage />} />

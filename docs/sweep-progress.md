@@ -133,3 +133,7 @@ Left to build, and each one is reachable from a screen that is already in the ap
 
 ## Open gap found while proving drivers (17:2x)
 - Nothing in the app creates a delivery order: `create_order` opens a table order, and the guest checkout has no delivery path. So `order_delivery`, the tracking page, the board's delivery block and the driver link have no entry point in production yet. The driver area was proved on a delivery order planted in the check shop; the checkout itself still needs building.
+
+## Fixed while proving drivers (17:33)
+- The driver page had no route: `/d/:token` fell through to the shop redirect, so a link the owner copied opened the menu instead of the order. `DriverPage` is now mounted at `/d/:token`.
+- `platform_settings` row ids were built from readable keys like `table_limit:<shop>`, which Appwrite rejects; the id is sanitised and the readable key stays in its `key` column.
