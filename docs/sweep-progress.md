@@ -178,3 +178,17 @@ A shop on the cheap tier sells nothing: the menu is a window, not a shop.
 ## Area 12: the real plans
 - Created, offered: `menu` «منيو» 1 month 149 EGP, menu-only; `orders_monthly` «أوردر» 1 month 499 EGP with ordering; `orders_yearly` «أوردر سنوي» 12 months 5000 EGP with ordering. The yearly price is its own row because the model sells a period. No branch plan.
 - A shop's subscription read returns all three with their flags, so the menu-only line shows on that plan before any payment. His shop still has no plan, so ordering keeps working there.
+
+## Area 11, resolved: the cookie belongs to the site now — built and proved
+- `api/v1-proxy.ts` serves `/v1/*` on the site's own domain and forwards to Appwrite. Every `Set-Cookie` is rewritten on the way back: `Domain` dropped, `Path=/`, `HttpOnly` kept as it arrived, `SameSite=Lax`, `Secure`. Method, path, query, headers, the client's own address, the body, the status and the response headers pass through untouched. Bodies are streamed, never buffered.
+- The app now talks to `${window.location.origin}/v1`. `VITE_APPWRITE_ENDPOINT` still wins when it names another endpoint, but a cloud Appwrite URL in it is ignored, so the third-party origin cannot come back unnoticed.
+- Measured: the same sign-in answers `domain=.fra.cloud.appwrite.io; secure; HttpOnly` directly, and `Path=/; HttpOnly; SameSite=Lax; Secure` with no `Domain` through the proxy; a follow-up `GET /v1/account` with that cookie returns 200 and the account.
+- Proved by clicking: signed in as a shop owner through the real login form, landed on the platform page, and reloading kept him signed in (frame at 390). This unblocks every console proof below.
+- Big bodies: photo uploads stream through; a transfer confirmation is shrunk to 1400px before it is sent, so nothing large is buffered here. A proxy failure answers 502 with a JSON error, so a page shows a failure instead of an empty shop. Rollback is one revert of `801a83d`.
+
+## Area 13: the three console screens, proved by clicking at 390
+- Driver link: `DriverLinkButton` was built but mounted on no screen, so it was a dead feature. It now sits on the barista board's order card for a ready or on-the-way order. Proved: a real ready order (CD-WP9DA) showed «لينك السواق» / «اعمل لينك للسواق»; clicking it minted a link with its expiry and «انسخ» / «لينك جديد» / «إلغاء»; opening that link showed the driver page; «بدأت التوصيل» moved the order to «في الطريق» and the board showed it there; «تم التسليم» closed it.
+- Security alerts panel: on `/platform`, at 390, showing the alert list (a new sign-in, two failed sign-in attempts), the delivery request cap, the captcha switch, 2-step verification and the account row.
+- Table limit: on `/platform/shop/<shop>`, «الحد الأقصى للطاولات» took 12, «حفظ الحد الأقصى» saved it, and the page said «تم حفظ الحد الأقصى: 12 طاولة» with «الحد الأقصى الحالي: 12 طاولة».
+- Two stale lines fixed while proving these: the platform page and a shop's page still said «الاشتراكات مش موجودة لسه على المنصة» although three plans exist. They now say a shop has no subscription row, and the platform page links to the plans page. The board's per-shop line says «المحل مش على باقة».
+- All of it was proved on the demo shop with a temporary platform-admin account and one temporary order; the order, its lines, the table, the session, the price row, the table-limit row, the account and its staff row were all deleted afterwards. His shop was never written to and still has 9 active categories and 60 products.
