@@ -45,7 +45,7 @@ export type ShopLookup =
 /** What the platform says about a shop's right to be shown at all. Past the grace on an
  *  expired or suspended plan the shop is not served: customers get one plain page. */
 export type ShopServing =
-  | { available: true; state: 'active' | 'grace' }
+  | { available: true; state: 'active' | 'grace'; grace_ends_on: string | null }
   | { available: false; state: 'past_due'; grace_ends_on: string | null }
 
 export async function shopServing(slug: string): Promise<ShopServing | null> {
@@ -58,7 +58,7 @@ export async function shopServing(slug: string): Promise<ShopServing | null> {
   if (data.available === false) {
     return { available: false, state: 'past_due', grace_ends_on: data.grace_ends_on ?? null }
   }
-  return { available: true, state: data.state === 'grace' ? 'grace' : 'active' }
+  return { available: true, state: data.state === 'grace' ? 'grace' : 'active', grace_ends_on: data.grace_ends_on ?? null }
 }
 
 const cache = new Map<string, Shop>()

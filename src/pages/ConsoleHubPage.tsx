@@ -139,7 +139,7 @@ export default function ConsoleHubPage() {
     shopServing(shop.id)
       .then((value) => {
         if (cancelled || !value) return
-        setServing({ state: value.state, grace_ends_on: value.available ? null : value.grace_ends_on })
+        setServing({ state: value.state, grace_ends_on: value.grace_ends_on })
       })
       .catch(() => undefined)
     backend.call<{ notices?: { id: string; body_ar: string; read_at?: string | null }[] }>('shop_notices', { p_shop_id: shop.id })
