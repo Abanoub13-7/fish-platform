@@ -33,6 +33,7 @@ const AccountSecurityPage = lazy(() => import('./pages/AccountSecurityPage'))
 const PlatformPage = lazy(() => import('./pages/PlatformPage'))
 const PlatformShopPage = lazy(() => import('./pages/PlatformShopPage'))
 const PlatformBillingPage = lazy(() => import('./pages/PlatformBillingPage'))
+const ShopSubscriptionPage = lazy(() => import('./pages/ShopSubscriptionPage'))
 const PlatformSubscriptionsPage = lazy(() => import('./pages/PlatformSubscriptionsPage'))
 // The three public pages a shop owner (and a payment reviewer) opens once: kept out of
 // the visitor's download like every other page that is not the menu.
@@ -70,6 +71,7 @@ export default function App() {
             <Route path="admin/staff" element={<StaffPage />} />
             <Route path="admin/shop" element={<ShopIdentityPage />} />
             <Route path="admin/tables" element={<AdminTablesPage />} />
+            <Route path="admin/subscription" element={<ShopSubscriptionPage />} />
             <Route path="admin/dashboard" element={<ConsoleHubPage />} />
             <Route path="admin/overview" element={<AdminDashboardPage />} />
             <Route path="admin/day" element={<AdminDayPage />} />

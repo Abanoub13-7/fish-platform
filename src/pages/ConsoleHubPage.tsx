@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Banknote,
   ChevronLeft,
   History,
   LayoutDashboard,
@@ -151,6 +152,13 @@ export default function ConsoleHubPage() {
       label: 'بيانات المحل',
       note: 'الاسم والتليفون والعنوان والفروع وصورة الغلاف اللي العميل بيشوفها.',
       icon: Store,
+    },
+    {
+      key: 'subscription',
+      path: 'admin/subscription',
+      label: 'الاشتراك والدفع',
+      note: 'الباقة الحالية وميعاد التجديد، والتحويل ورقم العملية.',
+      icon: Banknote,
     },
     {
       key: 'staff',

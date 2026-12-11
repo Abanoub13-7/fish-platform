@@ -99,10 +99,19 @@ export default function StaffNav({ admin, role }: Props) {
       label: 'لوحة التحكم',
       icon: LayoutDashboard,
       show: manager,
-      also: ['admin/overview', 'admin/day', 'admin/all-orders', 'admin/tables', 'admin/staff', 'admin/menu'].map((path) => p(path)),
+      also: ['admin/overview', 'admin/day', 'admin/all-orders', 'admin/tables', 'admin/staff', 'admin/shop', 'admin/subscription'].map((path) => p(path)),
     },
     { to: p('admin/menu'), label: 'إعدادات المنيو', icon: Settings2, show: manager, also: [p('admin/prices')] },
   ]
+
+  const markedSection = (() => {
+    const owned = sections
+      .filter((section) => section.show)
+      .flatMap((section) => [section.to, ...(section.also ?? [])].map((path) => ({ tab: section.to, path })))
+      .filter(({ path }) => location.pathname === path || location.pathname.startsWith(`${path}/`))
+      .sort((a, b) => b.path.length - a.path.length)
+    return owned[0]?.tab ?? null
+  })()
 
   // The row scrolls on a phone, so the open page has to bring its own tab into
   // view; otherwise a section far along the row would look unselected.
@@ -202,9 +211,9 @@ export default function StaffNav({ admin, role }: Props) {
         >
           {sections.filter((section) => section.show).map((section) => {
             const Icon = section.icon
-            const active = location.pathname === section.to
-              || location.pathname.startsWith(`${section.to}/`)
-              || (section.also ?? []).some((extra) => location.pathname === extra || location.pathname.startsWith(`${extra}/`))
+            // Exactly one tab is marked, always. Every page a tab owns is listed, and
+            // the deepest address wins, so a section page never lights its parent too.
+            const active = markedSection === section.to
             return (
               <Link
                 key={section.to}
@@ -241,13 +250,21 @@ export default function StaffNav({ admin, role }: Props) {
                 <p className="mt-0.5 text-[12px] font-bold leading-relaxed text-[#ffdcb4]">{warning}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={dismissNotice}
-              className="min-h-9 shrink-0 rounded-full bg-[#ffb35c] px-4 text-[12px] font-bold text-[#00132e]"
-            >
-              فهمت، كمّل
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to={p('admin/subscription')}
+                className="flex min-h-9 items-center rounded-full border border-[#ffb35c]/60 px-3 text-[12px] font-bold text-[#ffdcb4]"
+              >
+                تفاصيل الاشتراك
+              </Link>
+              <button
+                type="button"
+                onClick={dismissNotice}
+                className="min-h-9 shrink-0 rounded-full bg-[#ffb35c] px-4 text-[12px] font-bold text-[#00132e]"
+              >
+                فهمت، كمّل
+              </button>
+            </div>
           </div>
         </div>
       )}

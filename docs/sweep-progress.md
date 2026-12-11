@@ -64,3 +64,10 @@ request/cancel calls, `platform_update_shop`, `platform_shop_impact`,
 `platform_reject_payment`, `platform_save_payment_channel`, `platform_delete_shop`,
 `admin_get_next_product_id`, `admin_set_product_seasonal_price`, `get_menu_catalog_v2`,
 `get_menu_categories`, `get_menu_size_labels`, `get_shop_state_by_slug`.
+
+## Area 3b: shop subscription page + payment channels (12:38)
+- Built `/s/<slug>/admin/subscription` (`ShopSubscriptionPage.tsx`): state, due date, days left, plan and paid period, the transfer channels, a request form with transfer reference + receipt picture, the open request with cancel, the request history and the subscription log. Reachable from the console hub and from the renewal banner.
+- Ops added: `shop_billing_overview` (real shape, was returning a different one), `get_shop_billing` (flat, so the renewal banner finally has a date), `shop_request_subscription` (stores the receipt path, the reference, who asked, the promised period and the carried days), `shop_cancel_subscription_request`, `platform_payment_channels`, `platform_save_payment_channel`, `platform_subscription_settings`, `platform_save_subscription_settings`, `platform_shop_subscription_state`, `platform_set_shop_subscription`, `platform_shop_subscription_history`, `platform_update_shop`. Ops: 80 -> 86.
+- Early renewal now adds to the days left instead of restarting from the payment day, matching the published terms; the confirmation honours the period the shop was shown.
+- The nav marks exactly one tab: the deepest matching section wins, and the dashboard no longer stays lit under the menu settings tab.
+- Receipts go to the `photos` bucket under `proofs/<shop>/` (the `subscription-proofs` bucket never existed, so every receipt upload was failing).

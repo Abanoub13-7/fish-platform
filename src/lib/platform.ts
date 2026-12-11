@@ -392,7 +392,7 @@ export async function setShopTheme(
 // The project's one storage bucket (the plan allows one). Platform admin may write, anyone may read.
 const ASSET_BUCKET = 'photos'
 /** Private: the transfer confirmation that comes with a subscription request. */
-const PROOF_BUCKET = 'subscription-proofs'
+const PROOF_BUCKET = 'photos'
 
 /**
  * Uploads a logo or a cover and returns its public URL. The name carries the time, so a
@@ -487,7 +487,7 @@ export async function deleteShopAsset(url: string | null): Promise<void> {
  */
 export async function uploadSubscriptionProof(shopId: string, file: File): Promise<string> {
   const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
-  const path = `${shopId}/transfer-${Date.now()}.${extension}`
+  const path = `proofs/${shopId}/transfer-${Date.now()}.${extension}`
   const saved = await backend.storage.upload({ bucket: PROOF_BUCKET, path, file, contentType: file.type || undefined })
   if (saved.error) throw new Error(saved.error.message)
   return saved.data?.path ?? path

@@ -66,6 +66,18 @@ const ORDER_LAYER = new Set([
   'platform_subscriptions_board',
   'platform_stats',
   'platform_reject_payment',
+  'platform_update_shop',
+  'platform_shop_subscription_history',
+  'platform_set_shop_subscription',
+  'platform_shop_subscription_state',
+  'platform_save_subscription_settings',
+  'platform_subscription_settings',
+  'shop_cancel_subscription_request',
+  'shop_request_subscription',
+  'shop_billing_overview',
+  'get_shop_billing',
+  'platform_save_payment_channel',
+  'platform_payment_channels',
   'platform_mark_shop_paid',
   'platform_confirm_payment',
   'platform_pending_payments',
@@ -196,6 +208,29 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code }
     case 'platform_reject_payment':
       return { payment_id: p.p_payment_id, note: p.p_note }
+    case 'platform_payment_channels':
+      return {}
+    case 'platform_save_payment_channel':
+      return { method: p.p_method, label_ar: p.p_label_ar, account: p.p_account, holder: p.p_holder, note_ar: p.p_note_ar, is_active: p.p_is_active }
+    case 'get_shop_billing':
+    case 'shop_billing_overview':
+      return { shop_id: p.p_shop_id }
+    case 'shop_request_subscription':
+      return { shop_id: p.p_shop_id, plan_code: p.p_plan_code, method: p.p_method, reference: p.p_reference, note: p.p_note, proof_path: p.p_proof_path }
+    case 'shop_cancel_subscription_request':
+      return { payment_id: p.p_payment_id }
+    case 'platform_subscription_settings':
+      return {}
+    case 'platform_save_subscription_settings':
+      return { p_renewal_window_days: p.p_renewal_window_days }
+    case 'platform_shop_subscription_state':
+      return {}
+    case 'platform_set_shop_subscription':
+      return { p_shop_id: p.p_shop_id, p_status: p.p_status, p_note: p.p_note }
+    case 'platform_shop_subscription_history':
+      return { p_shop_id: p.p_shop_id }
+    case 'platform_update_shop':
+      return { p_shop_id: p.p_shop_id, p_patch: p.p_patch }
     case 'get_shop_identity':
       return { shop_id: p.p_shop_id }
     case 'admin_update_shop':

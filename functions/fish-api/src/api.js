@@ -947,7 +947,10 @@ async function platformPendingPayments(db, { user_id }) {
     return {
       payment_id: num(row.payment_id), shop_id: String(row.shop_id), shop_name: String(shop?.name_ar ?? ''),
       plan_code: row.plan_code ?? null, plan_name_ar: plan?.name_ar ?? null, amount_egp: row.amount_egp ?? null,
-      months: row.months ?? null, method: row.method ?? null, reference: row.reference ?? null,
+      months: row.months ?? null, kind: row.kind ?? null, method: row.method ?? null, reference: row.reference ?? null,
+      note: row.note ?? null, proof_path: row.proof_path ?? null, requested_by_email: row.requested_by_email ?? null,
+      previous_plan_code: row.previous_plan_code ?? null, carried_days: num(row.carried_days ?? 0),
+      period_start: dayOnly(row.period_start), period_end: dayOnly(row.period_end),
       requested_at: String(row.requested_at ?? ''),
     }
   })
@@ -962,12 +965,17 @@ async function platformConfirmPayment(db, { payment_id, paid_on, user_id }) {
   const shopId = String(payment.shop_id)
   const paidOn = String(paid_on ?? tradingDate()).slice(0, 10)
   const months = Math.max(1, Math.floor(num(payment.months ?? 1)))
-  const end = new Date(`${paidOn}T00:00:00Z`)
-  end.setUTCMonth(end.getUTCMonth() + months)
-  const periodEnd = end.toISOString().slice(0, 10)
-  await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'confirmed', decided_at: new Date().toISOString(), paid_on: paidOn, period_start: paidOn, period_end: periodEnd })
   const sub = await db.get('shop_subscriptions', shopId)
-  const data = { shop_id: shopId, status: 'active', due_on: periodEnd, plan_code: payment.plan_code ?? null, last_paid_on: paidOn, last_amount_egp: num(payment.amount_egp), changed_at: new Date().toISOString(), grace_days: num(sub?.grace_days ?? 0), note: sub?.note ?? null }
+  // The shop saw a period when it asked; the confirmation keeps that promise unless the
+  // platform moved the paid day, and an early renewal still adds to the days left.
+  const promised = dayOnly(payment.period_start)
+  const window = promised && promised >= paidOn
+    ? { start: promised, end: renewalWindow({ due_on: promised }, paidOn, months).end, carried: Math.max(0, Math.round((Date.parse(`${promised}T00:00:00Z`) - Date.parse(`${paidOn}T00:00:00Z`)) / 86400000)) }
+    : renewalWindow(sub, paidOn, months)
+  const periodStart = window.start
+  const periodEnd = window.end
+  await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'confirmed', decided_at: new Date().toISOString(), paid_on: paidOn, period_start: periodStart, period_end: periodEnd, carried_days: window.carried })
+  const data = { shop_id: shopId, status: 'active', due_on: periodEnd, plan_code: payment.plan_code ?? null, last_paid_on: periodStart, last_amount_egp: num(payment.amount_egp), changed_at: new Date().toISOString(), grace_days: num(sub?.grace_days ?? 0), note: sub?.note ?? null }
   if (sub) await db.update('shop_subscriptions', shopId, data)
   else await db.create('shop_subscriptions', shopId, data)
   await db.create('subscription_events', newId(), {
@@ -980,12 +988,12 @@ async function platformConfirmPayment(db, { payment_id, paid_on, user_id }) {
     shop_id: shopId,
     status: 'active',
     due_on: periodEnd,
-    period_start: paidOn,
+    period_start: periodStart,
     period_end: periodEnd,
     amount_egp: num(payment.amount_egp),
     plan_name_ar: String(plan?.name_ar ?? ''),
     kind: payment.kind ?? null,
-    carried_days: 0,
+    carried_days: window.carried,
   }
 }
 
@@ -1003,7 +1011,7 @@ async function platformMarkShopPaid(db, { shop_id, plan_code, user_id }) {
   const data = { shop_id: String(shop_id), status: 'active', due_on: dueOn, plan_code: plan_code ?? sub?.plan_code ?? null, last_paid_on: today, last_amount_egp: plan ? num(plan.price_egp) : num(sub?.last_amount_egp ?? 0), changed_at: new Date().toISOString(), grace_days: num(sub?.grace_days ?? 0), note: sub?.note ?? null }
   if (sub) await db.update('shop_subscriptions', String(shop_id), data)
   else await db.create('shop_subscriptions', String(shop_id), data)
-  await db.create('subscription_events', newId(), { shop_id: String(shop_id), status: 'active', previous_status: sub?.status ?? null, reason: 'manual', note: null, changed_at: new Date().toISOString(), plan_code: data.plan_code, amount_egp: data.last_amount_egp, due_on: dueOn, kind: 'renew' })
+  await db.create('subscription_events', newId(), { shop_id: String(shop_id), status: 'active', previous_status: sub?.status ?? null, reason: 'manual', note: null, changed_at: new Date().toISOString(), plan_code: data.plan_code, amount_egp: data.last_amount_egp, due_on: dueOn, kind: 'renewal' })
   return { shop_id: String(shop_id), status: 'active', due_on: dueOn }
 }
 
@@ -1014,6 +1022,316 @@ async function platformRejectPayment(db, { payment_id, note, user_id }) {
   if (!payment) throw new ApiError('payment-not-found', 'الدفعة مش موجودة.')
   await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'rejected', decided_at: new Date().toISOString(), note: note ? String(note) : null })
   return { payment_id: num(payment_id), status: 'rejected' }
+}
+
+/* ---- payment channels and the shop's own side ----------------------------- */
+
+function channelRow(row) {
+  return {
+    method: String(row.method ?? ''), label_ar: row.label_ar ?? null, account: String(row.account ?? ''),
+    holder: row.holder ?? null, note_ar: row.note_ar ?? null, is_active: row.is_active !== false,
+  }
+}
+
+async function platformPaymentChannels(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const rows = await db.list('payment_channels', [{ method: 'limit', values: [100] }])
+  return rows.map(channelRow)
+}
+
+async function savePaymentChannel(db, { method, label_ar, account, holder, note_ar, is_active, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const key = String(method ?? '').trim()
+  if (!key) throw new ApiError('method-required', 'قناة الدفع محتاجة اسم طريقة.')
+  const data = { method: key, label_ar: label_ar ? String(label_ar) : null, account: String(account ?? ''), holder: holder ? String(holder) : null, note_ar: note_ar ? String(note_ar) : null, is_active: is_active !== false }
+  const existing = await db.get('payment_channels', key)
+  if (existing) await db.update('payment_channels', key, data)
+  else await db.create('payment_channels', key, data)
+  return platformPaymentChannels(db, { user_id })
+}
+
+/** What a shop sees about its own subscription and how to pay. */
+/** The address the request is filed under, so the platform owner knows who asked. */
+async function userEmail(db, userId) {
+  if (!userId) return null
+  try {
+    const user = await db.userById(userId)
+    return user?.email ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Where a renewal really starts: an early renewal adds to the days still on the plan,
+ *  which is what the published terms promise. Same rule for the shop's preview and the
+ *  platform's confirmation, so the two can never disagree. */
+function renewalWindow(sub, today, months) {
+  const dueOn = dayOnly(sub?.due_on)
+  const start = dueOn && dueOn > today ? dueOn : today
+  const carried = Math.max(0, Math.round((Date.parse(`${start}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000))
+  const end = new Date(`${start}T00:00:00Z`)
+  end.setUTCMonth(end.getUTCMonth() + months)
+  return { start, end: end.toISOString().slice(0, 10), carried }
+}
+
+/** What a payment is for, from the shop's own state. */
+function planKind(sub, plan) {
+  if (!sub?.plan_code) return 'new'
+  if (String(plan.code) === String(sub.plan_code)) return 'renewal'
+  return num(plan.price_egp) >= num(sub.last_amount_egp ?? 0) ? 'upgrade' : 'downgrade'
+}
+
+async function shopBilling(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const sub = await db.get('shop_subscriptions', String(shop_id))
+  return {
+    shop_id: String(shop_id),
+    status: String(sub?.status ?? 'active'),
+    due_on: dayOnly(sub?.due_on),
+    grace_days: num(sub?.grace_days ?? 0),
+    plan_code: sub?.plan_code ?? null,
+    note: sub?.note ?? null,
+    last_paid_on: dayOnly(sub?.last_paid_on),
+    last_amount_egp: sub?.last_amount_egp ?? null,
+    changed_at: sub?.changed_at ?? null,
+  }
+}
+
+/** The renewal window the platform owner set, with the default the app shipped with. */
+async function subscriptionSettings(db) {
+  const row = await db.get('subscription_settings', 'global')
+  return {
+    renewal_window_days: Math.max(0, Math.floor(num(row?.renewal_window_days ?? 14))),
+    updated_at: row?.updated_at ?? null,
+    updated_by_email: row?.updated_by_email ?? null,
+  }
+}
+
+async function platformSubscriptionSettings(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  return subscriptionSettings(db)
+}
+
+async function platformSaveSubscriptionSettings(db, { p_renewal_window_days, user_id }) {
+  const user = await requirePlatformAdmin(db, user_id)
+  const days = Math.max(0, Math.min(120, Math.floor(num(p_renewal_window_days))))
+  const data = { renewal_window_days: days, updated_at: new Date().toISOString(), updated_by_email: user?.email ?? null }
+  const existing = await db.get('subscription_settings', 'global')
+  if (existing) await db.update('subscription_settings', 'global', data)
+  else await db.create('subscription_settings', 'global', data)
+  return { renewal_window_days: days, updated_at: data.updated_at, updated_by_email: data.updated_by_email }
+}
+
+/** Every shop with the state of its subscription, for the platform's shop list. */
+async function platformShopSubscriptionState(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const [shops, subs] = await Promise.all([
+    db.list('shops', [{ method: 'limit', values: [500] }]),
+    db.list('shop_subscriptions', [{ method: 'limit', values: [500] }]),
+  ])
+  const byShop = new Map(subs.map((row) => [String(row.shop_id), row]))
+  return shops.map((shop) => {
+    const sub = byShop.get(String(shop.$id ?? shop.id))
+    return {
+      shop_id: String(shop.$id ?? shop.id),
+      shop_name: String(shop.name_ar ?? ''),
+      status: String(sub?.status ?? 'active'),
+      due_on: dayOnly(sub?.due_on),
+      grace_days: num(sub?.grace_days ?? 0),
+      plan_code: sub?.plan_code ?? null,
+      note: sub?.note ?? null,
+      changed_at: sub?.changed_at ?? null,
+    }
+  })
+}
+
+/** Turning a shop's subscription on, off or onto grace, by hand. Always leaves a log line. */
+async function platformSetShopSubscription(db, { p_shop_id, p_status, p_note, user_id }) {
+  const user = await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  const shop = shopId ? await db.get('shops', shopId) : null
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const wanted = String(p_status ?? '')
+  if (!['active', 'expired', 'suspended'].includes(wanted)) throw new ApiError('bad-status', 'حالة الاشتراك مش معروفة.')
+  const sub = await db.get('shop_subscriptions', shopId)
+  const previous = sub ? String(sub.status ?? 'active') : null
+  const changedAt = new Date().toISOString()
+  const data = {
+    shop_id: shopId, status: wanted, due_on: dayOnly(sub?.due_on), plan_code: sub?.plan_code ?? null,
+    note: p_note ? String(p_note).slice(0, 500) : (sub?.note ?? null), last_paid_on: dayOnly(sub?.last_paid_on),
+    last_amount_egp: sub?.last_amount_egp ?? null, changed_at: changedAt, grace_days: num(sub?.grace_days ?? 0),
+  }
+  if (sub) await db.update('shop_subscriptions', shopId, data)
+  else await db.create('shop_subscriptions', shopId, data)
+  await db.create('subscription_events', newId(), {
+    shop_id: shopId, status: wanted, previous_status: previous, reason: 'manual',
+    note: p_note ? String(p_note).slice(0, 500) : null, changed_at: changedAt,
+    plan_code: data.plan_code, amount_egp: data.last_amount_egp, due_on: data.due_on,
+    changed_by_email: user?.email ?? null, kind: null,
+  })
+  return { shop_id: shopId, status: wanted, previous_status: previous, changed_at: changedAt }
+}
+
+/** Every change of one shop's subscription, newest first. */
+async function platformShopSubscriptionHistory(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const rows = await db.list('subscription_events', [
+    { method: 'equal', attribute: 'shop_id', values: [String(p_shop_id ?? '')] },
+    { method: 'orderDesc', attribute: 'changed_at' },
+    { method: 'limit', values: [100] },
+  ])
+  const plans = await db.list('subscription_plans', [{ method: 'limit', values: [100] }])
+  const planByCode = new Map(plans.map((row) => [String(row.code), String(row.name_ar ?? '')]))
+  return rows.map((row) => ({
+    status: String(row.status ?? 'active'),
+    previous_status: row.previous_status ?? null,
+    note: row.note ?? null,
+    changed_by_email: row.changed_by_email ?? null,
+    changed_at: String(row.changed_at ?? ''),
+    reason: row.reason ?? null,
+    kind: row.kind ?? null,
+    due_on: dayOnly(row.due_on),
+    plan_code: row.plan_code ?? null,
+    plan_name_ar: row.plan_code ? (planByCode.get(String(row.plan_code)) ?? null) : null,
+    amount_egp: row.amount_egp ?? null,
+    payment_id: row.payment_id ?? null,
+  }))
+}
+
+/** The platform owner edits a shop's own row. Only the fields sent are touched. */
+async function platformUpdateShop(db, { p_shop_id, p_patch, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  const shop = shopId ? await db.get('shops', shopId) : null
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const patch = p_patch && typeof p_patch === 'object' ? p_patch : {}
+  const allowed = ['name_ar', 'name_en', 'phone', 'phone_alt', 'whatsapp', 'address_ar', 'address_en', 'active', 'currency', 'slug', 'latitude', 'longitude', 'timezone']
+  const data = {}
+  for (const key of allowed) {
+    if (!(key in patch)) continue
+    const value = patch[key]
+    if (key === 'active') data.active = value !== false
+    else if (key === 'latitude' || key === 'longitude') data[key] = value === null || value === '' ? null : num(value)
+    else data[key] = value === null || value === '' ? null : String(value).slice(0, 300)
+  }
+  if (!Object.keys(data).length) throw new ApiError('no-change', 'مفيش تغيير في بيانات المحل.')
+  await db.update('shops', shopId, data)
+  return platformShopDetails(db, { p_shop_id: shopId, user_id })
+}
+
+/** The shop owner's own page: the state, the plans, where to pay, his request and his log. */
+async function shopBillingOverview(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const [billing, plans, channels, payments, events, settings, shop] = await Promise.all([
+    shopBilling(db, { shop_id, user_id }),
+    db.list('subscription_plans', [{ method: 'equal', attribute: 'is_active', values: [true] }, { method: 'orderAsc', attribute: 'sort_order' }, { method: 'limit', values: [50] }]),
+    db.list('payment_channels', [{ method: 'limit', values: [50] }]),
+    db.list('subscription_payments', [{ method: 'equal', attribute: 'shop_id', values: [String(shop_id)] }, { method: 'orderDesc', attribute: 'requested_at' }, { method: 'limit', values: [50] }]),
+    db.list('subscription_events', [{ method: 'equal', attribute: 'shop_id', values: [String(shop_id)] }, { method: 'orderDesc', attribute: 'changed_at' }, { method: 'limit', values: [50] }]),
+    subscriptionSettings(db),
+    db.get('shops', String(shop_id)),
+  ])
+  const planByCode = new Map(plans.map((row) => [String(row.code), row]))
+  const today = tradingDate()
+  const dueOn = billing.due_on
+  const daysLeft = dueOn ? Math.round((Date.parse(`${dueOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) : null
+  const opensOn = dueOn ? new Date(Date.parse(`${dueOn}T00:00:00Z`) - settings.renewal_window_days * 86400000).toISOString().slice(0, 10) : null
+  const currentPlan = billing.plan_code ? planByCode.get(String(billing.plan_code)) ?? null : null
+  const open = payments.find((row) => String(row.status) === 'pending') ?? null
+  const planRow = (row) => ({
+    code: String(row.code ?? ''), name_ar: String(row.name_ar ?? ''), name_en: row.name_en ?? null,
+    months: num(row.months), price_egp: num(row.price_egp), list_price_egp: row.list_price_egp ?? null,
+    offer_note_ar: row.offer_note_ar ?? null, features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
+    is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+  })
+  return {
+    shop_id: String(shop_id),
+    shop_name: String(shop?.name_ar ?? ''),
+    status: billing.status,
+    due_on: dueOn,
+    days_left: daysLeft,
+    grace_days: billing.grace_days,
+    current_plan_code: billing.plan_code,
+    renewal_window_days: settings.renewal_window_days,
+    renewal_opens_on: opensOn,
+    renewal_open: !opensOn || today >= opensOn || billing.status !== 'active',
+    plan: currentPlan ? {
+      code: String(currentPlan.code), name_ar: String(currentPlan.name_ar ?? ''),
+      amount_egp: num(billing.last_amount_egp ?? currentPlan.price_egp),
+      months: num(currentPlan.months), period_start: billing.last_paid_on, period_end: dueOn,
+    } : null,
+    currency: 'EGP',
+    pending: open ? {
+      id: num(open.payment_id), plan_code: open.plan_code ?? null,
+      plan_name_ar: String(planByCode.get(String(open.plan_code ?? ''))?.name_ar ?? ''),
+      amount_egp: num(open.amount_egp), months: num(open.months), method: open.method ?? null,
+      reference: open.reference ?? null, note: open.note ?? null, status: String(open.status ?? 'pending'),
+      proof_path: open.proof_path ?? null, requested_at: String(open.requested_at ?? ''),
+    } : null,
+    plans: plans.map(planRow),
+    channels: channels.filter((row) => row.is_active !== false).map(channelRow),
+    requests: payments.map((row) => ({
+      id: num(row.payment_id), plan_code: row.plan_code ?? null,
+      plan_name_ar: String(planByCode.get(String(row.plan_code ?? ''))?.name_ar ?? ''),
+      amount_egp: num(row.amount_egp), months: num(row.months), status: String(row.status ?? ''),
+      kind: row.kind ?? null, carried_days: num(row.carried_days ?? 0), period_start: dayOnly(row.period_start),
+      method: row.method ?? null, reference: row.reference ?? null, note: row.note ?? null,
+      proof_path: row.proof_path ?? null, requested_at: String(row.requested_at ?? ''),
+      decided_at: row.decided_at ?? null, paid_on: dayOnly(row.paid_on), period_end: dayOnly(row.period_end),
+    })),
+    events: events.map((row) => ({
+      status: String(row.status ?? 'active'), previous_status: row.previous_status ?? null, note: row.note ?? null,
+      changed_by_email: row.changed_by_email ?? null, changed_at: String(row.changed_at ?? ''),
+      reason: row.reason ?? null, kind: row.kind ?? null, due_on: dayOnly(row.due_on),
+      plan_code: row.plan_code ?? null,
+      plan_name_ar: row.plan_code ? String(planByCode.get(String(row.plan_code))?.name_ar ?? '') : null,
+      amount_egp: row.amount_egp ?? null, payment_id: row.payment_id ?? null,
+    })),
+  }
+}
+
+async function shopRequestSubscription(db, { shop_id, plan_code, method, reference, note, proof_path, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const plan = await db.get('subscription_plans', String(plan_code ?? ''))
+  if (!plan) throw new ApiError('plan-not-found', 'الباقة مش موجودة.')
+  const existing = await db.list('subscription_payments', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shop_id)] },
+    { method: 'equal', attribute: 'status', values: ['pending'] },
+  ])
+  if (existing.length) throw new ApiError('request-pending', 'فيه طلب مستني قرار المنصة بالفعل.')
+  const sub = await db.get('shop_subscriptions', String(shop_id))
+  const today = tradingDate()
+  const months = Math.max(1, Math.floor(num(plan.months ?? 1)))
+  const window = renewalWindow(sub, today, months)
+  const kind = planKind(sub, plan)
+  const proof = proof_path ? String(proof_path).slice(0, 500) : null
+  const all = await db.list('subscription_payments', [{ method: 'orderDesc', attribute: 'payment_id' }, { method: 'limit', values: [1] }])
+  const nextId = num(all[0]?.payment_id ?? 0) + 1
+  const email = await userEmail(db, user_id)
+  await db.create('subscription_payments', newId(), {
+    payment_id: nextId, shop_id: String(shop_id), status: 'pending',
+    amount_egp: num(plan.price_egp), plan_code: String(plan_code), months,
+    kind, method: method ? String(method) : null, reference: reference ? String(reference) : null,
+    note: note ? String(note) : null, proof_path: proof, requested_by_email: email,
+    previous_plan_code: sub?.plan_code ?? null,
+    period_start: window.start, period_end: window.end, carried_days: window.carried,
+    requested_at: new Date().toISOString(),
+  })
+  return {
+    payment_id: nextId, status: 'pending', plan_code: String(plan_code), amount_egp: num(plan.price_egp),
+    months, kind, carried_days: window.carried, period_start: window.start, period_end: window.end,
+    proof_path: proof,
+  }
+}
+
+async function shopCancelSubscriptionRequest(db, { payment_id, user_id }) {
+  const rows = await db.list('subscription_payments', [{ method: 'equal', attribute: 'payment_id', values: [num(payment_id)] }, { method: 'limit', values: [1] }])
+  const payment = rows[0]
+  if (!payment) throw new ApiError('payment-not-found', 'الطلب مش موجود.')
+  await requireRole(db, String(payment.shop_id), user_id, null)
+  if (String(payment.status) !== 'pending') throw new ApiError('not-pending', 'الطلب ده اتقرر خلاص.')
+  await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'canceled', decided_at: new Date().toISOString() })
+  return { payment_id: num(payment_id), status: 'canceled' }
 }
 
 async function platformStats(db, { user_id }) {
@@ -1141,8 +1459,8 @@ async function platformSubscriptionsBoard(db, { user_id }) {
       payment_id: num(row.payment_id), shop_id: String(row.shop_id), shop_name: String(shop?.name_ar ?? ''),
       plan_code: row.plan_code ?? null, plan_name_ar: plan?.name_ar ?? null, amount_egp: row.amount_egp ?? null,
       months: row.months ?? null, kind: row.kind ?? null, method: row.method ?? null, reference: row.reference ?? null,
-      note: row.note ?? null, proof_path: null, requested_at: String(row.requested_at ?? ''), requested_by_email: null,
-      period_start: dayOnly(row.period_start), period_end: dayOnly(row.period_end), carried_days: null,
+      note: row.note ?? null, proof_path: row.proof_path ?? null, requested_at: String(row.requested_at ?? ''), requested_by_email: row.requested_by_email ?? null,
+      period_start: dayOnly(row.period_start), period_end: dayOnly(row.period_end), carried_days: num(row.carried_days ?? 0),
     }
   })
 
@@ -2108,6 +2426,18 @@ const HANDLERS = {
   platform_confirm_payment: platformConfirmPayment,
   platform_mark_shop_paid: platformMarkShopPaid,
   platform_reject_payment: platformRejectPayment,
+  platform_payment_channels: platformPaymentChannels,
+  platform_save_payment_channel: savePaymentChannel,
+  get_shop_billing: shopBilling,
+  shop_billing_overview: shopBillingOverview,
+  platform_subscription_settings: platformSubscriptionSettings,
+  platform_save_subscription_settings: platformSaveSubscriptionSettings,
+  platform_shop_subscription_state: platformShopSubscriptionState,
+  platform_set_shop_subscription: platformSetShopSubscription,
+  platform_shop_subscription_history: platformShopSubscriptionHistory,
+  platform_update_shop: platformUpdateShop,
+  shop_request_subscription: shopRequestSubscription,
+  shop_cancel_subscription_request: shopCancelSubscriptionRequest,
   platform_shop_details: platformShopDetails,
   platform_shop_live: platformShopLive,
   platform_shop_stats: platformShopStats,
