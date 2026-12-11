@@ -202,3 +202,16 @@ A shop on the cheap tier sells nothing: the menu is a window, not a shop.
 - Still to do: light-theme frames for every screen, contrast checks on body text and buttons in both themes, and the customer menu's spacing/radii tidy.
 - Contrast, measured in the live page rather than by eye: a script walks every visible text element, resolves its real background by walking up to a solid colour, and computes the WCAG ratio against that text's size and weight. Light mode had 11 pieces of text under the line; the worst was the primary «إضافة محل جديد» button at 2.2:1, because it kept the dark theme's bright orange gradient while its label flipped to the light theme's near-white. Fixed by deepening the light accent to #b04f00, darkening the muted and faint inks, and making that gradient read the accent tokens. Re-measured: in light and in dark only that gradient button is flagged, and only because the script reads background colour and not gradients; measured directly its two stops give 4.89 and 6.78 against its label.
 - Still to do: the customer menu's spacing, radii and type tidied to the shared scale, and a frame per screen per width for the screens not yet photographed.
+
+## Area 14 continued: one radius family, ten type sizes, and the last contrast gaps
+- Radii: 52 one-off corner values snapped to a family of four (24 / 18 / 14 / 10), 42 changed. Same shapes, one set of corners.
+- Type: 929 arbitrary pixel sizes snapped to ten (10 / 11 / 12 / 13 / 14 / 16 / 18 / 22 / 24 / 46), 255 changed. Two screens side by side now share a scale.
+- The customer menu's English shop name, measured on the live page: 3.61:1 in the header, 4.38:1 in the hero card, 4.38:1 in the footer, all small text. Words and layout unchanged; the header line is brighter on the shop's blue, the card line and the footer line use the shop's own inks. Re-measured: no text on the menu is under the line now.
+- The barista board's empty state («لا توجد طلبات») was 1.95:1 and the column counts 2.54:1 on white; both now use the console's muted ink. Board re-measured clean at 768 and 1280.
+- Contrast measured on the live page for: menu (390, 768), platform, subscriptions, console hub, menu admin, all orders, barista board (768, 1280). Only flag left is the platform's «إضافة محل جديد» gradient button, which the script cannot read because it is a gradient; measured by hand its two stops give 4.89 and 6.78 against its label.
+- Frames this pass: menu at 390 and 768, platform at 768 and 1280, barista board at 768 and 1280, menu admin at 768 and 1280, subscriptions at 768 and 1280.
+- Found and NOT fixed (console, not this pass): the platform page says his shop has 60 items in its menu, while the items table holds 17 rows for that shop. `db.count('items', ...)` reads the table API's `total` field, and that field returned 68 for a table that actually lists 25 rows, so the figure is inflated. Needs `db.count` to use the count header or the rows it received.
+
+## Cleanup after the proofs
+- The temporary platform-admin account (`sweepowner`) and its staff row on the demo shop are deleted; the password file is gone. The demo shop keeps its own owner row only.
+- His shop was never written to. It holds 9 categories and 17 menu items, all active, and 1 owner staff row; its subscription row is untouched and still waiting on his answer.
