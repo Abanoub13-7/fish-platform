@@ -12,6 +12,7 @@ import DriverLinkButton from '../components/DriverLinkButton'
 import OrderItemDetail from '../components/OrderItemDetail'
 import { backend } from '../backend'
 import StaffNav from '../components/StaffNav'
+import { PlanNotIncluded, useShopPlan } from '../components/PlanNotIncluded'
 import OrderInvoicePrint from '../components/OrderInvoicePrint'
 import OrderNotificationCenter from '../components/OrderNotificationCenter'
 import ConfirmOrderDeleteDialog from '../components/ConfirmOrderDeleteDialog'
@@ -39,6 +40,7 @@ function advanceLabelFor(status: OrderStatus, channel?: string | null): string |
 }
 
 export default function BaristaDashboardPage() {
+  const plan = useShopPlan()
   const p = useShopPath()
   const shop = useShop()
   const [role, setRole] = useState<ShopRole | null>(null)
@@ -303,6 +305,16 @@ export default function BaristaDashboardPage() {
   // «في الطريق» column.
   const allColumns: OrderStatus[] = ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'completed']
   const columns = allColumns.filter((status) => ['new', 'preparing', 'ready'].includes(status) || orders.some((order) => order.status === status))
+
+  if (plan && plan.orders === false) {
+    return (
+      <PlanNotIncluded
+        title="الطلبات"
+        subtitle="لوحة الطلبات"
+        sentence="لوحة الطلبات بتيجي مع الباقات اللي فيها طلبات. باقتك الحالية منيو للعرض بس، فمفيش طلبات بتوصل للمحل."
+      />
+    )
+  }
 
   return (
     <div className="min-h-screen bg-c-bg px-3 pb-3 pt-5 text-c-ink sm:px-4 sm:pb-4 sm:pt-6">

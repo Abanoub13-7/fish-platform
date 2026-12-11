@@ -6,7 +6,6 @@ import {
   History,
   LayoutDashboard,
   QrCode,
-  Settings2,
   Store,
   Users,
   Volume2,
@@ -236,20 +235,6 @@ export default function ConsoleHubPage() {
             )
           })}
         </div>
-
-        <Link
-          to={p('admin/menu')}
-          className="mt-3 flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3 transition hover:bg-white/[0.05]"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-ink-muted">
-            <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-extrabold text-c-ink">إعدادات المنيو</span>
-            <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">الأصناف والأسعار والصور. ليها تبويب في الشريط فوق.</span>
-          </span>
-          <ChevronLeft className="h-4 w-4 shrink-0 text-c-ink-muted" aria-hidden="true" />
-        </Link>
 
         <div className="mt-3 flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">

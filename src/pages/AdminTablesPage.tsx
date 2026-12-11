@@ -61,7 +61,7 @@ export default function AdminTablesPage() {
       setLimit(ceiling)
       const tokenRows = await listTableTokens(shop.id)
       setTokens(Object.fromEntries(tokenRows.map((row) => [String(row.table_number), row.access_token])))
-      setCount((current) => (current === '' ? String(rows.length) : current))
+      setCount((current) => (current === '' ? String(ceiling == null ? rows.length : Math.min(rows.length, ceiling)) : current))
       setError(null)
       copy.save({ tables: rows, tokens: Object.fromEntries(tokenRows.map((row) => [String(row.table_number), row.access_token])), role, canManage: true })
     } catch (err) {
@@ -252,6 +252,11 @@ export default function AdminTablesPage() {
               <label htmlFor="table-count" className="block text-[13px] font-extrabold text-white">عدد الطاولات</label>
               {limit !== null && (
                 <p className="mt-1 text-[11px] font-bold text-white/50">الحد الأقصى اللي حددته المنصة {limit} طاولة</p>
+              )}
+              {limit !== null && tables.length > limit && (
+                <p className="mt-2 rounded-xl border border-c-accent/40 bg-c-accent/[0.08] px-3 py-2 text-[12px] font-bold leading-6 text-c-accent-ink">
+                  عندك {tables.length} طاولات وباقتك بتسمح بـ{limit}. مفيش طاولة هتتشال من غير موافقتك: نزّل العدد لـ{limit} من الخانة اللي تحت عشان تفضل جوه الباقة.
+                </p>
               )}
               <div className="mt-2 flex items-stretch gap-2">
                 <input

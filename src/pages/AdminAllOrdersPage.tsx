@@ -3,6 +3,7 @@ import { Download, Search, Trash2 } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
 import ConsoleSectionNav from '../components/ConsoleSectionNav'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader } from '../components/console'
+import { PlanNotIncluded, useShopPlan } from '../components/PlanNotIncluded'
 import { getBaristaSession } from '../lib/baristaAuth'
 import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
@@ -92,6 +93,7 @@ type ArchiveCopy = { rows: ArchiveOrderRow[]; total: number; role: ShopRole | nu
 export default function AdminAllOrdersPage() {
   const shop = useShop()
   const [role, setRole] = useState<ShopRole | null>(null)
+  const plan = useShopPlan()
   const [admin, setAdmin] = useState(false)
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -359,6 +361,15 @@ export default function AdminAllOrdersPage() {
 
   if (!backend.configured) {
     return <Centered>السجل غير متاح — لم يتم ربط قاعدة البيانات بعد</Centered>
+  }
+  if (plan && plan.orders === false) {
+    return (
+      <PlanNotIncluded
+        title="كل الطلبات"
+        subtitle="أرشيف الطلبات"
+        sentence="أرشيف الطلبات بيجي مع الباقات اللي فيها طلبات. باقتك الحالية منيو للعرض بس، فمفيش طلبات تتسجل أصلًا."
+      />
+    )
   }
   if (checking) return <Centered>جارِ التحقق من الدخول...</Centered>
   if (!allowed) return <Centered>الشاشة دي لصاحب المحل أو المدير.</Centered>
