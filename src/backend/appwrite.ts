@@ -140,6 +140,8 @@ const ORDER_LAYER = new Set([
   'platform_set_captcha',
   'platform_security_alerts',
   'platform_mark_alerts_seen',
+  'platform_delete_subscription_plan',
+  'platform_delete_payment_channel',
 ])
 
 const TABLES = {

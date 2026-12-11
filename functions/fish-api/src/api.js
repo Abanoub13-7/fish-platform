@@ -1146,6 +1146,37 @@ async function savePaymentChannel(db, { method, label_ar, account, holder, note_
   return platformPaymentChannels(db, { user_id })
 }
 
+/** Removes a plan. A plan with shops on it is refused: deleting it would silently drop
+ *  those shops to "no plan", and a menu-only shop would start selling again without anyone
+ *  deciding that. The refusal names how many shops are in the way. */
+async function platformDeleteSubscriptionPlan(db, { p_code, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const code = String(p_code ?? '').trim()
+  if (!code) throw new ApiError('plan-code-required', 'مفيش باقة محددة.')
+  const onIt = await db.list('shop_subscriptions', [
+    { method: 'equal', attribute: 'plan_code', values: [code] },
+    { method: 'limit', values: [200] },
+  ])
+  if (onIt.length) {
+    throw new ApiError('plan-in-use', `الباقة دي عليها ${onIt.length} محل. حوّلهم لباقة تانية الأول، وبعدها اشيلها.`)
+  }
+  const plan = await db.get('subscription_plans', code)
+  if (!plan) throw new ApiError('not-found', 'الباقة مش موجودة.')
+  await db.remove('subscription_plans', code)
+  return platformPlans(db, { user_id })
+}
+
+/** Removes a way to pay. Shops stop seeing it immediately; their past payments keep the
+ *  method name they were filed with. */
+async function platformDeletePaymentChannel(db, { p_method, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const key = String(p_method ?? '').trim()
+  if (!key) throw new ApiError('method-required', 'مفيش طريقة دفع محددة.')
+  const row = await db.get('payment_channels', key)
+  if (row) await db.remove('payment_channels', key)
+  return platformPaymentChannels(db, { user_id })
+}
+
 /** What a shop sees about its own subscription and how to pay. */
 /** The address the request is filed under, so the platform owner knows who asked. */
 async function userEmail(db, userId) {
@@ -3496,6 +3527,8 @@ const HANDLERS = {
   platform_stats: platformStats,
   platform_subscription_plans: platformPlans,
   platform_save_subscription_plan: saveSubscriptionPlan,
+  platform_delete_subscription_plan: platformDeleteSubscriptionPlan,
+  platform_delete_payment_channel: platformDeletePaymentChannel,
   platform_pending_payments: platformPendingPayments,
   platform_confirm_payment: platformConfirmPayment,
   platform_mark_shop_paid: platformMarkShopPaid,

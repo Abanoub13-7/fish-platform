@@ -889,6 +889,8 @@ export async function saveSubscriptionPlan(plan: {
   is_active: boolean
   sort_order?: number | null
   features_ar?: string[] | null
+  /** False makes the plan menu-only: the menu sells nothing and the server refuses orders. */
+  orders_enabled?: boolean
 }): Promise<void> {
   const { error } = await backend.call('platform_save_subscription_plan', {
     p_code: plan.code,
@@ -900,7 +902,20 @@ export async function saveSubscriptionPlan(plan: {
     p_is_active: plan.is_active,
     p_sort_order: plan.sort_order ?? null,
     p_features_ar: plan.features_ar ?? null,
+    p_orders_enabled: plan.orders_enabled !== false,
   })
+  if (error) throw new Error(error.message)
+}
+
+/** Removes a plan. A plan with shops on it is refused, with the count in the message. */
+export async function deleteSubscriptionPlan(code: string): Promise<void> {
+  const { error } = await backend.call('platform_delete_subscription_plan', { p_code: code })
+  if (error) throw new Error(error.message)
+}
+
+/** Removes a way to pay. Shops stop seeing it on their own page immediately. */
+export async function deletePaymentChannel(method: string): Promise<void> {
+  const { error } = await backend.call('platform_delete_payment_channel', { p_method: method })
   if (error) throw new Error(error.message)
 }
 

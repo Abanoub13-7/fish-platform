@@ -27,7 +27,6 @@ import {
   subscriptionsBoard,
   type DecidedRequest,
   type ShopStateKey,
-  type SubPlan,
   type SubRequest,
   type SubShop,
   type SubscriptionsBoardData,
@@ -36,6 +35,7 @@ import { backend } from '../backend'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, Num, PANEL, count } from '../components/console'
 import { dayMonth, type Tone } from '../lib/platformBoard'
 import ShopMark from '../components/ShopMark'
+import { ChannelsManager, PlansManager } from '../components/PlatformCatalogManagers'
 
 /**
  * /platform/subscriptions: every shop's subscription in one place.
@@ -342,7 +342,6 @@ export default function PlatformSubscriptionsPage() {
   const totals = board?.totals
   const requests = board?.requests ?? []
   const decided = board?.decided ?? []
-  const plans = board?.plans ?? []
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
@@ -544,21 +543,24 @@ export default function PlatformSubscriptionsPage() {
           </div>
         </Section>
 
-        {/* The plans themselves. Editing them stays on the billing page. */}
+        {/* The plans, added and edited where the owner reads them. */}
         <Section
           icon={<CalendarClock className="h-4 w-4" aria-hidden="true" />}
-          title="الباقات وشروطها"
-          meta={<Link to="/platform/billing" className="text-[#fc7c01]">تعديل الباقات</Link>}
+          title="الباقات"
+          meta={<span className="text-[11px] text-white/45">الاسم والسعر وهل فيها طلبات</span>}
           delay={240}
         >
-          <div className="space-y-2.5">
-            {plans.length === 0 && (
-              <p className={`${PANEL} !rounded-[20px] text-center text-[12px] text-white/45`}>مفيش باقات متسجلة</p>
-            )}
-            {plans.map((plan) => (
-              <PlanCard key={plan.code} plan={plan} />
-            ))}
-          </div>
+          <PlansManager onChanged={() => void load()} />
+        </Section>
+
+        {/* The numbers a shop transfers to. */}
+        <Section
+          icon={<Wallet className="h-4 w-4" aria-hidden="true" />}
+          title="طرق الدفع"
+          meta={<span className="text-[11px] text-white/45">اللي المحل بيحوّل عليه</span>}
+          delay={300}
+        >
+          <ChannelsManager />
         </Section>
 
         <div className="mb-2 mt-5 flex flex-wrap gap-2">
@@ -597,47 +599,6 @@ function DecidedRow({ request }: { request: DecidedRequest }) {
         </p>
       </div>
       <Chip tone={tone}>{REQUEST_STATUS_LABEL[request.status]}</Chip>
-    </div>
-  )
-}
-
-function PlanCard({ plan }: { plan: SubPlan }) {
-  const per = plan.months === 1 ? 'شهر' : plan.months === 12 ? 'سنة' : `${count(plan.months)} شهر`
-  const features = plan.features_ar ?? []
-  return (
-    <div className="rounded-[20px] border border-white/10 bg-white/[0.045] p-3.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[14px] font-bold text-white">{plan.name_ar}</p>
-          <p className="text-[11px] text-white/45">كل {per}</p>
-        </div>
-        <div className="shrink-0 text-left">
-          <p className="font-display text-[18px] font-extrabold leading-none text-white">
-            {price(plan.price_egp)} <span className="text-[11px] font-bold text-white/50">جنيه</span>
-          </p>
-          {plan.list_price_egp ? (
-            <p className="mt-0.5 text-[10.5px] text-white/40 line-through">{price(plan.list_price_egp)} جنيه</p>
-          ) : null}
-        </div>
-      </div>
-
-      {plan.offer_note_ar && <p className="mt-1.5 text-[11px] font-bold text-[#ffdcb4]">{plan.offer_note_ar}</p>}
-
-      {features.length > 0 && (
-        <ul className="mt-2 space-y-1">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-start gap-1.5 text-[11.5px] leading-5 text-white/60">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#fc7c01]" aria-hidden="true" />
-              {feature}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <Chip tone={plan.is_active ? 'lime' : 'quiet'}>{plan.is_active ? 'معروضة للمحلات' : 'مقفولة'}</Chip>
-        <Link to="/platform/billing" className="text-[11px] font-bold text-[#fc7c01]">تعديل السعر والشروط</Link>
-      </div>
     </div>
   )
 }
