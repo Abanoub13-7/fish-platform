@@ -24,7 +24,7 @@ import { newOrderPayload, pushConfigured, sendToShop } from './push.js'
 // (`completed`), which is the status every total in the app counts as money. The
 // order layer used to end at `done`, a name nothing else in the app knew, so a
 // finished order never counted as settled revenue anywhere.
-const ORDER_STATUSES = ['new', 'preparing', 'ready', 'completed']
+const ORDER_STATUSES = ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'completed', 'cancelled']
 const LEGACY_STATUS_ALIASES = { done: 'completed' }
 const MANAGE_ROLES = ['owner', 'manager']
 
@@ -268,6 +268,72 @@ async function listOrdersShop(db, { shop_id, limit, user_id }) {
     })
   }
   return { orders: withItems }
+}
+
+/** The cashier's decision on an online order, before the kitchen sees it.
+ *  Approve sends it into the kitchen at its first step; cancel closes it with the
+ *  reason the shop gave. Only while the order is still waiting, and only for the
+ *  shop's owner or manager. */
+async function reviewOrder(db, { p_order_id, p_approve, p_reason, order_id, approve, reason, user_id }) {
+  const id = String(p_order_id ?? order_id ?? '')
+  const order = id ? await db.get('orders', id) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  await requireRole(db, order.shop_id, user_id, MANAGE_ROLES)
+  const current = LEGACY_STATUS_ALIASES[order.status] ?? String(order.status)
+  if (current !== 'new') throw new ApiError('already-reviewed', 'الطلب ده خرج من الانتظار خلاص.')
+  const decision = p_approve ?? approve
+  if (decision === false) {
+    const updated = await db.update('orders', id, {
+      status: 'cancelled',
+      cancel_reason: (p_reason ?? reason) ? String(p_reason ?? reason).slice(0, 300) : null,
+      updated_at: nowIso(),
+    })
+    return { order: updated }
+  }
+  const updated = await db.update('orders', id, { status: 'preparing', updated_at: nowIso() })
+  return { order: updated }
+}
+
+/** Removes one order and its lines. Platform owner only: a shop cannot erase its own
+ *  history from the board. */
+async function adminDeleteOrder(db, { p_order_id, order_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const id = String(p_order_id ?? order_id ?? '')
+  const order = id ? await db.get('orders', id) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  const items = await db.list('order_items', [{ method: 'equal', attribute: 'order_id', values: [id] }, { method: 'limit', values: [200] }])
+  for (const row of items) await db.remove('order_items', String(row.$id ?? row.id))
+  await db.remove('orders', id)
+  return id
+}
+
+/** Deletes exactly the completed orders the caller names, and nothing else.
+ *
+ *  Every id is checked again here - this shop, finished, older than the window - so a
+ *  forged id for a live order deletes nothing. The shop's owner or manager, or the
+ *  platform owner. */
+async function deleteCompletedOrdersById(db, { p_shop_id, p_ids, p_months, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  if (!shopId) throw new ApiError('shop-required', 'مفيش محل.')
+  const platformAdmin = await amIPlatformAdmin(db, { user_id })
+  if (!platformAdmin?.platformAdmin) await requireRole(db, shopId, user_id, MANAGE_ROLES)
+  const months = Math.max(0, Math.floor(num(p_months ?? 3)))
+  const cutoff = new Date(Date.now() - months * 30 * 86400000).toISOString()
+  const ids = Array.isArray(p_ids) ? p_ids.map((value) => String(value)).slice(0, 500) : []
+  let removed = 0
+  for (const id of ids) {
+    const order = await db.get('orders', id)
+    if (!order) continue
+    if (String(order.shop_id) !== shopId) continue
+    const status = LEGACY_STATUS_ALIASES[order.status] ?? String(order.status)
+    if (!['completed', 'delivered', 'cancelled'].includes(status)) continue
+    if (String(order.created_at ?? '') >= cutoff) continue
+    const items = await db.list('order_items', [{ method: 'equal', attribute: 'order_id', values: [id] }, { method: 'limit', values: [200] }])
+    for (const row of items) await db.remove('order_items', String(row.$id ?? row.id))
+    await db.remove('orders', id)
+    removed += 1
+  }
+  return removed
 }
 
 /** Status only ever moves forward: new → preparing → ready → done. */
@@ -2377,6 +2443,9 @@ const HANDLERS = {
   get_order_by_token: orderByToken,
   list_orders_shop: listOrdersShop,
   advance_order_status: advanceOrderStatus,
+  review_order: reviewOrder,
+  admin_delete_order: adminDeleteOrder,
+  delete_completed_orders_by_id: deleteCompletedOrdersById,
   open_table_session_by_token: openTableSessionByToken,
   table_session_status: tableSessionStatus,
   admin_list_tables: listTables,

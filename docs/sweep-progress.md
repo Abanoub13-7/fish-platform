@@ -71,3 +71,8 @@ request/cancel calls, `platform_update_shop`, `platform_shop_impact`,
 - Early renewal now adds to the days left instead of restarting from the payment day, matching the published terms; the confirmation honours the period the shop was shown.
 - The nav marks exactly one tab: the deepest matching section wins, and the dashboard no longer stays lit under the menu settings tab.
 - Receipts go to the `photos` bucket under `proofs/<shop>/` (the `subscription-proofs` bucket never existed, so every receipt upload was failing).
+
+## Area 4: orders (14:28)
+- Ops added: `review_order` (approve or cancel a waiting order, reason stored in `cancel_reason`), `admin_delete_order` (platform owner only, removes the order and its lines), `delete_completed_orders_by_id` (owner/manager or platform owner; every id re-checked for shop, finished status and age).
+- Fixed the status list: `on_the_way` and `delivered` were not in `ORDER_STATUSES`, so a delivery order could never move past «جاهز». Verified end to end at 390 on the copy shop: «في الطلب» → «في الطريق» and the card moved column.
+- `review_order` has no screen yet: the board's «تأكيد الطلب» is the delivery confirmation, not the cashier review.
