@@ -131,9 +131,14 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
     if (!priceRow) throw new ApiError('no-price', 'This dish has no price today.')
     const kiloPrice = piasters(priceRow.price)
     const isKilo = String(unitById.get(productId) ?? '').includes('كيلو')
+    // The shop does not sell less than a kilo: the page opens the line at 1.00 and this
+    // refuses anything smaller, so the kitchen is never handed 250 grams.
+    if (isKilo && quarter(line.weight_kg) < 1) {
+      throw new ApiError('weight-too-small', 'أقل وزن للكيلو هو كيلو واحد. زوّد الوزن لكيلو أو أكتر.')
+    }
     // A weight the guest typed: fractions are the point, so it is rounded to the
     // nearest quarter rather than refused, and it can never be zero or negative.
-    const weight = isKilo ? Math.max(0.25, quarter(line.weight_kg)) : null
+    const weight = isKilo ? Math.max(1, quarter(line.weight_kg)) : null
     const base = isKilo ? Math.round(kiloPrice * weight) : kiloPrice
 
     const chosen = Array.isArray(line.addons) ? line.addons : []

@@ -21,6 +21,9 @@ const KILO = 'كيلو'
  *  The step buttons move by a quarter because that is how fish is sold by the hand. */
 const WEIGHT_STEP = 0.25
 const WEIGHT_MAX = 50
+/** The smallest amount of a kilo the shop sells: a row opens at one kilo and cannot go
+ *  under it, by the owner's instruction. The step buttons still move by a quarter above it. */
+const WEIGHT_MIN = 1
 
 /** Arabic-Indic digits and a comma are what the phone keyboard offers here. */
 function parseWeight(raw: string): number | null {
@@ -32,11 +35,12 @@ function parseWeight(raw: string): number | null {
   if (!cleaned) return null
   const value = Number(cleaned)
   if (!Number.isFinite(value) || value <= 0) return null
-  return Math.min(WEIGHT_MAX, Math.round(value * 100) / 100)
+  // One kilo is the floor: a smaller number is lifted to it rather than accepted.
+  return Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, Math.round(value * 100) / 100))
 }
 const COOKING = [
   { label: 'مقلي', labelEn: 'Fried' },
-  { label: 'مشوي درة', labelEn: 'Grilled on corn' },
+  { label: 'مشوي ردة', labelEn: 'Grilled on corn' },
   { label: 'مشوي زيت وليمون', labelEn: 'Grilled, oil and lemon' },
   { label: 'سنجاري', labelEn: 'Singari' },
 ]
@@ -93,7 +97,8 @@ function ProductCard({ product }: ProductCardProps) {
   const [notes, setNotes] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [justAdded, setJustAdded] = useState(false)
-  const [weightText, setWeightText] = useState('')
+  // A kilo row opens at one kilo: the smallest amount the shop sells, already said.
+  const [weightText, setWeightText] = useState('1')
   const [cooking, setCooking] = useState<string | null>(null)
   const cardRef = useRef<HTMLElement | null>(null)
 
@@ -236,8 +241,10 @@ function ProductCard({ product }: ProductCardProps) {
                 <button
                   type="button"
                   aria-label={L('أنقص ربع كيلو', 'Quarter kilo less')}
-                  onClick={() => setWeightText(String(Math.max(WEIGHT_STEP, Math.round(((weightKg ?? WEIGHT_STEP) - WEIGHT_STEP) * 100) / 100)))}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-86b bg-white text-muted-40 active:scale-90 motion-reduce:transform-none"
+                  // One kilo is the floor: the button stops there instead of quietly clamping.
+                  disabled={weightKg !== null && weightKg <= WEIGHT_MIN}
+                  onClick={() => setWeightText(String(Math.max(WEIGHT_MIN, Math.round(((weightKg ?? WEIGHT_MIN) - WEIGHT_STEP) * 100) / 100)))}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-86b bg-white text-muted-40 active:scale-90 disabled:opacity-40 disabled:active:scale-100 motion-reduce:transform-none"
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -256,7 +263,7 @@ function ProductCard({ product }: ProductCardProps) {
                 <button
                   type="button"
                   aria-label={L('زود ربع كيلو', 'Quarter kilo more')}
-                  onClick={() => setWeightText(String(Math.min(WEIGHT_MAX, Math.round(((weightKg ?? 0) + WEIGHT_STEP) * 100) / 100)))}
+                  onClick={() => setWeightText(String(Math.min(WEIGHT_MAX, Math.round(((weightKg ?? WEIGHT_MIN) + WEIGHT_STEP) * 100) / 100)))}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-86b bg-white text-muted-40 active:scale-90 motion-reduce:transform-none"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
