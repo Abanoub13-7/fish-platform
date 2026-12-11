@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/v1/:path*",
-      "destination": "https://fra.cloud.appwrite.io/v1/:path*"
-    },
-    {
       "source": "/((?!assets/|fonts/|images/|sounds/).*)",
       "destination": "/index.html"
     }
