@@ -1153,6 +1153,8 @@ async function platformDeleteSubscriptionPlan(db, { p_code, user_id }) {
   await requirePlatformAdmin(db, user_id)
   const code = String(p_code ?? '').trim()
   if (!code) throw new ApiError('plan-code-required', 'مفيش باقة محددة.')
+  const plan = await db.get('subscription_plans', code)
+  if (!plan) throw new ApiError('not-found', 'الباقة مش موجودة.')
   const onIt = await db.list('shop_subscriptions', [
     { method: 'equal', attribute: 'plan_code', values: [code] },
     { method: 'limit', values: [200] },
@@ -1160,8 +1162,6 @@ async function platformDeleteSubscriptionPlan(db, { p_code, user_id }) {
   if (onIt.length) {
     throw new ApiError('plan-in-use', `الباقة دي عليها ${onIt.length} محل. حوّلهم لباقة تانية الأول، وبعدها اشيلها.`)
   }
-  const plan = await db.get('subscription_plans', code)
-  if (!plan) throw new ApiError('not-found', 'الباقة مش موجودة.')
   await db.remove('subscription_plans', code)
   return platformPlans(db, { user_id })
 }
