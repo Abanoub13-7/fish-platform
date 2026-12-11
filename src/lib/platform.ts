@@ -392,7 +392,6 @@ export async function setShopTheme(
 // The project's one storage bucket (the plan allows one). Platform admin may write, anyone may read.
 const ASSET_BUCKET = 'photos'
 /** Private: the transfer confirmation that comes with a subscription request. */
-const PROOF_BUCKET = 'photos'
 
 /**
  * Uploads a logo or a cover and returns its public URL. The name carries the time, so a
@@ -481,24 +480,46 @@ export async function deleteShopAsset(url: string | null): Promise<void> {
 }
 
 /**
- * Uploads the transfer confirmation into the shop's own folder of a private bucket and
- * returns its path. Nothing here is public: the path is stored on the payment row and a
- * file is only ever opened through a short-lived signed link.
+ * Uploads the transfer confirmation. The bytes go to the function, which checks that the
+ * caller belongs to this shop before it writes anything, so the picture never lands in a
+ * folder a signed-out visitor can read.
  */
 export async function uploadSubscriptionProof(shopId: string, file: File): Promise<string> {
-  const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
-  const path = `proofs/${shopId}/transfer-${Date.now()}.${extension}`
-  const saved = await backend.storage.upload({ bucket: PROOF_BUCKET, path, file, contentType: file.type || undefined })
-  if (saved.error) throw new Error(saved.error.message)
-  return saved.data?.path ?? path
+  const base64 = await readAsBase64(file)
+  const { data, error } = await backend.call('shop_save_receipt', {
+    p_shop_id: shopId,
+    p_data_base64: base64,
+    p_mime: file.type || 'image/jpeg',
+    p_filename: file.name || 'transfer.jpg',
+  })
+  if (error) throw new Error(error.message)
+  const path = (data as { path?: string } | null)?.path
+  if (!path) throw new Error('receipt-not-saved')
+  return path
 }
 
-/** A ten-minute link to one proof. The bucket's rules decide who gets one at all. */
-export async function subscriptionProofUrl(path: string | null | undefined, seconds = 600): Promise<string | null> {
+/**
+ * A receipt as a picture the page can show. The function decides who may open it: the
+ * shop's own owner or manager, or the platform owner. Everyone else is refused there.
+ */
+export async function subscriptionProofUrl(path: string | null | undefined): Promise<string | null> {
   if (!path) return null
-  const { data, error } = await backend.storage.signedUrl(PROOF_BUCKET, path, seconds)
+  const { data, error } = await backend.call('shop_read_receipt', { p_path: path })
   if (error) throw new Error(error.message)
-  return data
+  return (data as { data_url?: string } | null)?.data_url ?? null
+}
+
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('file-read-failed'))
+    reader.onload = () => {
+      const result = String(reader.result ?? '')
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.readAsDataURL(file)
+  })
 }
 
 /** One shop's own figures, for the platform dashboard. Null when the function is not installed. */

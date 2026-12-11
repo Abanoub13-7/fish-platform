@@ -76,6 +76,7 @@ export default function ShopSubscriptionPage() {
   const [allowed, setAllowed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [data, setData] = useState<BillingOverview | null>(null)
@@ -194,11 +195,11 @@ export default function ShopSubscriptionPage() {
 
   async function withdraw() {
     if (!pending) return
-    if (!window.confirm('تلغي طلب التجديد اللي مستني تأكيد المنصة؟')) return
     setBusy(true)
     setError(null)
     try {
       await cancelSubscriptionRequest(pending.id)
+      setConfirmingCancel(false)
       setNotice('طلب التجديد اتلغى.')
       await refresh()
     } catch (err) {
@@ -303,14 +304,36 @@ export default function ShopSubscriptionPage() {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void withdraw()}
-              disabled={busy}
-              className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#ff6b6b]/40 px-3.5 text-[12.5px] font-extrabold text-[#ffb4b4] disabled:opacity-40"
-            >
-              <X className="h-4 w-4" aria-hidden="true" /> الغي الطلب
-            </button>
+            {confirmingCancel ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-[12px] font-bold text-[#ffdcb4]">تلغي طلب {pending.plan_name_ar} خلاص؟</span>
+                <button
+                  type="button"
+                  onClick={() => void withdraw()}
+                  disabled={busy}
+                  className="min-h-10 rounded-xl bg-[#ff6b6b] px-3.5 text-[12.5px] font-extrabold text-[#2b0b0b] disabled:opacity-40"
+                >
+                  {busy ? 'بيلغي...' : 'أيوه، الغيه'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(false)}
+                  disabled={busy}
+                  className="min-h-10 rounded-xl border border-white/20 px-3.5 text-[12.5px] font-extrabold text-[#cfe0f5] disabled:opacity-40"
+                >
+                  رجوع
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingCancel(true)}
+                disabled={busy}
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#ff6b6b]/40 px-3.5 text-[12.5px] font-extrabold text-[#ffb4b4] disabled:opacity-40"
+              >
+                <X className="h-4 w-4" aria-hidden="true" /> الغي الطلب
+              </button>
+            )}
           </div>
         )}
 

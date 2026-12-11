@@ -76,6 +76,8 @@ const ORDER_LAYER = new Set([
   'platform_save_subscription_settings',
   'platform_subscription_settings',
   'shop_cancel_subscription_request',
+  'shop_read_receipt',
+  'shop_save_receipt',
   'shop_request_subscription',
   'shop_billing_overview',
   'get_shop_billing',
@@ -228,6 +230,10 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code, method: p.p_method, reference: p.p_reference, note: p.p_note, proof_path: p.p_proof_path }
     case 'shop_cancel_subscription_request':
       return { payment_id: p.p_payment_id }
+    case 'shop_save_receipt':
+      return { p_shop_id: p.p_shop_id, p_data_base64: p.p_data_base64, p_mime: p.p_mime, p_filename: p.p_filename }
+    case 'shop_read_receipt':
+      return { p_path: p.p_path }
     case 'platform_subscription_settings':
       return {}
     case 'platform_save_subscription_settings':

@@ -78,3 +78,9 @@ request/cancel calls, `platform_update_shop`, `platform_shop_impact`,
 - `review_order` has no screen yet: the board's «تأكيد الطلب» is the delivery confirmation, not the cashier review.
 - Review screen wired: a waiting order on the board shows «تأكيد للمطبخ» and «إلغاء» for the owner or admin only; the cancel dialog names the order code and needs a reason (four one-tap reasons plus a written one). Verified at 390 on the copy shop: SW-2001 → قيد التحضير, SW-2003 → cancelled with «العميل مش بيرد» stored in cancel_reason.
 - Deleting one order is already on the board's finished column behind a dialog that makes the admin type the order code; the old-orders cleanup in «كل الطلبات» exports a CSV first and the confirm states the count and the window.
+
+## Area 3c: receipts and the trading day (15:41)
+- Receipts are written and read through the function, never through a public folder: `shop_save_receipt` (owner/manager or platform owner) writes the picture with the function's storage key, `shop_read_receipt` returns it as a data URL only after the same role check on the shop the path belongs to. The public `photos` bucket lost the `create("users")` permission it was given earlier. `subscriptionProofUrl` is real now instead of a stub.
+- Proved on a dummy image: the shop's owner uploaded through the page and opened the receipt; a signed-out visitor is refused (`unauthorized`). Not yet exercised: a different shop's owner being refused - the second test account could not be driven to the API from its browser session, so that one line is still open.
+- `api/menu-pdf.ts` now counts the Cairo trading day (6am cutover) instead of UTC, so the PDF and the menu agree on which price row is today's.
+- `createProductAuto` called `todayInShopZone()`, which the refactor removed: a new product was created and then the price step threw, leaving a half-made row. It uses `tradingDate()` again.

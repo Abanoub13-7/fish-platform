@@ -93,6 +93,25 @@ function overrides(value: unknown): Record<string, string> | null {
   }
 }
 
+/** The shop's own trading day: Cairo time, and a new day at 6am, exactly like the
+ *  console and the order layer count it. The PDF and the menu must agree on which
+ *  price row is today's, or the sheet quotes yesterday's fish. */
+function tradingDay(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  const date = `${pick('year')}-${pick('month')}-${pick('day')}`
+  if (Number(pick('hour')) >= 6) return date
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10)
+}
+
 /** The same shop, categories, dishes, prices and add-ons the customer menu reads, as the sheet's input. */
 async function menuSource(shopId: string, token: string): Promise<MenuSource> {
   const shop = (await appwrite(`/tablesdb/${DATABASE}/tables/shops/rows/${encodeURIComponent(shopId)}`, token)) as Record<string, unknown>
@@ -102,7 +121,7 @@ async function menuSource(shopId: string, token: string): Promise<MenuSource> {
     rows('prices', shopId, token, { method: 'orderDesc', attribute: 'date' }, 2000),
     rows('addons', shopId, token, { method: 'orderAsc', attribute: 'sort' }, 500).catch(() => []),
   ])
-  const today = new Date().toISOString().slice(0, 10)
+  const today = tradingDay()
   const latest = new Map<string, Record<string, unknown>>()
   for (const row of priceRows) {
     const date = String(row.date)

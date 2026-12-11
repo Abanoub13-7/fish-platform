@@ -13,7 +13,7 @@ import { run, ApiError } from './api.js'
 
 const DATABASE = process.env.APPWRITE_DATABASE_ID || 'fish'
 
-function restDb({ endpoint, project, key }) {
+function restDb({ endpoint, project, key, storageKey }) {
   const headers = {
     'content-type': 'application/json',
     'x-appwrite-project': project,
@@ -66,9 +66,45 @@ function restDb({ endpoint, project, key }) {
     return json?.users ?? []
   }
 
+  /**
+   * Storage, for the one thing that must not go through a public bucket: a shop's
+   * transfer receipt. The function's own key writes the file and reads it back after
+   * the operation has already checked who is asking, so the bucket never has to grant
+   * a session user a read it cannot audit.
+   */
+  async function saveFile(bucket, fileId, base64, contentType, fileName) {
+    const bytes = Buffer.from(String(base64), 'base64')
+    const form = new FormData()
+    form.append('fileId', fileId)
+    // The bucket filters by extension, and it reads the extension from this name.
+    form.append('file', new Blob([bytes], { type: contentType || 'application/octet-stream' }), fileName || fileId)
+    form.append('permissions[]', 'read("label:platformadmin")')
+    const res = await fetch(`${endpoint}/storage/buckets/${bucket}/files`, {
+      method: 'POST',
+      headers: { 'x-appwrite-project': project, 'x-appwrite-key': storageKey || key },
+      body: form,
+    })
+    const text = await res.text()
+    let json = null
+    try { json = text ? JSON.parse(text) : null } catch { json = null }
+    if (!res.ok) throw new Error(json?.message || `Appwrite storage ${res.status}`)
+    return json
+  }
+
+  async function readFile(bucket, fileId) {
+    const res = await fetch(`${endpoint}/storage/buckets/${bucket}/files/${encodeURIComponent(fileId)}/download`, {
+      headers: { 'x-appwrite-project': project, 'x-appwrite-key': storageKey || key },
+    })
+    if (!res.ok) throw new Error(`Appwrite storage ${res.status}`)
+    const buffer = Buffer.from(await res.arrayBuffer())
+    return buffer.toString('base64')
+  }
+
   return {
     userById,
     usersByEmail,
+    saveFile,
+    readFile,
     async list(table, queries = []) {
       const search = new URLSearchParams()
       for (const query of queries) search.append('queries[]', JSON.stringify(query))
@@ -115,7 +151,14 @@ export default async ({ req, res, log, error }) => {
   if (!fn) return res.json({ error: { code: 'no-operation', message: 'Send fn.' } }, 400)
 
   try {
-    const data = await run(restDb({ endpoint, project, key }), fn, body.params ?? body, callerId)
+    const data = await run(
+    // Storage needs its own key: a function's own key carries the database scopes and
+    // nothing for the bucket, and a receipt is the one file this platform must write.
+    restDb({ endpoint, project, key, storageKey: process.env.APPWRITE_STORAGE_KEY || '' }),
+    fn,
+    body.params ?? body,
+    callerId,
+  )
     return res.json({ data })
   } catch (err) {
     if (err instanceof ApiError) {

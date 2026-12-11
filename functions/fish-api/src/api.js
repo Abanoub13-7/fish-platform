@@ -1390,6 +1390,59 @@ async function shopRequestSubscription(db, { shop_id, plan_code, method, referen
   }
 }
 
+/* ---- receipts: written and read through the function, never through a public bucket ---- */
+
+const RECEIPT_BUCKET = 'photos'
+const RECEIPT_PREFIX = 'proofs/'
+const RECEIPT_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
+
+/** Who may look at a shop's receipts: the shop's own owner or manager, or the platform owner. */
+async function maySeeReceipts(db, shopId, userId) {
+  const admin = await amIPlatformAdmin(db, { user_id: userId })
+  if (admin?.platformAdmin) return
+  await requireRole(db, shopId, userId, MANAGE_ROLES)
+}
+
+function receiptShopFromPath(path) {
+  const text = String(path ?? '')
+  if (!text.startsWith(RECEIPT_PREFIX)) return null
+  const shopId = text.slice(RECEIPT_PREFIX.length).split('/')[0]
+  return shopId || null
+}
+
+/** The shop saves its transfer receipt. The bytes never touch a public folder: the file
+ *  is written by the function after the role check, and read back the same way. */
+async function shopSaveReceipt(db, { p_shop_id, p_data_base64, p_mime, p_filename, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  const shop = shopId ? await db.get('shops', shopId) : null
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  await maySeeReceipts(db, shopId, user_id)
+  const data = String(p_data_base64 ?? '')
+  if (!data) throw new ApiError('no-file', 'مفيش صورة مرفقة.')
+  // 6 MB of picture is more than any transfer receipt needs, and keeps the answer small.
+  if (data.length > 8_000_000) throw new ApiError('too-big', 'الصورة كبيرة. صوّرها بجودة أقل وجرّب تاني.')
+  const mime = String(p_mime ?? '').toLowerCase()
+  const extension = RECEIPT_TYPES[mime]
+  if (!extension) throw new ApiError('bad-type', 'الملف لازم يكون صورة أو PDF.')
+  const fileId = `receipt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  await db.saveFile(RECEIPT_BUCKET, fileId, data, mime, `${fileId}.${extension}`)
+  return { path: `${RECEIPT_PREFIX}${shopId}/${fileId}.${extension}`, mime }
+}
+
+/** The picture itself, as a data URL the page can open, only for the people allowed above. */
+async function shopReadReceipt(db, { p_path, user_id }) {
+  const path = String(p_path ?? '')
+  const shopId = receiptShopFromPath(path)
+  if (!shopId) throw new ApiError('not-found', 'الإيصال مش موجود.')
+  await maySeeReceipts(db, shopId, user_id)
+  const name = path.slice(RECEIPT_PREFIX.length + shopId.length + 1)
+  const fileId = name.replace(/\.[a-z0-9]+$/i, '')
+  const extension = (name.split('.').pop() ?? '').toLowerCase()
+  const mime = Object.entries(RECEIPT_TYPES).find(([, ext]) => ext === extension)?.[0] ?? 'image/jpeg'
+  const base64 = await db.readFile(RECEIPT_BUCKET, fileId)
+  return { data_url: `data:${mime};base64,${base64}`, mime }
+}
+
 async function shopCancelSubscriptionRequest(db, { payment_id, user_id }) {
   const rows = await db.list('subscription_payments', [{ method: 'equal', attribute: 'payment_id', values: [num(payment_id)] }, { method: 'limit', values: [1] }])
   const payment = rows[0]
@@ -1988,7 +2041,7 @@ async function createProductAuto(db, { product_name, category_id, category_name,
     sort: nextSort,
     active: true,
   })
-  const date = todayInShopZone()
+  const date = tradingDate()
   const rows = []
   for (const line of list) {
     const half = isHalfSize(line.size)
@@ -2507,6 +2560,8 @@ const HANDLERS = {
   platform_update_shop: platformUpdateShop,
   shop_request_subscription: shopRequestSubscription,
   shop_cancel_subscription_request: shopCancelSubscriptionRequest,
+  shop_save_receipt: shopSaveReceipt,
+  shop_read_receipt: shopReadReceipt,
   platform_shop_details: platformShopDetails,
   platform_shop_live: platformShopLive,
   platform_shop_stats: platformShopStats,
