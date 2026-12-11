@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { backend } from './backend'
 import { LanguageProvider } from './lib/language'
+import './tokens.css'
 import './index.css'
 import './console-theme.css'
 

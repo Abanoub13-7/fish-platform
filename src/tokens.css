@@ -1,0 +1,104 @@
+/**
+ * The platform's one set of design tokens.
+ *
+ * Two surfaces, two palettes, and nothing else:
+ *
+ *  - The customer menu keeps the shop's own accent. Its colours are already CSS variables
+ *    (`--accent`, `--brand`, `--hero` in index.css, replaced at runtime from the shop's
+ *    picked colour by src/lib/theme.ts), so this file does not touch them.
+ *  - The console (owner board, barista board, platform pages) gets the calm set below.
+ *    Before this file it had two: a green one (#07170f / #8ee035 / #eef6ea) and the navy
+ *    one the components actually use (#00132e / #fc7c01 / #eef3fb). The light theme was a
+ *    stylesheet generated from the green one, matched against exact hex class names, so
+ *    the two palettes met on the same screen.
+ *
+ * Everything is a variable, in both themes. A component asks for `--c-ink`, not a hex, and
+ * the theme decides what that is. That is what makes light mode honest instead of a list of
+ * overrides that has to name every class.
+ */
+
+:root {
+  /* ---- console: surfaces ---- */
+  --c-bg: #00132e;
+  --c-bg-deep: #001a3d;
+  --c-panel: rgba(255, 255, 255, 0.045);
+  --c-panel-hover: rgba(255, 255, 255, 0.075);
+  --c-panel-strong: rgba(255, 255, 255, 0.09);
+
+  /* ---- console: text ---- */
+  --c-ink: #eef3fb;
+  --c-ink-soft: #cfe0f5;
+  --c-ink-muted: #9fb3cf;
+  --c-ink-faint: #7f93b0;
+
+  /* ---- console: accent and state ---- */
+  --c-accent: #fc7c01;
+  --c-accent-soft: #ffb35c;
+  --c-accent-ink: #ffc49b;
+  --c-on-accent: #00132e;
+  --c-danger: #ff6b6b;
+  --c-danger-ink: #ffb4b4;
+  --c-success: #2f805e;
+
+  /* ---- console: lines ---- */
+  --c-line: rgba(255, 255, 255, 0.1);
+  --c-line-strong: rgba(255, 255, 255, 0.16);
+
+  /* ---- spacing: one scale, 4 px steps ---- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* ---- radii ---- */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* ---- shadows ---- */
+  --sh-1: 0 1px 2px rgba(0, 19, 46, 0.18);
+  --sh-2: 0 8px 24px rgba(0, 19, 46, 0.28);
+
+  /* ---- type scale ---- */
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 14px;
+  --t-lg: 16px;
+  --t-xl: 20px;
+  --t-2xl: 24px;
+  --t-3xl: 28px;
+}
+
+/* Light console. The same names, so no component has to know which theme it is in. */
+html[data-console-theme='light'] {
+  --c-bg: #f3f6fc;
+  --c-bg-deep: #e8eefa;
+  --c-panel: #ffffff;
+  --c-panel-hover: #f7f9fe;
+  --c-panel-strong: #eef3fb;
+
+  --c-ink: #001a3d;
+  --c-ink-soft: #0b1b33;
+  --c-ink-muted: #5b6b80;
+  --c-ink-faint: #7f93b0;
+
+  --c-accent: #c85f00;
+  --c-accent-soft: #9b4a00;
+  --c-accent-ink: #8f4a00;
+  --c-on-accent: #ffffff;
+  --c-danger: #b3261e;
+  --c-danger-ink: #8c1d18;
+  --c-success: #1f6b4a;
+
+  --c-line: rgba(11, 27, 51, 0.14);
+  --c-line-strong: rgba(11, 27, 51, 0.22);
+
+  --sh-1: 0 1px 2px rgba(11, 27, 51, 0.08);
+  --sh-2: 0 8px 24px rgba(11, 27, 51, 0.12);
+}
