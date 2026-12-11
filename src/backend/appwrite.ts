@@ -28,16 +28,9 @@ import { tradingDate } from '../lib/tradingDate'
  * to the login page. Through this path the cookie belongs to the site itself, so it is
  * kept. `VITE_APPWRITE_ENDPOINT` still wins when it is set, which is the way back.
  */
-const CONFIGURED_ENDPOINT = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ?? ''
-// The cloud URL is ignored on purpose. It is a third-party origin, and that is what stops
-// a session from sticking in browsers that block third-party cookies. A build that must
-// point somewhere else (a local database) still can, by naming that other endpoint.
 const ENDPOINT =
-  CONFIGURED_ENDPOINT && !/cloud\.appwrite\.io/.test(CONFIGURED_ENDPOINT)
-    ? CONFIGURED_ENDPOINT
-    : typeof window !== 'undefined'
-      ? `${window.location.origin}/v1`
-      : CONFIGURED_ENDPOINT
+  (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ||
+  (typeof window !== 'undefined' ? `${window.location.origin}/v1` : '')
 const PROJECT_ID = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) ?? ''
 const DATABASE_ID = (import.meta.env.VITE_APPWRITE_DATABASE_ID as string | undefined) ?? 'fish'
 
