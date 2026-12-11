@@ -65,6 +65,12 @@ const ORDER_LAYER = new Set([
   'platform_overview',
   'platform_subscriptions_board',
   'platform_stats',
+  'platform_reject_payment',
+  'platform_mark_shop_paid',
+  'platform_confirm_payment',
+  'platform_pending_payments',
+  'platform_save_subscription_plan',
+  'platform_subscription_plans',
   'platform_shop_details',
   'platform_shop_live',
   'platform_shop_stats',
@@ -175,7 +181,21 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
     case 'platform_overview':
     case 'platform_subscriptions_board':
     case 'platform_stats':
+    case 'platform_subscription_plans':
+    case 'platform_pending_payments':
       return {}
+    case 'platform_save_subscription_plan':
+      return {
+        code: p.p_code, name_ar: p.p_name_ar, months: p.p_months, price_egp: p.p_price_egp,
+        list_price_egp: p.p_list_price_egp, offer_note_ar: p.p_offer_note_ar,
+        features_ar: p.p_features_ar, is_active: p.p_is_active, sort_order: p.p_sort_order,
+      }
+    case 'platform_confirm_payment':
+      return { payment_id: p.p_payment_id, paid_on: p.p_paid_on }
+    case 'platform_mark_shop_paid':
+      return { shop_id: p.p_shop_id, plan_code: p.p_plan_code }
+    case 'platform_reject_payment':
+      return { payment_id: p.p_payment_id, note: p.p_note }
     case 'get_shop_identity':
       return { shop_id: p.p_shop_id }
     case 'admin_update_shop':

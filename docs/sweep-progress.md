@@ -28,9 +28,16 @@ New tables: `subscription_plans`, `shop_subscriptions`, `subscription_payments`,
 `subscription_events`. `platform_subscriptions_board` and `platform_stats` are built, so the
 board shows the real shops (3 shops, none with a due date yet — truthfully, since no
 subscription rows exist) and the platform home shows real counts instead of zeros.
-Left: `platform_subscription_plans`, `platform_confirm_payment`, `platform_mark_shop_paid`,
-`platform_pending_payments`, `platform_reject_payment`, `platform_save_payment_channel`,
-`platform_payment_channels`, the shop-side request/cancel calls, and `platform_update_shop`.
+Also built: `platform_subscription_plans`, `platform_save_subscription_plan`,
+`platform_pending_payments`, `platform_confirm_payment`, `platform_mark_shop_paid`,
+`platform_reject_payment`. Verified: a pending payment appeared with «تأكيد الدفعة», the
+confirm answered «اتأكدت دفعة …», and the shop's row became active with a due date a month
+out. The toast read the amount as 0 because the confirm response was missing `amount_egp`
+and `plan_name_ar`; both are returned now.
+
+Left: `platform_payment_channels`, `platform_save_payment_channel`, the shop-side
+request/cancel calls, `platform_update_shop`, `platform_shop_impact`,
+`platform_shop_subscription_*`, `get_shop_billing`, `shop_billing_overview`.
 
 ## Orders — not started
 `review_order`, `admin_delete_order`, `delete_completed_orders_by_id`.

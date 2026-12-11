@@ -896,6 +896,126 @@ function dayOnly(value) { return value ? String(value).slice(0, 10) : null }
 
 /** The platform's own numbers: shops, staff, catalogue size and what the orders did.
  *  Counted from the tables themselves, so a figure is never estimated. */
+/* ---- plans and payments ----------------------------------------------------
+   The plans the platform sells and the payments waiting on a decision. A confirmation
+   moves the shop to active and starts the period on the day it was paid. */
+
+async function platformPlans(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const rows = await db.list('subscription_plans', [{ method: 'orderAsc', attribute: 'sort_order' }, { method: 'limit', values: [100] }])
+  return rows.map((row) => ({
+    code: String(row.code ?? ''), name_ar: String(row.name_ar ?? ''), name_en: row.name_en ?? null,
+    months: num(row.months), price_egp: num(row.price_egp), list_price_egp: row.list_price_egp ?? null,
+    offer_note_ar: row.offer_note_ar ?? null,
+    features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
+    is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+  }))
+}
+
+async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const key = String(code ?? '').trim()
+  if (!key) throw new ApiError('plan-code-required', 'الباقة محتاجة كود.')
+  const data = {
+    code: key,
+    name_ar: String(name_ar ?? '').trim(),
+    months: Math.max(1, Math.floor(num(months ?? 1))),
+    price_egp: Math.round(num(price_egp) * 100) / 100,
+    list_price_egp: list_price_egp == null ? null : Math.round(num(list_price_egp) * 100) / 100,
+    offer_note_ar: offer_note_ar ? String(offer_note_ar) : null,
+    features_ar: Array.isArray(features_ar) ? features_ar.map(String) : null,
+    is_active: is_active === undefined ? true : Boolean(is_active),
+    sort_order: Math.floor(num(sort_order ?? 0)),
+  }
+  const existing = await db.get('subscription_plans', key)
+  if (existing) await db.update('subscription_plans', key, data)
+  else await db.create('subscription_plans', key, data)
+  return platformPlans(db, { user_id })
+}
+
+async function platformPendingPayments(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const [payments, shops, plans] = await Promise.all([
+    db.list('subscription_payments', [{ method: 'orderAsc', attribute: 'requested_at' }, { method: 'limit', values: [500] }]),
+    db.list('shops', [{ method: 'limit', values: [500] }]),
+    db.list('subscription_plans', [{ method: 'limit', values: [100] }]),
+  ])
+  const planByCode = new Map(plans.map((row) => [String(row.code), row]))
+  return payments.filter((row) => String(row.status) === 'pending').map((row) => {
+    const shop = shops.find((s) => String(s.$id ?? s.id) === String(row.shop_id))
+    const plan = planByCode.get(String(row.plan_code ?? ''))
+    return {
+      payment_id: num(row.payment_id), shop_id: String(row.shop_id), shop_name: String(shop?.name_ar ?? ''),
+      plan_code: row.plan_code ?? null, plan_name_ar: plan?.name_ar ?? null, amount_egp: row.amount_egp ?? null,
+      months: row.months ?? null, method: row.method ?? null, reference: row.reference ?? null,
+      requested_at: String(row.requested_at ?? ''),
+    }
+  })
+}
+
+/** A confirmed payment: the shop is active, the period starts on the paid day. */
+async function platformConfirmPayment(db, { payment_id, paid_on, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const rows = await db.list('subscription_payments', [{ method: 'equal', attribute: 'payment_id', values: [num(payment_id)] }, { method: 'limit', values: [1] }])
+  const payment = rows[0]
+  if (!payment) throw new ApiError('payment-not-found', 'الدفعة مش موجودة.')
+  const shopId = String(payment.shop_id)
+  const paidOn = String(paid_on ?? tradingDate()).slice(0, 10)
+  const months = Math.max(1, Math.floor(num(payment.months ?? 1)))
+  const end = new Date(`${paidOn}T00:00:00Z`)
+  end.setUTCMonth(end.getUTCMonth() + months)
+  const periodEnd = end.toISOString().slice(0, 10)
+  await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'confirmed', decided_at: new Date().toISOString(), paid_on: paidOn, period_start: paidOn, period_end: periodEnd })
+  const sub = await db.get('shop_subscriptions', shopId)
+  const data = { shop_id: shopId, status: 'active', due_on: periodEnd, plan_code: payment.plan_code ?? null, last_paid_on: paidOn, last_amount_egp: num(payment.amount_egp), changed_at: new Date().toISOString(), grace_days: num(sub?.grace_days ?? 0), note: sub?.note ?? null }
+  if (sub) await db.update('shop_subscriptions', shopId, data)
+  else await db.create('shop_subscriptions', shopId, data)
+  await db.create('subscription_events', newId(), {
+    shop_id: shopId, status: 'active', previous_status: sub?.status ?? null, reason: 'payment',
+    note: null, changed_at: new Date().toISOString(), plan_code: payment.plan_code ?? null,
+    amount_egp: num(payment.amount_egp), due_on: periodEnd, kind: payment.kind ?? null,
+  })
+  const plan = payment.plan_code ? await db.get('subscription_plans', String(payment.plan_code)) : null
+  return {
+    shop_id: shopId,
+    status: 'active',
+    due_on: periodEnd,
+    period_start: paidOn,
+    period_end: periodEnd,
+    amount_egp: num(payment.amount_egp),
+    plan_name_ar: String(plan?.name_ar ?? ''),
+    kind: payment.kind ?? null,
+    carried_days: 0,
+  }
+}
+
+async function platformMarkShopPaid(db, { shop_id, plan_code, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shop = await db.get('shops', String(shop_id))
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const plan = plan_code ? await db.get('subscription_plans', String(plan_code)) : null
+  const months = Math.max(1, Math.floor(num(plan?.months ?? 1)))
+  const today = tradingDate()
+  const end = new Date(`${today}T00:00:00Z`)
+  end.setUTCMonth(end.getUTCMonth() + months)
+  const dueOn = end.toISOString().slice(0, 10)
+  const sub = await db.get('shop_subscriptions', String(shop_id))
+  const data = { shop_id: String(shop_id), status: 'active', due_on: dueOn, plan_code: plan_code ?? sub?.plan_code ?? null, last_paid_on: today, last_amount_egp: plan ? num(plan.price_egp) : num(sub?.last_amount_egp ?? 0), changed_at: new Date().toISOString(), grace_days: num(sub?.grace_days ?? 0), note: sub?.note ?? null }
+  if (sub) await db.update('shop_subscriptions', String(shop_id), data)
+  else await db.create('shop_subscriptions', String(shop_id), data)
+  await db.create('subscription_events', newId(), { shop_id: String(shop_id), status: 'active', previous_status: sub?.status ?? null, reason: 'manual', note: null, changed_at: new Date().toISOString(), plan_code: data.plan_code, amount_egp: data.last_amount_egp, due_on: dueOn, kind: 'renew' })
+  return { shop_id: String(shop_id), status: 'active', due_on: dueOn }
+}
+
+async function platformRejectPayment(db, { payment_id, note, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const rows = await db.list('subscription_payments', [{ method: 'equal', attribute: 'payment_id', values: [num(payment_id)] }, { method: 'limit', values: [1] }])
+  const payment = rows[0]
+  if (!payment) throw new ApiError('payment-not-found', 'الدفعة مش موجودة.')
+  await db.update('subscription_payments', String(payment.$id ?? payment.id), { status: 'rejected', decided_at: new Date().toISOString(), note: note ? String(note) : null })
+  return { payment_id: num(payment_id), status: 'rejected' }
+}
+
 async function platformStats(db, { user_id }) {
   await requirePlatformAdmin(db, user_id)
   const [shops, staff, items, categories, addons, orders] = await Promise.all([
@@ -1982,6 +2102,12 @@ const HANDLERS = {
   platform_overview: platformOverview,
   platform_subscriptions_board: platformSubscriptionsBoard,
   platform_stats: platformStats,
+  platform_subscription_plans: platformPlans,
+  platform_save_subscription_plan: saveSubscriptionPlan,
+  platform_pending_payments: platformPendingPayments,
+  platform_confirm_payment: platformConfirmPayment,
+  platform_mark_shop_paid: platformMarkShopPaid,
+  platform_reject_payment: platformRejectPayment,
   platform_shop_details: platformShopDetails,
   platform_shop_live: platformShopLive,
   platform_shop_stats: platformShopStats,
