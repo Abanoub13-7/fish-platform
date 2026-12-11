@@ -330,8 +330,12 @@ export function buildLiveCategories(rows: CatalogRow[], fallback: Category[], ma
   const fallbackProducts = new Map(getAllProducts(fallback).map(({ product }) => [product.id, product]))
   const categories = new Map<string, Category>()
   const liveProducts = new Map<string, Product>()
+  // A stopped category is not on the customer's menu at all: no strip, no rows, nothing for
+  // search to find. It is dropped here, where every one of those reads begins.
+  const stopped = new Set(managedCategories.filter((item) => item.is_active === false).map((item) => item.id))
 
   for (const row of rows) {
+    if (stopped.has(row.category_id)) continue
     let category = categories.get(row.category_id)
     if (!category) {
       const managed = managedCategories.find((item) => item.id === row.category_id)
@@ -378,7 +382,7 @@ export function buildLiveCategories(rows: CatalogRow[], fallback: Category[], ma
     }
   }
 
-  for (const managed of managedCategories) if (!categories.has(managed.id)) categories.set(managed.id, { id: managed.id, name: managed.name, imageUrl: managed.image_url ?? undefined, products: [] })
+  for (const managed of managedCategories) if (!stopped.has(managed.id) && !categories.has(managed.id)) categories.set(managed.id, { id: managed.id, name: managed.name, imageUrl: managed.image_url ?? undefined, products: [] })
   return Array.from(categories.values()).sort((a, b) => managedCategories.findIndex((item) => item.id === a.id) - managedCategories.findIndex((item) => item.id === b.id))
 }
 

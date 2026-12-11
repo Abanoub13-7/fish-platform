@@ -100,6 +100,14 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
     { method: 'limit', values: [1000] },
   ])
   const nameById = new Map(shopItems.map((item) => [String(item.$id), String(item.name_ar ?? '')]))
+  // A stopped category is off the menu, and the order layer refuses it too: hiding a row
+  // in the page is not the same as refusing to sell it.
+  const categoryRows = await db.list('categories', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'limit', values: [500] },
+  ])
+  const stoppedCategories = new Set(categoryRows.filter((row) => row.active === false).map((row) => String(row.$id)))
+  const categoryOf = new Map(shopItems.map((item) => [String(item.$id), String(item.category_id ?? '')]))
 
   const priceCache = new Map()
   async function priceFor(line) {
@@ -127,6 +135,9 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
   for (const line of lines) {
     const productId = String(line.product_id ?? '')
     const quantity = Math.max(1, Math.floor(num(line.quantity)))
+    if (stoppedCategories.has(categoryOf.get(productId) ?? '')) {
+      throw new ApiError('category-stopped', 'الصنف ده تابع لفئة موقوفة دلوقتي، مش متاح للطلب.')
+    }
     const priceRow = await priceFor(line)
     if (!priceRow) throw new ApiError('no-price', 'This dish has no price today.')
     const kiloPrice = piasters(priceRow.price)
