@@ -116,6 +116,30 @@ const ORDER_LAYER = new Set([
   'admin_table_count_preview',
   'admin_move_menu_category',
   'admin_set_category_english',
+  'get_shop_by_slug',
+  'get_menu_bundle',
+  'get_menu_catalog_v2',
+  'get_menu_categories',
+  'get_shop_state_by_slug',
+  'save_daily_prices',
+  'admin_set_product_seasonal_price',
+  'create_driver_link',
+  'driver_link_state',
+  'revoke_driver_link',
+  'driver_link_view',
+  'driver_link_start',
+  'driver_link_delivered',
+  'platform_delivery_cap',
+  'platform_set_delivery_cap',
+  'platform_table_limit',
+  'platform_set_table_limit',
+  'admin_table_limit',
+  'log_sign_in',
+  'log_sign_in_failed',
+  'platform_captcha_state',
+  'platform_set_captcha',
+  'platform_security_alerts',
+  'platform_mark_alerts_seen',
 ])
 
 const TABLES = {
@@ -577,6 +601,24 @@ export function createAppwriteBackend(): Backend {
     }
   }
 
+  /** One operation on the fish-api function: the server owns the rule, the browser asks. */
+  async function runOp<T>(fn: string, params: Record<string, unknown>): Promise<Result<T>> {
+    try {
+      const execution = await functions.createExecution({
+        functionId: 'fish-api',
+        body: JSON.stringify({ fn, params: orderParams(fn, params) }),
+        async: false,
+      })
+      const parsed = execution.responseBody ? JSON.parse(execution.responseBody) : null
+      if (execution.responseStatusCode >= 400 || parsed?.error) {
+        return fail(parsed?.error?.message ?? `function-${execution.responseStatusCode}`, parsed?.error?.code)
+      }
+      return ok(orderResult(fn, parsed?.data) as T)
+    } catch (error) {
+      return fail(describe(error))
+    }
+  }
+
   return {
     configured: Boolean(ENDPOINT && PROJECT_ID),
     name: 'appwrite',
@@ -586,6 +628,10 @@ export function createAppwriteBackend(): Backend {
         switch (fn) {
           case 'get_shop_by_slug':
           case 'get_menu_bundle': {
+            // One read on the server answers the whole menu. The direct table read stays
+            // underneath it, so a visitor's menu still opens if the function is missing.
+            const viaFunction = await runOp<unknown>(fn, params)
+            if (!viaFunction.error && viaFunction.data) return ok(viaFunction.data as T)
             const slug = String(params.p_slug ?? '')
             const bundle = await loadMenu(slug)
             return ok((fn === 'get_menu_bundle' ? bundle : bundle.shop) as unknown as T)
@@ -600,54 +646,10 @@ export function createAppwriteBackend(): Backend {
             const first = (rows.rows as unknown as { $updatedAt: string; date: string }[])[0]
             return ok((first ? { updatedAt: first.$updatedAt, date: first.date } : null) as unknown as T)
           }
-          case 'save_daily_prices': {
-            const shopId = String(params.p_shop_id ?? '')
-            const date = String(params.p_date ?? '')
-            const rows = (params.p_rows ?? []) as { item_id: string; price: number; half_price: number | null; available: boolean }[]
-            const existing = await tables.listRows({
-              databaseId: DATABASE_ID,
-              tableId: TABLES.prices,
-              queries: [Query.equal('shop_id', shopId), Query.equal('date', date), Query.limit(2000)],
-            })
-            const byItem = new Map<string, string>()
-            for (const row of existing.rows as unknown as { $id: string; item_id: string }[]) byItem.set(row.item_id, row.$id)
-            let written = 0
-            for (const row of rows) {
-              const data = {
-                shop_id: shopId,
-                item_id: row.item_id,
-                date,
-                price: row.price,
-                half_price: row.half_price,
-                available: row.available,
-              }
-              const rowId = byItem.get(row.item_id)
-              if (rowId) await tables.updateRow({ databaseId: DATABASE_ID, tableId: TABLES.prices, rowId, data })
-              else await tables.createRow({
-                databaseId: DATABASE_ID,
-                tableId: TABLES.prices,
-                rowId: `pr_${row.item_id}_${date.replace(/-/g, '')}`.slice(0, 36),
-                data,
-              })
-              written += 1
-            }
-            return ok({ saved: written, date } as unknown as T)
-          }
           default: {
             // The order layer is one function with a router inside it, so these names are
             // not separate functions in Appwrite: they are operations of fish-api.
-            if (ORDER_LAYER.has(fn)) {
-              const execution = await functions.createExecution({
-                functionId: 'fish-api',
-                body: JSON.stringify({ fn, params: orderParams(fn, params) }),
-                async: false,
-              })
-              const parsed = execution.responseBody ? JSON.parse(execution.responseBody) : null
-              if (execution.responseStatusCode >= 400 || parsed?.error) {
-                return fail(parsed?.error?.message ?? `function-${execution.responseStatusCode}`, parsed?.error?.code)
-              }
-              return ok(orderResult(fn, parsed?.data) as T)
-            }
+            if (ORDER_LAYER.has(fn)) return await runOp<T>(fn, params)
             return fail(`${fn}-not-implemented-yet`, 'not-implemented')
           }
         }

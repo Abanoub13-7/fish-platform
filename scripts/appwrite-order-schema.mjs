@@ -162,6 +162,59 @@ const TABLES = [
       { key: 'idx_push_user', type: 'key', columns: ['shop_id', 'user_id'] },
     ],
   },
+  {
+    id: 'driver_links',
+    name: 'Driver links',
+    columns: [
+      str('order_id', 64, true),
+      str('shop_id', 128, true),
+      str('token_hash', 64, true),
+      str('created_by', 64),
+      date('created_at', true),
+      date('expires_at', true),
+      date('first_opened_at'),
+      date('last_opened_at'),
+      int('opens'),
+      date('opens_window_start'),
+      date('revoked_at'),
+      date('started_at'),
+      date('delivered_at'),
+    ],
+    indexes: [
+      { key: 'idx_driver_hash', type: 'unique', columns: ['token_hash'] },
+      { key: 'idx_driver_shop', type: 'key', columns: ['shop_id'] },
+    ],
+  },
+  {
+    id: 'platform_settings',
+    name: 'Platform settings',
+    columns: [
+      str('key', 64, true),
+      str('value', 4000),
+      str('updated_by', 64),
+      date('updated_at'),
+    ],
+    indexes: [{ key: 'idx_settings_key', type: 'unique', columns: ['key'] }],
+  },
+  {
+    id: 'security_alerts',
+    name: 'Security alerts',
+    columns: [
+      str('kind', 40, true),
+      str('severity', 16),
+      str('shop_id', 128),
+      str('title', 200),
+      str('detail', 1000),
+      str('email', 200),
+      str('user_agent', 512),
+      date('created_at', true),
+      bool('seen'),
+    ],
+    indexes: [
+      { key: 'idx_alerts_created', type: 'key', columns: ['created_at'], orders: ['DESC'] },
+      { key: 'idx_alerts_seen', type: 'key', columns: ['seen'] },
+    ],
+  },
 ]
 
 async function existingTables() {
@@ -225,6 +278,21 @@ async function main() {
       })
       console.log(created?.exists ? `  = index ${index.key}` : `  + index ${index.key}`)
     }
+  }
+
+  // Columns added to tables that already existed. Idempotent like everything above.
+  const extra = [
+    { table: 'items', column: bool('seasonal_price') },
+  ]
+  for (const step of extra) {
+    console.log(`\n${step.table}.${step.column.key}`)
+    const { type, ...rest } = step.column
+    const body = type === 'string'
+      ? { key: rest.key, size: rest.size, required: rest.required, array: rest.array, default: null }
+      : { key: rest.key, required: rest.required, default: null }
+    const created = await api('POST', `/tablesdb/${DATABASE}/tables/${step.table}/columns/${type}`, body)
+    console.log(created?.exists ? `  = ${step.column.key}` : `  + ${step.column.key}`)
+    await waitForColumns(step.table, [step.column.key])
   }
 
   console.log('\nSchema is in place.')

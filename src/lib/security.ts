@@ -101,10 +101,19 @@ export async function setCaptcha(siteKey: string, secret: string): Promise<Captc
  * script that talks to the provider directly stays invisible, and nothing here is
  * allowed to break a sign-in.
  */
+/** The device the attempt came from, short enough to store and to read in a list. */
+function deviceString(): string {
+  try {
+    return String(navigator.userAgent || '').slice(0, 400)
+  } catch {
+    return ''
+  }
+}
+
 export async function logSignIn(): Promise<void> {
   if (!backend.configured) return
   try {
-    await backend.call('log_sign_in')
+    await backend.call('log_sign_in', { p_user_agent: deviceString() })
   } catch {
     // never in the way of a login
   }
@@ -113,7 +122,7 @@ export async function logSignIn(): Promise<void> {
 export async function logSignInFailed(email: string): Promise<void> {
   if (!backend.configured || !email) return
   try {
-    await backend.call('log_sign_in_failed', { p_email: email })
+    await backend.call('log_sign_in_failed', { p_email: email, p_user_agent: deviceString() })
   } catch {
     // same
   }

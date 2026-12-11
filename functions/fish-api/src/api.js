@@ -447,6 +447,9 @@ async function tableTokens(db, { shop_id, user_id }) {
 async function setTableCount(db, { shop_id, count, confirm_delete, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const target = Math.max(0, Math.floor(num(count)))
+  // The platform's ceiling: a shop grows its room under it, never past it.
+  const ceiling = (await tableCeiling(db, shop_id)).ceiling
+  if (target > ceiling) throw new ApiError('table_limit', 'table_limit:' + ceiling)
   const tables = await db.list('shop_tables', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'orderAsc', attribute: 'table_number' },
@@ -886,7 +889,7 @@ async function catalogRow(db, shopId, item, size) {
     size_sort_order: half ? 1 : 0,
     is_active: price ? price.available !== false : false,
     product_is_active: item.active !== false,
-    seasonal_price: false,
+    seasonal_price: item.seasonal_price === true,
     en_reviewed: false,
   }
 }
@@ -1499,6 +1502,7 @@ async function publicDeliverySettings(db, { p_shop_id }) {
   const shopId = String(p_shop_id ?? '')
   const row = shopId ? await db.get('delivery_settings', shopId) : null
   if (!row || row.enabled !== true) return { enabled: false }
+  const captcha = await captchaStateOf(db)
   const settings = deliverySettingsOf(row)
   const now = new Date()
   const cairo = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
@@ -1521,6 +1525,8 @@ async function publicDeliverySettings(db, { p_shop_id }) {
     latitude: settings.latitude,
     longitude: settings.longitude,
     today: { day, window, open_now: openNow },
+    // Present only when the platform stored both keys: an empty value means no check.
+    turnstile_site_key: captcha?.site_key ?? '',
   }
 }
 
@@ -2697,6 +2703,708 @@ async function platformSaveShopPosterLayout(db, { p_shop_id, p_layout, user_id }
 }
 
 
+
+/* =====================================================================
+ * Drivers: one link per order, no login, one order and nothing else.
+ *
+ * The owner mints a link for a delivery order and sends it to the driver. The row
+ * holds the SHA-256 of the token, never the token, so a link that is lost is replaced
+ * rather than read back. Opening the link is the only credential the driver needs:
+ * it resolves to that one order and cannot reach any other.
+ * ===================================================================== */
+
+const DRIVER_LINK_HOURS = 24
+const DRIVER_OPENS_PER_HOUR = 60
+const DRIVER_LIVE_STATUSES = ['new', 'preparing', 'ready', 'on_the_way']
+
+async function tokenHash(token) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(token ?? '')))
+  return Array.from(new Uint8Array(bytes)).map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function driverLinkActive(row, at = Date.now()) {
+  if (!row || row.revoked_at) return false
+  const ends = Date.parse(String(row.expires_at ?? ''))
+  return Number.isFinite(ends) ? ends > at : false
+}
+
+async function createDriverLink(db, { p_order_id, user_id }) {
+  const orderId = String(p_order_id ?? '')
+  const order = orderId ? await db.get('orders', orderId) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  await requireRole(db, order.shop_id, user_id, MANAGE_ROLES)
+  const status = LEGACY_STATUS_ALIASES[order.status] ?? String(order.status ?? '')
+  if (!DRIVER_LIVE_STATUSES.includes(status)) {
+    throw new ApiError('order-finished', 'الطلب ده خلص، مش محتاج لينك سواق.')
+  }
+  const existing = await db.get('driver_links', orderId)
+  const now = new Date()
+  if (driverLinkActive(existing, now.getTime())) {
+    await db.update('driver_links', orderId, { revoked_at: now.toISOString() })
+  }
+  const token = newToken()
+  const data = {
+    order_id: orderId,
+    shop_id: String(order.shop_id ?? ''),
+    token_hash: await tokenHash(token),
+    created_at: now.toISOString(),
+    created_by: String(user_id ?? ''),
+    expires_at: new Date(now.getTime() + DRIVER_LINK_HOURS * 3600 * 1000).toISOString(),
+    first_opened_at: null,
+    last_opened_at: null,
+    opens: 0,
+    opens_window_start: null,
+    revoked_at: null,
+    started_at: null,
+    delivered_at: null,
+  }
+  if (existing) await db.update('driver_links', orderId, data)
+  else await db.create('driver_links', orderId, data)
+  return { token, expires_at: data.expires_at }
+}
+
+async function driverLinkState(db, { p_order_id, user_id }) {
+  const orderId = String(p_order_id ?? '')
+  const order = orderId ? await db.get('orders', orderId) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  await requireRole(db, order.shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('driver_links', orderId)
+  if (!row) return { active: false, first_opened_at: null }
+  return {
+    active: driverLinkActive(row),
+    created_at: row.created_at ?? null,
+    expires_at: row.expires_at ?? null,
+    first_opened_at: row.first_opened_at ?? null,
+  }
+}
+
+async function revokeDriverLink(db, { p_order_id, user_id }) {
+  const orderId = String(p_order_id ?? '')
+  const order = orderId ? await db.get('orders', orderId) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  await requireRole(db, order.shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('driver_links', orderId)
+  if (!driverLinkActive(row)) return 0
+  await db.update('driver_links', orderId, { revoked_at: nowIso() })
+  return 1
+}
+
+async function driverLinkRow(db, token) {
+  const clean = String(token ?? '').trim()
+  if (!clean) return null
+  const rows = await db.list('driver_links', [
+    { method: 'equal', attribute: 'token_hash', values: [await tokenHash(clean)] },
+    { method: 'limit', values: [1] },
+  ])
+  return rows[0] ?? null
+}
+
+/** Counts this open, and answers whether the link has been hammered in the last hour. */
+async function countDriverOpen(db, row) {
+  const now = Date.now()
+  const started = row.opens_window_start ? Date.parse(String(row.opens_window_start)) : 0
+  const fresh = !started || now - started > 3600 * 1000
+  const opens = fresh ? 1 : num(row.opens) + 1
+  const data = {
+    opens,
+    opens_window_start: fresh ? new Date(now).toISOString() : String(row.opens_window_start),
+    last_opened_at: new Date(now).toISOString(),
+  }
+  if (!row.first_opened_at) data.first_opened_at = new Date(now).toISOString()
+  await db.update('driver_links', String(row.$id ?? row.id), data)
+  return opens > DRIVER_OPENS_PER_HOUR
+}
+
+/** The one order a driver may see, in the shape the driver page reads. */
+async function driverOrderPayload(db, order) {
+  const orderId = String(order.$id ?? order.id)
+  const items = await db.list('order_items', [
+    { method: 'equal', attribute: 'order_id', values: [orderId] },
+    { method: 'limit', values: [200] },
+  ])
+  const delivery = await db.get('order_delivery', orderId)
+  const shop = await db.get('shops', String(order.shop_id ?? ''))
+  return {
+    display_code: String(order.display_code ?? ''),
+    status: LEGACY_STATUS_ALIASES[order.status] ?? String(order.status ?? ''),
+    shop_name: String(shop?.name_ar ?? ''),
+    shop_logo: shop?.logo_url ?? null,
+    shop_phone: shop?.phone ?? null,
+    customer_name: order.customer_name ?? delivery?.customer_name ?? null,
+    customer_phone: order.customer_phone ?? delivery?.customer_phone ?? null,
+    customer_address: order.customer_address ?? delivery?.customer_address ?? null,
+    delivery_area: delivery?.delivery_area ?? null,
+    delivery_fee: delivery?.delivery_fee == null ? null : num(delivery.delivery_fee),
+    total_amount: num(order.total_amount),
+    payment_method: delivery?.payment_method ?? order.payment_method ?? null,
+    location: parseObject(delivery?.location, null),
+    requested_for: delivery?.requested_for ?? null,
+    expires_at: null,
+    items: items.map((item) => ({
+      name: String(item.product_name_snapshot ?? ''),
+      size: item.size ?? null,
+      quantity: num(item.quantity),
+      unit_price: num(item.unit_price),
+      subtotal: num(item.subtotal),
+      notes: item.notes ?? null,
+      addons: parseObject(item.addons, []),
+    })),
+  }
+}
+
+async function driverLinkView(db, { p_token }) {
+  const row = await driverLinkRow(db, p_token)
+  if (!driverLinkActive(row)) return { ok: false, reason: 'invalid' }
+  if (await countDriverOpen(db, row)) return { ok: false, reason: 'throttled' }
+  const order = await db.get('orders', String(row.order_id))
+  if (!order) return { ok: false, reason: 'invalid' }
+  const payload = await driverOrderPayload(db, order)
+  payload.expires_at = row.expires_at ?? null
+  return { ok: true, order: payload }
+}
+
+async function driverLinkStart(db, { p_token }) {
+  const row = await driverLinkRow(db, p_token)
+  if (!driverLinkActive(row)) return { ok: false, reason: 'invalid' }
+  const order = await db.get('orders', String(row.order_id))
+  if (!order) return { ok: false, reason: 'invalid' }
+  const status = LEGACY_STATUS_ALIASES[order.status] ?? String(order.status ?? '')
+  if (status === 'on_the_way' || status === 'delivered') return { ok: true, status }
+  if (status !== 'ready') return { ok: false, reason: 'not_ready', status }
+  await db.update('orders', String(order.$id ?? order.id), { status: 'on_the_way', updated_at: nowIso() })
+  await db.update('driver_links', String(row.$id ?? row.id), { started_at: nowIso() })
+  return { ok: true, status: 'on_the_way' }
+}
+
+async function driverLinkDelivered(db, { p_token }) {
+  const row = await driverLinkRow(db, p_token)
+  if (!driverLinkActive(row)) return { ok: false, reason: 'invalid' }
+  const order = await db.get('orders', String(row.order_id))
+  if (!order) return { ok: false, reason: 'invalid' }
+  const status = LEGACY_STATUS_ALIASES[order.status] ?? String(order.status ?? '')
+  if (status === 'delivered') {
+    return { ok: true, status, delivered_at: row.delivered_at ?? nowIso() }
+  }
+  if (status !== 'on_the_way') return { ok: false, reason: 'not_on_the_way', status }
+  const at = nowIso()
+  await db.update('orders', String(order.$id ?? order.id), { status: 'delivered', updated_at: at })
+  await db.update('driver_links', String(row.$id ?? row.id), { delivered_at: at })
+  return { ok: true, status: 'delivered', delivered_at: at }
+}
+
+/* =====================================================================
+ * Platform settings: one row per key, written only by the function.
+ *
+ * The ceiling on a shop's tables, the ceiling on delivery orders per hour and the
+ * captcha keys live here. A shop never reads this table directly; every reader goes
+ * through an operation that has already checked who is asking.
+ * ===================================================================== */
+
+async function settingRow(db, key) {
+  return await db.get('platform_settings', String(key))
+}
+
+async function settingNumber(db, key, fallback) {
+  const row = await settingRow(db, key)
+  if (!row) return fallback
+  const value = Number(row.value)
+  return Number.isFinite(value) ? value : fallback
+}
+
+async function saveSetting(db, key, value, userId) {
+  const data = { value: String(value ?? ''), updated_at: nowIso(), updated_by: String(userId ?? '') }
+  const existing = await settingRow(db, key)
+  if (existing) await db.update('platform_settings', String(key), data)
+  else await db.create('platform_settings', String(key), { key: String(key), ...data })
+  return data
+}
+
+/** Ten tables unless the platform says otherwise, and never below what a shop already
+ *  has: a ceiling that arrived after the shop built its room must not lock it out. */
+const TABLE_LIMIT_DEFAULT = 10
+
+async function tableCeiling(db, shopId) {
+  const set = await settingNumber(db, `table_limit:${shopId}`, null)
+  const tables = await db.list('shop_tables', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shopId)] },
+    { method: 'limit', values: [500] },
+  ])
+  const count = tables.length
+  const ceiling = set == null ? Math.max(TABLE_LIMIT_DEFAULT, count) : Math.round(set)
+  return { limit: set == null ? null : Math.round(set), ceiling, isDefault: set == null, count }
+}
+
+/** The shop's own view: the number it may not pass, as one number. Staff only. */
+async function adminTableLimit(db, { p_shop_id, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  await requireRole(db, shopId, user_id, null)
+  const state = await tableCeiling(db, shopId)
+  return state.ceiling
+}
+
+/** The platform's view of one shop: what it set, the line in force, and what the shop uses. */
+async function platformTableLimit(db, { p_shop_id, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  if (!shopId) throw new ApiError('shop-required', 'مفيش محل.')
+  return await tableCeiling(db, shopId)
+}
+
+async function platformSetTableLimit(db, { p_shop_id, p_limit, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const shopId = String(p_shop_id ?? '')
+  if (!shopId) throw new ApiError('shop-required', 'مفيش محل.')
+  const limit = Math.round(num(p_limit))
+  if (!Number.isFinite(limit) || limit < 0 || limit > 200) {
+    throw new ApiError('bad-limit', 'الحد لازم يكون رقم من 0 لـ 200 طاولة.')
+  }
+  await saveSetting(db, `table_limit:${shopId}`, limit, user_id)
+  const state = await tableCeiling(db, shopId)
+  return { limit: state.limit ?? limit, count: state.count }
+}
+
+const DELIVERY_CAP_DEFAULT = 20
+
+async function deliveryCapState(db) {
+  const perHour = Math.max(0, Math.round(await settingNumber(db, 'delivery_cap_per_hour', DELIVERY_CAP_DEFAULT)))
+  const since = new Date(Date.now() - 3600 * 1000).toISOString()
+  const recent = await db.list('orders', [
+    { method: 'equal', attribute: 'channel', values: ['delivery'] },
+    { method: 'greaterThanEqual', attribute: 'created_at', values: [since] },
+    { method: 'limit', values: [500] },
+  ])
+  const perShop = {}
+  for (const order of recent) {
+    const shopId = String(order.shop_id ?? '')
+    if (!shopId) continue
+    perShop[shopId] = (perShop[shopId] ?? 0) + 1
+  }
+  return { per_hour: perHour, last_hour: recent.length, per_shop: perShop }
+}
+
+async function platformDeliveryCap(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  return await deliveryCapState(db)
+}
+
+async function platformSetDeliveryCap(db, { p_per_hour, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const value = Math.round(num(p_per_hour))
+  if (!Number.isFinite(value) || value < 0 || value > 500) {
+    throw new ApiError('bad-cap', 'الحد لازم يكون رقم من 0 لـ 500. صفر معناه مفتوح.')
+  }
+  await saveSetting(db, 'delivery_cap_per_hour', value, user_id)
+  return await deliveryCapState(db)
+}
+
+/* =====================================================================
+ * Security: what the platform owner is told about sign-ins, and the two switches
+ * that belong to it. An alert is written by the page that made the attempt, because
+ * the auth provider keeps no per-attempt history this database can read.
+ * ===================================================================== */
+
+function alertRow(row) {
+  return {
+    id: String(row.$id ?? row.id ?? ''),
+    kind: String(row.kind ?? ''),
+    severity: ['info', 'warning', 'critical'].includes(String(row.severity)) ? String(row.severity) : 'info',
+    shop_id: row.shop_id ?? null,
+    title: String(row.title ?? ''),
+    detail: String(row.detail ?? ''),
+    email: row.email ?? null,
+    user_agent: row.user_agent ?? null,
+    created_at: String(row.created_at ?? ''),
+    seen: row.seen === true,
+  }
+}
+
+async function writeAlert(db, data) {
+  const id = newId()
+  const row = {
+    kind: String(data.kind ?? ''),
+    severity: ['info', 'warning', 'critical'].includes(String(data.severity)) ? String(data.severity) : 'info',
+    shop_id: data.shop_id ? String(data.shop_id) : null,
+    title: String(data.title ?? ''),
+    detail: String(data.detail ?? '').slice(0, 600),
+    email: data.email ? String(data.email).slice(0, 200) : null,
+    user_agent: data.user_agent ? String(data.user_agent).slice(0, 400) : null,
+    created_at: nowIso(),
+    seen: false,
+  }
+  await db.create('security_alerts', id, row)
+  return alertRow({ $id: id, ...row })
+}
+
+/** A sign-in that succeeded. The account is the caller, never a name the page sends. */
+async function logSignIn(db, { p_user_agent, user_id }) {
+  if (!user_id) return { logged: false }
+  let email = null
+  try {
+    const user = await db.userById(user_id)
+    email = user?.email ? String(user.email) : null
+  } catch {
+    email = null
+  }
+  await writeAlert(db, {
+    kind: 'sign_in',
+    severity: 'info',
+    title: 'دخول جديد',
+    detail: email ? `دخول لحساب ${email}` : 'دخول لحساب',
+    email,
+    user_agent: p_user_agent ?? null,
+  })
+  return { logged: true }
+}
+
+/** A sign-in that was refused. Only the address is kept, never the password. */
+async function logSignInFailed(db, { p_email, p_user_agent }) {
+  const email = String(p_email ?? '').trim().slice(0, 200)
+  if (!email) return { logged: false }
+  await writeAlert(db, {
+    kind: 'sign_in_failed',
+    severity: 'warning',
+    title: 'محاولة دخول فاشلة',
+    detail: `محاولة دخول بكلمة سر غلط على ${email}`,
+    email,
+    user_agent: p_user_agent ?? null,
+  })
+  return { logged: true }
+}
+
+async function platformSecurityAlerts(db, { p_limit, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const limit = Math.min(Math.max(Math.round(num(p_limit) || 30), 1), 100)
+  const rows = await db.list('security_alerts', [
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [limit] },
+  ])
+  const unseen = await db.count('security_alerts', [{ method: 'equal', attribute: 'seen', values: [false] }])
+  return { alerts: rows.map(alertRow), unseen }
+}
+
+async function platformMarkAlertsSeen(db, { p_ids, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const ids = Array.isArray(p_ids) ? p_ids.map((id) => String(id)).slice(0, 200) : []
+  const targets = ids.length
+    ? ids
+    : (await db.list('security_alerts', [
+        { method: 'equal', attribute: 'seen', values: [false] },
+        { method: 'limit', values: [200] },
+      ])).map((row) => String(row.$id ?? row.id))
+  let marked = 0
+  for (const id of targets) {
+    try {
+      await db.update('security_alerts', id, { seen: true })
+      marked += 1
+    } catch {
+      // an id that no longer exists is not a failure of the ones that do
+    }
+  }
+  return marked
+}
+
+async function captchaStateOf(db) {
+  const siteKey = String((await settingRow(db, 'captcha_site_key'))?.value ?? '')
+  const secret = String((await settingRow(db, 'captcha_secret'))?.value ?? '')
+  const row = await settingRow(db, 'captcha_site_key')
+  return {
+    enabled: Boolean(siteKey && secret),
+    site_key: siteKey,
+    has_secret: Boolean(secret),
+    updated_at: row?.updated_at ?? null,
+  }
+}
+
+async function platformCaptchaState(db, { user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  return await captchaStateOf(db)
+}
+
+/** The secret is written, never read back. Empty keys switch the check off. */
+async function platformSetCaptcha(db, { p_site_key, p_secret, user_id }) {
+  await requirePlatformAdmin(db, user_id)
+  const siteKey = String(p_site_key ?? '').trim().slice(0, 200)
+  const secret = String(p_secret ?? '').trim().slice(0, 400)
+  if (!siteKey && !secret) {
+    await saveSetting(db, 'captcha_site_key', '', user_id)
+    await saveSetting(db, 'captcha_secret', '', user_id)
+    return await captchaStateOf(db)
+  }
+  if (!siteKey || !secret) {
+    throw new ApiError('captcha-incomplete', 'المفاتيح ناقصة: اكتب الـsite key والـsecret key مع بعض.')
+  }
+  await saveSetting(db, 'captcha_site_key', siteKey, user_id)
+  await saveSetting(db, 'captcha_secret', secret, user_id)
+  return await captchaStateOf(db)
+}
+
+/* =====================================================================
+ * The visitor's menu, read once on the server.
+ *
+ * The menu page used to ask for the shop, the catalogue, the categories, the add-ons
+ * and the size labels in five separate reads from the browser. One operation answers
+ * all five, and the same shop row answers the single reads the older screens still use.
+ * ===================================================================== */
+
+const MENU_SIZE_LABELS = [
+  { label_ar: 'كيلو', label_en: 'kg' },
+  { label_ar: 'نصف كيلو', label_en: 'half kg' },
+  { label_ar: 'طبق', label_en: 'plate' },
+]
+
+/** A shop by its slug, and by its row id too: the console passes the id it already has. */
+async function shopBySlugRow(db, slug) {
+  const clean = String(slug ?? '').trim()
+  if (!clean) return null
+  try {
+    const byId = await db.get('shops', clean)
+    if (byId) return byId
+  } catch {
+    // not a row id: fall through to the slug column
+  }
+  const rows = await db.list('shops', [
+    { method: 'equal', attribute: 'slug', values: [clean] },
+    { method: 'limit', values: [1] },
+  ])
+  return rows[0] ?? null
+}
+
+function shopPublicRow(shop, slug) {
+  return {
+    id: String(shop.$id ?? shop.id ?? ''),
+    slug: String(shop.slug ?? slug ?? ''),
+    name_ar: String(shop.name_ar ?? ''),
+    name_en: shop.name_en ?? null,
+    description: null,
+    description_en: null,
+    phone: shop.phone ?? null,
+    phone_alt: shop.phone_alt ?? null,
+    whatsapp: shop.whatsapp ?? null,
+    address: shop.address_ar ?? null,
+    branches: shop.branches ?? null,
+    address_en: shop.address_en ?? null,
+    map_url: null,
+    latitude: shop.latitude == null ? null : num(shop.latitude),
+    longitude: shop.longitude == null ? null : num(shop.longitude),
+    timezone: String(shop.timezone ?? 'Africa/Cairo'),
+    currency: String(shop.currency ?? 'EGP'),
+    currency_label: 'جنيه',
+    brand_color: shop.brand_color ?? null,
+    logo_url: shop.logo_url ?? null,
+    cover_url: shop.cover_url ?? null,
+    theme_overrides: parseObject(shop.theme_overrides, null),
+  }
+}
+
+/** Everything the menu page needs, in one answer, built from the shop's own rows. */
+async function menuParts(db, shop) {
+  const shopId = String(shop.$id ?? shop.id ?? '')
+  const [categoryRows, itemRows, priceRows, addonRows] = await Promise.all([
+    db.list('categories', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'orderAsc', attribute: 'sort' },
+      { method: 'limit', values: [200] },
+    ]),
+    db.list('items', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'orderAsc', attribute: 'sort' },
+      { method: 'limit', values: [500] },
+    ]),
+    db.list('prices', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'orderDesc', attribute: 'date' },
+      { method: 'limit', values: [2000] },
+    ]),
+    db.list('addons', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'orderAsc', attribute: 'sort' },
+      { method: 'limit', values: [500] },
+    ]).catch(() => []),
+  ])
+
+  // Today is the shop's day, not the server's: the newest row dated on or before it.
+  const today = tradingDate()
+  const latest = new Map()
+  for (const row of priceRows) {
+    const itemId = String(row.item_id)
+    const date = String(row.date ?? '')
+    if (date > today) continue
+    const seen = latest.get(itemId)
+    if (!seen || String(seen.date) < date) latest.set(itemId, row)
+  }
+
+  const categories = categoryRows.map((row, index) => ({
+    id: String(row.$id ?? row.id),
+    name: String(row.name_ar ?? ''),
+    name_en: row.name_en ?? null,
+    image_url: row.image_url ?? null,
+    sort_order: num(row.sort ?? index),
+    is_active: row.active !== false,
+  }))
+
+  const catalog = []
+  itemRows.forEach((row, itemIndex) => {
+    const itemId = String(row.$id ?? row.id)
+    const price = latest.get(itemId)
+    const category = categories.find((entry) => entry.id === String(row.category_id ?? ''))
+    const unit = String(row.unit ?? 'كيلو')
+    const halfLabel = unit === 'طبق' ? null : 'نصف كيلو'
+    const base = {
+      product_id: itemId,
+      product_name: String(row.name_ar ?? ''),
+      product_name_en: row.name_en ?? null,
+      ingredients: row.notes_ar ?? null,
+      ingredients_en: null,
+      category_id: String(row.category_id ?? ''),
+      category_name: category?.name ?? '',
+      category_name_en: category?.name_en ?? null,
+      subcategory_id: null,
+      subcategory_name: null,
+      product_sort_order: num(row.sort ?? itemIndex),
+      image_url: row.image_url ?? null,
+      is_active: row.active !== false,
+      product_is_active: row.active !== false,
+      seasonal_price: row.seasonal_price === true,
+      en_reviewed: false,
+    }
+    catalog.push({
+      ...base,
+      size: unit,
+      unit_price: price ? num(price.price) : 0,
+      size_sort_order: 0,
+      unavailable: !price || price.available === false,
+    })
+    if (halfLabel && price && price.half_price != null) {
+      catalog.push({
+        ...base,
+        size: halfLabel,
+        unit_price: num(price.half_price),
+        size_sort_order: 1,
+        unavailable: price.available === false,
+      })
+    }
+  })
+
+  const addons = addonRows
+    .filter((row) => row.active !== false)
+    .map((row) => ({
+      id: String(row.$id ?? row.id),
+      name: String(row.name_ar ?? ''),
+      name_en: row.name_en ?? null,
+      price: num(row.price),
+      sort_order: num(row.sort),
+    }))
+
+  return { categories, catalog, addons }
+}
+
+async function getMenuBundle(db, { p_slug }) {
+  const shop = await shopBySlugRow(db, p_slug)
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const parts = await menuParts(db, shop)
+  return {
+    shop: shopPublicRow(shop, p_slug),
+    catalog: parts.catalog,
+    categories: parts.categories,
+    addons: parts.addons,
+    size_labels: MENU_SIZE_LABELS,
+  }
+}
+
+async function getShopBySlug(db, { p_slug }) {
+  const shop = await shopBySlugRow(db, p_slug)
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  return shopPublicRow(shop, p_slug)
+}
+
+async function getMenuCatalogV2(db, { p_shop_id, p_slug }) {
+  const shop = p_shop_id ? await shopBySlugRow(db, p_shop_id) : await shopBySlugRow(db, p_slug)
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const parts = await menuParts(db, shop)
+  return parts.catalog
+}
+
+/** The public category list: the active ones only, in the shop's own order. */
+async function getMenuCategories(db, { p_shop_id, p_slug }) {
+  const shop = p_shop_id ? await shopBySlugRow(db, p_shop_id) : await shopBySlugRow(db, p_slug)
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const parts = await menuParts(db, shop)
+  return parts.categories.filter((category) => category.is_active)
+}
+
+/** What a visitor's page may know about a shop: whether it is open, and why not.
+ *  No amount, no note, no billing date: those belong to the shop and the platform. */
+async function getShopStateBySlug(db, { p_slug }) {
+  const shop = await shopBySlugRow(db, p_slug)
+  if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  const shopId = String(shop.$id ?? shop.id ?? '')
+  const sub = await db.get('shop_subscriptions', shopId)
+  const raw = String(sub?.status ?? 'active')
+  const status = ['active', 'expired', 'suspended'].includes(raw) ? raw : 'expired'
+  return {
+    shop_id: shopId,
+    subscription_status: status,
+    is_active: shop.active !== false && status === 'active',
+  }
+}
+
+/* ---- the day's prices, written on the server ---- */
+
+/** The owner saves the day's prices. Every line is checked here: a price is money, so
+ *  the browser sends what it typed and the server decides what is stored. */
+async function saveDailyPrices(db, { p_shop_id, p_date, p_rows, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  if (!shopId) throw new ApiError('shop-required', 'مفيش محل.')
+  await requireRole(db, shopId, user_id, MANAGE_ROLES)
+  const date = String(p_date ?? '').slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ApiError('bad-date', 'التاريخ مش مظبوط.')
+  const rows = Array.isArray(p_rows) ? p_rows : []
+  if (!rows.length) throw new ApiError('empty-prices', 'مفيش أسعار في الطلب.')
+  if (rows.length > 500) throw new ApiError('too-many-prices', 'الأسعار أكتر من اللازم في مرة واحدة.')
+
+  const existing = await db.list('prices', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'equal', attribute: 'date', values: [date] },
+    { method: 'limit', values: [2000] },
+  ])
+  const byItem = new Map(existing.map((row) => [String(row.item_id), String(row.$id ?? row.id)]))
+  let saved = 0
+  for (const row of rows) {
+    const itemId = String(row?.item_id ?? '').trim()
+    if (!itemId) continue
+    const price = Math.round(num(row?.price) * 100) / 100
+    if (!(price > 0)) throw new ApiError('bad-price', 'كل صنف لازم يكون ليه سعر أكبر من صفر.')
+    const half = row?.half_price == null || row.half_price === '' ? null : Math.round(num(row.half_price) * 100) / 100
+    const data = {
+      shop_id: shopId,
+      item_id: itemId,
+      date,
+      price,
+      half_price: half,
+      available: row?.available !== false,
+    }
+    const rowId = byItem.get(itemId)
+    if (rowId) await db.update('prices', rowId, data)
+    else {
+      const created = await db.create('prices', priceRowId(itemId, date), data)
+      byItem.set(itemId, String(created?.$id ?? priceRowId(itemId, date)))
+    }
+    saved += 1
+  }
+  return { saved, date }
+}
+
+/** The badge the owner puts on a dish whose price moves with the season. */
+async function setProductSeasonalPrice(db, { p_product_id, p_seasonal_price, p_shop_id, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  await requireRole(db, shopId, user_id, MANAGE_ROLES)
+  const productId = String(p_product_id ?? '')
+  const item = productId ? await db.get('items', productId) : null
+  if (!item || String(item.shop_id ?? '') !== shopId) throw new ApiError('not-found', 'الصنف مش موجود في المحل ده.')
+  await db.update('items', productId, { seasonal_price: p_seasonal_price === true })
+  return { product_id: productId, seasonal_price: p_seasonal_price === true }
+}
+
 const HANDLERS = {
   create_order: createOrder,
   get_order_by_token: orderByToken,
@@ -2794,6 +3502,30 @@ const HANDLERS = {
   admin_set_category_active: setCategoryActive,
   admin_move_menu_category: moveCategory,
   admin_set_category_english: setCategoryEnglish,
+  create_driver_link: createDriverLink,
+  driver_link_state: driverLinkState,
+  revoke_driver_link: revokeDriverLink,
+  driver_link_view: driverLinkView,
+  driver_link_start: driverLinkStart,
+  driver_link_delivered: driverLinkDelivered,
+  platform_delivery_cap: platformDeliveryCap,
+  platform_set_delivery_cap: platformSetDeliveryCap,
+  platform_table_limit: platformTableLimit,
+  platform_set_table_limit: platformSetTableLimit,
+  admin_table_limit: adminTableLimit,
+  log_sign_in: logSignIn,
+  log_sign_in_failed: logSignInFailed,
+  platform_captcha_state: platformCaptchaState,
+  platform_set_captcha: platformSetCaptcha,
+  platform_security_alerts: platformSecurityAlerts,
+  platform_mark_alerts_seen: platformMarkAlertsSeen,
+  get_menu_catalog_v2: getMenuCatalogV2,
+  get_menu_categories: getMenuCategories,
+  get_menu_bundle: getMenuBundle,
+  get_shop_by_slug: getShopBySlug,
+  get_shop_state_by_slug: getShopStateBySlug,
+  save_daily_prices: saveDailyPrices,
+  admin_set_product_seasonal_price: setProductSeasonalPrice,
 }
 
 export async function run(db, fn, params = {}, callerId = null) {

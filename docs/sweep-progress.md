@@ -112,3 +112,24 @@ Left to build, and each one is reachable from a screen that is already in the ap
 - Ops added: `admin_patch_delivery_settings` (owner/manager; only the fields sent are touched, each one validated with an Arabic refusal), `public_delivery_settings` (guest view: off when the shop never enabled it, inactive areas hidden, today's window and open_now), `list_order_delivery_info` (board only; each order's shop is checked before its row is returned), `public_delivery_tracking` (guest page by order token), `staff_confirm_delivery_order` (the board's «تأكيد الطلب»). Ops: 91 -> 96.
 - Proved by calling the deployed function: a shop with no settings returns `{enabled:false}`; after a row it returns the shop's name, minimum, only the active area, hours and today's window; tracking returns the delivery row for the order token and an Arabic «الطلب مش موجود.» for an unknown token. All test rows deleted.
 - Still to prove by clicking: the settings form save, the board's confirm and the board's delivery info (they need a signed-in session).
+
+## Area 6: drivers (17:2x)
+- Ops added: `create_driver_link`, `driver_link_state`, `revoke_driver_link`, `driver_link_view`, `driver_link_start`, `driver_link_delivered` on a new `driver_links` table (one row per order, the SHA-256 of the token, a 24 hour net, the first open, and the two moves the driver makes). Ops: 96 -> 102.
+- The link opens with no login and resolves to one order: the order's own lines, the shop's name and phone, the customer's name, phone, address, area, fee, payment method and pin. `start` only moves a ready order, `delivered` only moves one that is on the way; a link that is revoked, expired or hammered past 60 opens an hour answers a refusal instead of the order.
+- The owner's side was already on the board (`DriverLinkButton`), so the area needed no new screen: the button now mints, shows, copies and revokes for real.
+- The function's execute permission is now `any` (it was `users`): the driver page and the guest tracking page have no session. Every operation still checks its own caller, and the guest-reachable ones are listed in the final report.
+
+## Area 7: platform limits and security (17:2x)
+- New `platform_settings` table (one row per key) and `security_alerts` table.
+- Ops added: `platform_table_limit`, `platform_set_table_limit`, `admin_table_limit`, `platform_delivery_cap`, `platform_set_delivery_cap`, `platform_security_alerts`, `platform_mark_alerts_seen`, `log_sign_in`, `log_sign_in_failed`, `platform_captcha_state`, `platform_set_captcha`. Ops: 102 -> 113.
+- `admin_set_table_count` now refuses a count past the platform's ceiling and answers `table_limit:<n>`, which is the line the tables page already reads. The default ceiling is ten tables and never less than the shop already has, so a ceiling that arrives late cannot lock a shop out of its own room.
+- Sign-ins and refused sign-ins are written by the page that made the attempt (the auth provider keeps no per-attempt history this database can read), with the device string, and the platform page's security panel reads them back and marks them seen.
+- The delivery ceiling is stored and counted per shop over the last hour. Nothing refuses an order on it yet: a guest delivery order cannot be placed today (see the gap below).
+
+## Area 8: public menu, prices and tables (17:2x)
+- Ops added: `get_menu_bundle`, `get_shop_by_slug`, `get_menu_catalog_v2`, `get_menu_categories`, `get_shop_state_by_slug`, `save_daily_prices`, `admin_set_product_seasonal_price`. Ops: 113 -> 120.
+- The visitor's menu is one server read now; the browser's own direct read stays underneath as the fallback if the function is missing. The day's prices are written on the server (`save_daily_prices` checks every line and needs owner or manager) instead of from the browser, and the seasonal badge is a real column on `items`.
+- `open_table_session` was already gone: the live call is `open_table_session_by_token`, so there was nothing left to build for it.
+
+## Open gap found while proving drivers (17:2x)
+- Nothing in the app creates a delivery order: `create_order` opens a table order, and the guest checkout has no delivery path. So `order_delivery`, the tracking page, the board's delivery block and the driver link have no entry point in production yet. The driver area was proved on a delivery order planted in the check shop; the checkout itself still needs building.
