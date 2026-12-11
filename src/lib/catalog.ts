@@ -408,6 +408,7 @@ export function groupCatalogProducts(rows: CatalogRow[]): CatalogProduct[] {
       is_active: false,
       product_is_active: row.product_is_active,
       seasonal_price: row.seasonal_price,
+      locked: row.locked === true,
     }
     product.sizes.push(row)
     product.product_name_en ??= row.product_name_en ?? null
