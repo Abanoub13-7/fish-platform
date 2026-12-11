@@ -17,6 +17,7 @@
 import { Account, Client, Functions, ID, Query, Storage, TablesDB } from 'appwrite'
 import type { Backend, MfaApi, PushInput, PushSubscriptionRow, Result, Session, User } from './types'
 import { AuthError } from './types'
+import { tradingDate } from '../lib/tradingDate'
 
 const ENDPOINT = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ?? ''
 const PROJECT_ID = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) ?? ''
@@ -337,7 +338,8 @@ export function createAppwriteBackend(): Backend {
       tables.listRows({ databaseId: DATABASE_ID, tableId: TABLES.addons, queries: [Query.equal('shop_id', shopId), Query.orderAsc('sort'), Query.limit(500)] }).catch(() => ({ rows: [] })),
     ])
     const shop = shopRow as unknown as Record<string, unknown>
-    const today = new Date().toISOString().slice(0, 10)
+    // The shop's own day, not the server's: Cairo midnight is 22:00 UTC.
+    const today = tradingDate()
     const latest = new Map<string, Record<string, unknown>>()
     for (const row of priceRows.rows as unknown as Record<string, unknown>[]) {
       const itemId = String(row.item_id)

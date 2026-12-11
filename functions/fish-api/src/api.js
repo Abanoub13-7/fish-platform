@@ -105,14 +105,10 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
   async function priceFor(line) {
     const key = String(line.product_id ?? '')
     if (priceCache.has(key)) return priceCache.get(key)
-    const rows = await db.list('prices', [
-      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
-      { method: 'equal', attribute: 'item_id', values: [key] },
-      { method: 'orderDesc', attribute: 'date' },
-      { method: 'limit', values: [1] },
-    ])
-    priceCache.set(key, rows[0] ?? null)
-    return rows[0] ?? null
+    // Same row the menu showed: the newest one dated on or before the shop's day.
+    const row = await latestPrice(db, shop_id, key)
+    priceCache.set(key, row)
+    return row
   }
 
   // Every price is read here, from the shop's own tables, in piasters. The browser
@@ -679,10 +675,14 @@ async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
     ]),
   ])
 
+  // The console shows the same price the menu shows: the newest row dated on or before
+  // the shop's own day, so a row written early for tomorrow does not appear today.
+  const today = tradingDate()
   const latest = new Map()
   for (const price of prices) {
     const key = String(price.item_id ?? '')
-    if (key && !latest.has(key)) latest.set(key, price)
+    if (!key || String(price.date ?? '') > today) continue
+    if (!latest.has(key)) latest.set(key, price)
   }
 
   const rows = []
@@ -725,9 +725,10 @@ async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
    operation checks that the caller manages the shop before it writes, and every
    price it writes is dated today, so the shop's history is never rewritten. */
 
-function todayInShopZone() {
-  // Cairo is the shop's trading zone; en-CA gives YYYY-MM-DD directly.
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+function tradingDate(instant = new Date()) {
+  // Cairo is the shop's trading zone; en-CA gives YYYY-MM-DD directly. The menu, the
+  // printed sheet, the price editor and this function all use this one day.
+  return instant.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
 }
 
 function priceRowId(itemId, date) {
@@ -738,11 +739,13 @@ function isHalfSize(size) {
   return /نص|half/i.test(String(size))
 }
 
-/** The newest price row of an item, or null. */
-async function latestPrice(db, shopId, itemId) {
+/** The price that applies on a trading date: the newest row dated on or before it.
+ *  A row dated later (tomorrow's price, written early) never applies. */
+async function latestPrice(db, shopId, itemId, date = tradingDate()) {
   const rows = await db.list('prices', [
     { method: 'equal', attribute: 'shop_id', values: [shopId] },
     { method: 'equal', attribute: 'item_id', values: [String(itemId)] },
+    { method: 'lessThanEqual', attribute: 'date', values: [date] },
     { method: 'orderDesc', attribute: 'date' },
     { method: 'limit', values: [1] },
   ])
@@ -788,7 +791,7 @@ async function updateCatalogPrice(db, { product_id, size, unit_price, shop_id, u
   if (!(price > 0)) throw new ApiError('bad-price', 'Enter a price above zero.')
   const item = await db.get('items', String(product_id))
   if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
-  const date = todayInShopZone()
+  const date = tradingDate()
   const id = priceRowId(product_id, date)
   const half = isHalfSize(size)
   const existing = await priceRowFor(db, shop_id, product_id, date)
@@ -1631,3 +1634,6 @@ export async function run(db, fn, params = {}, callerId = null) {
 }
 
 export const OPERATIONS = Object.keys(HANDLERS)
+
+// Exported so a test can prove the trading day flips at Cairo midnight, not UTC's.
+export { tradingDate }

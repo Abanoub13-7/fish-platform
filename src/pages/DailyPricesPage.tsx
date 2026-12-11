@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { backend } from '../backend'
 import { useShop } from '../context/ShopContext'
+import { tradingDate } from '../lib/tradingDate'
 
 /**
  * Today's prices, for the owner, on a phone, in a shop.
@@ -38,7 +39,7 @@ interface Draft {
   hasHalf: boolean
 }
 
-const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
+const todayIso = () => tradingDate()
 
 export default function DailyPricesPage() {
   const shop = useShop()
