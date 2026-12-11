@@ -293,3 +293,23 @@ export const PUSH_MESSAGES_AR: Record<PushState, string> = {
   'ios-install': 'التنبيهات على الآيفون بتوصل بس لو الموقع مضاف للشاشة الرئيسية: من سفاري اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة، وبعدها فعّل التنبيهات.',
   unsupported: 'الجهاز أو المتصفح ده مش بيدعم تنبيهات الويب. جرّب من كروم على الأندرويد أو من الآيفون بعد إضافته للشاشة الرئيسية.',
 }
+
+/** How many devices this shop has registered, and whether the server can send at all.
+ *  Null means the question could not be answered (signed out, or the function is off),
+ *  which the card says plainly instead of showing a zero it did not measure. */
+export async function pushDevices(shopId = getActiveShopId()): Promise<{ configured: boolean; devices: number } | null> {
+  if (!backend.configured) return null
+  const { data, error } = await backend.push.status(shopId)
+  if (error || !data) return null
+  return { configured: data.configured !== false, devices: Number(data.devices ?? 0) }
+}
+
+/** One test notification, sent through the same path a new order takes. */
+export async function sendTestPush(
+  shopId = getActiveShopId(),
+): Promise<{ sent: number; devices: number; configured: boolean } | { failed: true }> {
+  if (!backend.configured) return { failed: true }
+  const { data, error } = await backend.push.selfTest(shopId)
+  if (error || !data) return { failed: true }
+  return { sent: Number(data.sent ?? 0), devices: Number(data.devices ?? 0), configured: data.configured !== false }
+}

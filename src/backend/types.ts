@@ -117,6 +117,10 @@ export interface PushApi {
   find(endpoint: string): Promise<Result<PushSubscriptionRow | null>>
   touch(id: string): Promise<void>
   remove(endpoint: string, userId: string): Promise<Result<null>>
+  /** How many devices this shop has registered, and whether the sender can send. */
+  status(shopId: string): Promise<Result<{ configured: boolean; devices: number }>>
+  /** One test notification through the same sender an order uses. */
+  selfTest(shopId: string): Promise<Result<{ configured: boolean; devices: number; sent: number; dead: number; failed: number }>>
 }
 
 export interface Backend {

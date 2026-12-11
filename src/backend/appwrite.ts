@@ -877,6 +877,19 @@ export function createAppwriteBackend(): Backend {
       async remove(endpoint: string, _userId: string) {
         return await pushOp(null, { fn: 'remove_push_subscription', endpoint })
       },
+      /** How many devices this shop has registered: the number the console shows next
+       *  to the test button, so the owner knows whether a test would reach anything. */
+      async status(shopId: string) {
+        return await pushOp<{ configured: boolean; devices: number }>(null, { fn: 'push_status', shop_id: shopId })
+      },
+      /** Sends one notification to this shop's devices, through the same sender an
+       *  order uses, so a test proves the path and not a second one. */
+      async selfTest(shopId: string) {
+        return await pushOp<{ configured: boolean; devices: number; sent: number; dead: number; failed: number }>(
+          null,
+          { fn: 'push_self_test', shop_id: shopId },
+        )
+      },
     },
   }
 }

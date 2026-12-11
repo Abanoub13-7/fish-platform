@@ -8,6 +8,7 @@ import {
   QrCode,
   Store,
   Users,
+  BellRing,
   Volume2,
 } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
@@ -23,6 +24,7 @@ import { getDeliveryOrderInfo } from '../lib/delivery'
 import { listOrders, listOrderArchive } from '../lib/orders'
 import { listOpenTables } from '../lib/tables'
 import { previewAlertChime } from '../lib/alertSound'
+import { pushDevices, sendTestPush } from '../lib/push'
 
 /**
  * /s/<slug>/admin/dashboard: the door to the console's own section.
@@ -59,6 +61,10 @@ export default function ConsoleHubPage() {
   const [allowed, setAllowed] = useState(false)
   const [counts, setCounts] = useState<{ online?: number; all?: number; tables?: number; staff?: number }>({})
   const [userId, setUserId] = useState<string | null>(null)
+  // The devices this shop has registered, and the answer to the last test.
+  const [devices, setDevices] = useState<{ configured: boolean; devices: number } | null>(null)
+  const [testing, setTesting] = useState(false)
+  const [testNote, setTestNote] = useState<string | null>(null)
   // The counts this phone last read, so the hub opens on them with no connection.
   const copy = useAdminCopy<HubCopy>('hub', shop.id, userId)
 
@@ -120,6 +126,38 @@ export default function ConsoleHubPage() {
     void load()
     return () => { cancelled = true }
   }, [allowed, copy.restore, copy.save, role, shop.id])
+
+  // The device count is only worth asking for on a plan that sells orders: a menu-only
+  // shop has nothing to be notified about, and the row is hidden there.
+  useEffect(() => {
+    if (!allowed || !ordersEnabled) return
+    let cancelled = false
+    pushDevices(shop.id).then((value) => { if (!cancelled) setDevices(value) }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [allowed, ordersEnabled, shop.id])
+
+  /** One test notification. With nothing registered there is nothing to send to, so the
+   *  card says that instead of firing into the dark and reporting success. */
+  async function testPush() {
+    if (testing) return
+    setTestNote(null)
+    const known = devices ?? (await pushDevices(shop.id))
+    setDevices(known)
+    if (!known) return setTestNote('معرفناش نقرا أجهزة المحل. جرّب تاني.')
+    if (!known.configured) return setTestNote('الإشعارات مش متظبطة على السيرفر، فمفيش إشعار هيتابع.')
+    if (known.devices === 0) {
+      return setTestNote('مفيش أجهزة متسجلة، فمفيش جهاز هيوصله الإشعار. فعّل التنبيهات من الجرس اللي فوق الأول.')
+    }
+    setTesting(true)
+    try {
+      const result = await sendTestPush(shop.id)
+      if ('failed' in result) setTestNote('الإشعار مااتبعش. جرّب تاني.')
+      else if (result.sent > 0) setTestNote(`اتبعت إشعار تجريبي على ${count(result.sent)} جهاز.`)
+      else setTestNote('الإشعار ماتوصلش لأي جهاز. اقفل التنبيهات وافتحها من الجرس اللي فوق، وجرّب تاني.')
+    } finally {
+      setTesting(false)
+    }
+  }
 
   if (!backend.configured) {
     return <Centered>لوحة التحكم غير متاحة — لم يتم ربط قاعدة البيانات بعد</Centered>
@@ -244,22 +282,51 @@ export default function ConsoleHubPage() {
           })}
         </div>
 
-        <div className="mt-3 flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">
-            <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-extrabold text-c-ink">صوت التنبيه</span>
-            <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">ده نفس الصوت اللي بيشتغل مع كل طلب جديد. دوس جرّبه تسمعه من غير ما تعمل طلب.</span>
-            <span className="mt-0.5 block text-[11px] leading-5 text-c-ink-faint">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => previewAlertChime()}
-            className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
-          >
-            جرّبه
-          </button>
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
+          <div className="flex min-h-[68px] items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">
+              <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold text-c-ink">صوت التنبيه</span>
+              <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">ده نفس الصوت اللي بيشتغل مع كل طلب جديد. دوس جرّبه تسمعه من غير ما تعمل طلب.</span>
+              <span className="mt-0.5 block text-[11px] leading-5 text-c-ink-faint">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => previewAlertChime()}
+              className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
+            >
+              جرّبه
+            </button>
+          </div>
+
+          {ordersEnabled && (
+            <div className="mt-2 flex min-h-[64px] items-center gap-3 border-t border-white/10 pt-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">
+                <BellRing className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-extrabold text-c-ink">إشعار الطلبات</span>
+                <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">
+                  {devices === null
+                    ? 'بنتأكد من الأجهزة…'
+                    : devices.devices === 0
+                      ? 'مفيش أجهزة متسجلة'
+                      : `${count(devices.devices)} ${devices.devices === 1 ? 'جهاز متسجل' : 'أجهزة متسجلة'}`}
+                </span>
+                {testNote && <span className="mt-0.5 block text-[11px] leading-5 text-c-ink-faint">{testNote}</span>}
+              </span>
+              <button
+                type="button"
+                onClick={() => { void testPush() }}
+                disabled={testing}
+                className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent disabled:opacity-60"
+              >
+                {testing ? 'بيتبعت...' : 'جرّب الإشعار'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

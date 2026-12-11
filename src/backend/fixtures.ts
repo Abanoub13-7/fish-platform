@@ -99,6 +99,8 @@ export function createFixturesBackend(): Backend {
       find: async () => ok(null),
       touch: async () => {},
       remove: async () => notConnected('push'),
+      status: async () => notConnected('push'),
+      selfTest: async () => notConnected('push'),
     },
   }
 }
