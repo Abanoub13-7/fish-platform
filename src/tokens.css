@@ -78,11 +78,11 @@ html[data-console-theme='light'] {
   --c-bg-deep: 232 238 250;
   --c-ink: 0 26 61;
   --c-ink-soft: 11 27 51;
-  --c-ink-muted: 91 107 128;
-  --c-ink-faint: 107 124 147;
-  --c-accent: 200 95 0;
-  --c-accent-soft: 155 74 0;
-  --c-accent-ink: 143 74 0;
+  --c-ink-muted: 77 92 112;
+  --c-ink-faint: 90 106 128;
+  --c-accent: 176 79 0;
+  --c-accent-soft: 138 66 0;
+  --c-accent-ink: 122 63 0;
   --c-on-accent: 255 255 255;
   --c-danger: 179 38 30;
   --c-danger-ink: 140 29 24;
