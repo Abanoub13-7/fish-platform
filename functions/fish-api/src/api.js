@@ -359,7 +359,7 @@ async function tableTokens(db, { shop_id, user_id }) {
  * The owner sets how many tables the shop has. Growing adds tables with their own tokens.
  * Shrinking removes the highest numbers, but never a table someone is sitting at.
  */
-async function setTableCount(db, { shop_id, count, user_id }) {
+async function setTableCount(db, { shop_id, count, confirm_delete, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const target = Math.max(0, Math.floor(num(count)))
   const tables = await db.list('shop_tables', [
@@ -370,21 +370,25 @@ async function setTableCount(db, { shop_id, count, user_id }) {
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'equal', attribute: 'status', values: ['open'] },
   ])
-  const openNumbers = new Set(open.map((session) => session.table_number))
+  const openNumbers = new Set(open.map((session) => num(session.table_number)))
 
+  // The tables this save would remove: what the owner was shown, minus any with guests.
+  const doomed = tables.filter((table) => num(table.table_number) > target && !openNumbers.has(num(table.table_number)))
+  const confirmed = (Array.isArray(confirm_delete) ? confirm_delete : []).map((n) => num(n))
+  if (doomed.length && !confirmed.length) {
+    throw new ApiError('table_delete_unconfirmed', `table_delete_unconfirmed:${doomed.length}`)
+  }
   for (const table of tables) {
-    if (table.table_number <= target) continue
-    if (openNumbers.has(table.table_number)) {
-      throw new ApiError('table-open', `Table ${table.table_number} is open right now.`)
-    }
+    if (num(table.table_number) <= target) continue
+    if (openNumbers.has(num(table.table_number))) continue
     await db.remove('shop_tables', table.$id ?? table.id)
   }
-  const highest = tables.reduce((max, table) => Math.max(max, table.table_number), 0)
+  const highest = tables.reduce((max, table) => Math.max(max, num(table.table_number)), 0)
   for (let number = Math.max(highest + 1, 1); number <= target; number += 1) {
-    if (tables.some((table) => table.table_number === number)) continue
+    if (tables.some((table) => num(table.table_number) === number)) continue
     await db.create('shop_tables', newId(), { shop_id, table_number: number, access_token: newToken() })
   }
-  return listTables(db, { shop_id, user_id })
+  return { count: target, removed: doomed.length }
 }
 
 async function closeTableSession(db, { session_id, shop_id, table_number, user_id }) {
@@ -1359,6 +1363,135 @@ async function adminListAddons(db, { shop_id, user_id }) {
   return rows.sort((a, b) => num(a.sort) - num(b.sort)).map(addonRow)
 }
 
+/* ---- add-on rules ----------------------------------------------------------
+   Two settings the console edits: the sizes that never carry add-ons in this shop,
+   and the add-ons a single product still offers at each size. They live in their own
+   small tables so a rule change never rewrites the add-on list itself. */
+
+const ADDON_SETTINGS = 'addon_settings'
+const PRODUCT_ADDONS = 'product_addons'
+
+function addonSettingsOf(row) {
+  return {
+    blocked_sizes: Array.isArray(row?.blocked_sizes) ? row.blocked_sizes.map(String) : [],
+    products_off: Array.isArray(row?.products_off) ? row.products_off.map(String) : [],
+  }
+}
+
+async function addonSettingsRow(db, shopId) {
+  return await db.get(ADDON_SETTINGS, String(shopId))
+}
+
+async function writeAddonSettings(db, shopId, patch) {
+  const existing = await addonSettingsRow(db, shopId)
+  const data = { shop_id: String(shopId), ...addonSettingsOf(existing), ...patch }
+  if (existing) await db.update(ADDON_SETTINGS, String(shopId), data)
+  else await db.create(ADDON_SETTINGS, String(shopId), data)
+  return addonSettingsOf(data)
+}
+
+async function getAddonSettingsAdmin(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  return addonSettingsOf(await addonSettingsRow(db, shop_id))
+}
+
+async function setAddonBlockedSizes(db, { sizes, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const clean = (Array.isArray(sizes) ? sizes : []).map((size) => String(size).trim()).filter(Boolean)
+  const saved = await writeAddonSettings(db, shop_id, { blocked_sizes: clean })
+  return saved.blocked_sizes
+}
+
+async function setProductAddonsOff(db, { product_id, off, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const current = addonSettingsOf(await addonSettingsRow(db, shop_id))
+  const next = off
+    ? Array.from(new Set([...current.products_off, String(product_id)]))
+    : current.products_off.filter((id) => id !== String(product_id))
+  await writeAddonSettings(db, shop_id, { products_off: next })
+  return Boolean(off)
+}
+
+async function productAddonRows(db, shopId) {
+  return await db.list(PRODUCT_ADDONS, [
+    { method: 'equal', attribute: 'shop_id', values: [String(shopId)] },
+    { method: 'limit', values: [2000] },
+  ])
+}
+
+function productAddonRow(row) {
+  return {
+    product_id: String(row.product_id ?? ''),
+    addon_id: String(row.addon_id ?? ''),
+    allowed: row.allowed !== false,
+    allowed_sizes: Array.isArray(row.allowed_sizes) ? row.allowed_sizes.map(String) : null,
+  }
+}
+
+async function getProductAddonsAdmin(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  return (await productAddonRows(db, shop_id)).map(productAddonRow)
+}
+
+/** One save for a product: `{ addonId: [sizes that still offer it] }`. An empty list
+ *  switches that add-on off for the product, which is what the console means by off. */
+async function saveProductAddons(db, { product_id, allowed, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const item = await db.get('items', String(product_id))
+  if (!item || String(item.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such product.')
+  const wanted = allowed && typeof allowed === 'object' ? allowed : {}
+  const existing = (await productAddonRows(db, shop_id)).filter((row) => String(row.product_id) === String(product_id))
+  const byAddon = new Map(existing.map((row) => [String(row.addon_id), row]))
+  let written = 0
+  for (const [addonId, sizes] of Object.entries(wanted)) {
+    const list = (Array.isArray(sizes) ? sizes : []).map(String)
+    const rowId = `${String(shop_id)}_${String(product_id)}_${String(addonId)}`.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 36)
+    const data = { shop_id: String(shop_id), product_id: String(product_id), addon_id: String(addonId), allowed: list.length > 0, allowed_sizes: list }
+    const current = byAddon.get(String(addonId))
+    if (current) await db.update(PRODUCT_ADDONS, String(current.$id ?? current.id), data)
+    else await db.create(PRODUCT_ADDONS, rowId, data)
+    written += 1
+  }
+  return written
+}
+
+async function setAddonEnglish(db, { id, name_en, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('addons', String(id))
+  if (!row || String(row.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such add-on.')
+  await db.update('addons', String(id), { name_en: name_en ? String(name_en).trim() : null })
+  return adminListAddons(db, { shop_id, user_id })
+}
+
+/** The menu's read: the two shop rules and the per-product rows, by slug. Public. */
+async function menuAddonRules(db, { slug }) {
+  const shopId = String(slug ?? '')
+  const settings = addonSettingsOf(await addonSettingsRow(db, shopId))
+  const rows = await productAddonRows(db, shopId)
+  return { blocked_sizes: settings.blocked_sizes, products_off: settings.products_off, rules: rows.map(productAddonRow) }
+}
+
+/** What saving this count would delete, without saving: the tables that go and the
+ *  ones kept because someone is sitting at them. */
+async function tableCountPreview(db, { count, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const target = Math.max(0, Math.floor(num(count)))
+  const tables = await db.list('shop_tables', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderAsc', attribute: 'table_number' },
+  ])
+  const open = await db.list('table_sessions', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'status', values: ['open'] },
+  ])
+  const openNumbers = new Set(open.map((session) => num(session.table_number)))
+  const to_delete = tables.filter((t) => num(t.table_number) > target && !openNumbers.has(num(t.table_number))).map((t) => num(t.table_number))
+  const kept_open = tables.filter((t) => num(t.table_number) > target && openNumbers.has(num(t.table_number))).map((t) => num(t.table_number))
+  return { current: tables.length, count: target, to_delete, kept_open }
+}
+
 async function createAddon(db, { shop_id, name, name_en, price, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const label = String(name ?? '').trim()
@@ -1618,6 +1751,14 @@ const HANDLERS = {
   platform_board: platformBoard,
   get_menu_addons: menuAddons,
   get_menu_addons_admin: adminListAddons,
+  get_addon_settings_admin: getAddonSettingsAdmin,
+  admin_set_addon_blocked_sizes: setAddonBlockedSizes,
+  admin_set_product_addons_off: setProductAddonsOff,
+  get_product_addons_admin: getProductAddonsAdmin,
+  admin_set_product_addons: saveProductAddons,
+  admin_set_addon_english: setAddonEnglish,
+  get_menu_addon_rules: menuAddonRules,
+  admin_table_count_preview: tableCountPreview,
   admin_create_menu_addon: createAddon,
   admin_update_menu_addon: updateAddon,
   admin_delete_menu_addon: deleteAddon,

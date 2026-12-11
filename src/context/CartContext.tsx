@@ -213,6 +213,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // The product switch wins, then the product's own row, then the shop-wide blocked sizes.
   const addonsForProduct = useCallback((productId: string, sizeLabel: string) => {
     if (addonRules.productsOff.includes(productId)) return []
+    // The shop-wide rule: a size that never carries add-ons offers none, on every product.
+    if (addonRules.blockedSizes.map(canonicalSize).includes(canonicalSize(sizeLabel))) return []
     const rows = addonRules.rules.filter((rule) => rule.productId === productId)
     // A single-price product has no size, so only the product-level rules can stop an add-on.
     const size = canonicalSize(sizeLabel)

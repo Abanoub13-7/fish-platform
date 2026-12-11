@@ -75,6 +75,14 @@ const ORDER_LAYER = new Set([
   'admin_upsert_menu_category',
   'admin_delete_menu_category',
   'admin_set_category_active',
+  'get_addon_settings_admin',
+  'admin_set_addon_blocked_sizes',
+  'admin_set_product_addons_off',
+  'get_product_addons_admin',
+  'admin_set_product_addons',
+  'admin_set_addon_english',
+  'get_menu_addon_rules',
+  'admin_table_count_preview',
   'admin_move_menu_category',
   'admin_set_category_english',
 ])
@@ -144,7 +152,7 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
     case 'admin_table_tokens':
       return { shop_id: p.p_shop_id }
     case 'admin_set_table_count':
-      return { shop_id: p.p_shop_id, count: p.p_count }
+      return { shop_id: p.p_shop_id, count: p.p_count, confirm_delete: p.p_confirm_delete }
     case 'close_table_session':
       return { shop_id: p.p_shop_id, table_number: p.p_table_number, session_id: p.p_session_id }
     case 'platform_shop_details':
@@ -229,6 +237,21 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, id: p.p_id }
     case 'admin_set_category_active':
       return { shop_id: p.p_shop_id, id: p.p_id, is_active: p.p_is_active }
+    case 'get_addon_settings_admin':
+    case 'get_product_addons_admin':
+      return { shop_id: p.p_shop_id }
+    case 'admin_set_addon_blocked_sizes':
+      return { shop_id: p.p_shop_id, sizes: p.p_sizes }
+    case 'admin_set_product_addons_off':
+      return { shop_id: p.p_shop_id, product_id: p.p_product_id, off: p.p_off === true }
+    case 'admin_set_product_addons':
+      return { shop_id: p.p_shop_id, product_id: p.p_product_id, allowed: p.p_allowed }
+    case 'admin_set_addon_english':
+      return { shop_id: p.p_shop_id, id: p.p_id, name_en: p.p_name_en }
+    case 'get_menu_addon_rules':
+      return { slug: p.p_slug }
+    case 'admin_table_count_preview':
+      return { shop_id: p.p_shop_id, count: p.p_count }
     case 'admin_move_menu_category':
       return { shop_id: p.p_shop_id, id: p.p_id, direction: p.p_direction }
     case 'admin_set_category_english':
