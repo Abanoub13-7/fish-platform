@@ -7,12 +7,18 @@ export default function ShopUnavailable({
   nameEn,
   phone,
   message,
+  title,
+  hideBody,
 }: {
   nameAr: string
   nameEn?: string | null
   phone?: string | null
   /** The shop's own words for why it is closed, when the platform knows them. */
   message?: string | null
+  /** Replaces the built-in heading. */
+  title?: string
+  /** One line only: the heading and nothing under it. */
+  hideBody?: boolean
 }) {
   const { t, tf, lang, pick } = useLanguage()
   return (
@@ -21,10 +27,12 @@ export default function ShopUnavailable({
         <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-94 text-accent-ink-44">
           <Clock3 className="h-7 w-7" aria-hidden="true" />
         </span>
-        <h1 className="font-display text-xl font-bold">{t('shopPausedTitle')}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          {message ?? tf('shopPausedBody', { name: pick(nameEn, nameAr) })}
-        </p>
+        <h1 className="font-display text-xl font-bold">{title ?? t('shopPausedTitle')}</h1>
+        {!hideBody && (
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            {message ?? tf('shopPausedBody', { name: pick(nameEn, nameAr) })}
+          </p>
+        )}
         {nameEn && nameEn !== nameAr && <p dir="ltr" className="mt-1 text-xs text-muted-55">{nameEn}</p>}
         {phone && (
           <a

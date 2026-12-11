@@ -33,14 +33,7 @@ export default function ShopLayout() {
   // Past the grace on an expired or suspended plan the shop is not served: one plain
   // page, no menu and no cart, and nothing that looks like a broken shop.
   if (state.status === 'unavailable') {
-    return (
-      <ShopUnavailable
-        nameAr=""
-        nameEn={null}
-        phone={null}
-        message="المحل مش متاح دلوقتي. صاحبه محتاج يجدّد اشتراكه عشان المنيو ترجع تاني."
-      />
-    )
+    return <ShopUnavailable nameAr="" nameEn={null} phone={null} title="المحل غير متاح الان" hideBody />
   }
 
   if (state.status === 'error') {
