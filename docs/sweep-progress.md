@@ -106,3 +106,9 @@ These sat behind no screen at all, so they were deleted rather than given an ope
 - `admin_get_next_product_id`: nothing asked for it.
 
 Left to build, and each one is reachable from a screen that is already in the app: delivery (4: list_order_delivery_info, public_delivery_settings, public_delivery_tracking, staff_confirm_delivery_order, admin_patch_delivery_settings), drivers (6), platform caps (5), security (6), public menu (5), prices (2), tables (1).
+
+## Area 5: delivery settings, order delivery info and tracking (15:50)
+- New tables: `delivery_settings` (one row per shop: on/off, name, minimum, hours, areas with fees and radii, cash and wallet, wallet number, estimate, the shop's pin) and `order_delivery` (one row per delivery order: name, phone, address, area, fee, distance, payment, confirmed, the pin, the requested time).
+- Ops added: `admin_patch_delivery_settings` (owner/manager; only the fields sent are touched, each one validated with an Arabic refusal), `public_delivery_settings` (guest view: off when the shop never enabled it, inactive areas hidden, today's window and open_now), `list_order_delivery_info` (board only; each order's shop is checked before its row is returned), `public_delivery_tracking` (guest page by order token), `staff_confirm_delivery_order` (the board's «تأكيد الطلب»). Ops: 91 -> 96.
+- Proved by calling the deployed function: a shop with no settings returns `{enabled:false}`; after a row it returns the shop's name, minimum, only the active area, hours and today's window; tracking returns the delivery row for the order token and an Arabic «الطلب مش موجود.» for an unknown token. All test rows deleted.
+- Still to prove by clicking: the settings form save, the board's confirm and the board's delivery info (they need a signed-in session).

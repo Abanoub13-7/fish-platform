@@ -30,6 +30,11 @@ const ORDER_LAYER = new Set([
   'get_order_by_token',
   'list_orders_shop',
   'advance_order_status',
+  'staff_confirm_delivery_order',
+  'public_delivery_tracking',
+  'list_order_delivery_info',
+  'public_delivery_settings',
+  'admin_patch_delivery_settings',
   'delete_completed_orders_by_id',
   'admin_delete_order',
   'review_order',
@@ -169,6 +174,16 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, limit: p.p_limit }
     case 'advance_order_status':
       return { order_id: p.p_order_id, status: p.p_new_status }
+    case 'admin_patch_delivery_settings':
+      return { p_shop_id: p.p_shop_id, p_patch: p.p_patch }
+    case 'public_delivery_settings':
+      return { p_shop_id: p.p_shop_id }
+    case 'list_order_delivery_info':
+      return { p_order_ids: p.p_order_ids }
+    case 'public_delivery_tracking':
+      return { p_token: p.p_token }
+    case 'staff_confirm_delivery_order':
+      return { p_order_id: p.p_order_id }
     case 'review_order':
       return { p_order_id: p.p_order_id, p_approve: p.p_approve, p_reason: p.p_reason }
     case 'admin_delete_order':

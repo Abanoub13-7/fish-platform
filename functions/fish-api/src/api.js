@@ -1390,6 +1390,212 @@ async function shopRequestSubscription(db, { shop_id, plan_code, method, referen
   }
 }
 
+/* ---- delivery: the shop's own settings, and what the board and the guest see ---- */
+
+const DELIVERY_DEFAULT_HOURS = () => {
+  const hours = {}
+  for (let day = 0; day < 7; day += 1) hours[String(day)] = { open: false, from: '10:00', to: '23:00' }
+  return hours
+}
+
+function parseObject(text, fallback) {
+  if (!text || typeof text !== 'string') return fallback
+  try {
+    const value = JSON.parse(text)
+    return value && typeof value === 'object' ? value : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** One shape for the shop's console and the guest's page, built from the row. */
+function deliverySettingsOf(row) {
+  return {
+    enabled: row?.enabled === true,
+    name: String(row?.name ?? ''),
+    minimum: num(row?.minimum ?? 0),
+    hours: parseObject(row?.hours, DELIVERY_DEFAULT_HOURS()),
+    areas: Array.isArray(parseObject(row?.areas, [])) ? parseObject(row?.areas, []) : [],
+    payment_cash: row?.payment_cash !== false,
+    payment_vodafone: row?.payment_vodafone === true,
+    vodafone_number: String(row?.vodafone_number ?? ''),
+    estimate: String(row?.estimate ?? ''),
+    latitude: row?.latitude == null ? null : num(row.latitude),
+    longitude: row?.longitude == null ? null : num(row.longitude),
+  }
+}
+
+/** The console saves only what changed; the row keeps everything else exactly as it is. */
+async function patchDeliverySettings(db, { p_shop_id, p_patch, user_id }) {
+  const shopId = String(p_shop_id ?? '')
+  if (!shopId) throw new ApiError('shop-required', 'مفيش محل.')
+  await requireRole(db, shopId, user_id, MANAGE_ROLES)
+  const patch = p_patch && typeof p_patch === 'object' ? p_patch : {}
+  const current = deliverySettingsOf(await db.get('delivery_settings', shopId))
+  const next = { ...current }
+  if ('enabled' in patch) next.enabled = patch.enabled === true
+  if ('name' in patch) next.name = String(patch.name ?? '').trim().slice(0, 120)
+  if ('minimum' in patch) {
+    const minimum = num(patch.minimum)
+    if (!Number.isFinite(minimum) || minimum < 0) throw new ApiError('bad-minimum', 'الحد الأدنى للتوصيل لازم يكون رقم صفر أو أكتر.')
+    next.minimum = minimum
+  }
+  if ('estimate' in patch) next.estimate = String(patch.estimate ?? '').trim().slice(0, 120)
+  if ('payment_cash' in patch) next.payment_cash = patch.payment_cash !== false
+  if ('payment_vodafone' in patch) next.payment_vodafone = patch.payment_vodafone === true
+  if ('vodafone_number' in patch) {
+    const number = String(patch.vodafone_number ?? '').replace(/[^0-9+]/g, '').slice(0, 20)
+    if (next.payment_vodafone && !number) throw new ApiError('bad-phone', 'اكتب رقم المحفظة اللي التحويل عليه.')
+    next.vodafone_number = number
+  }
+  if ('hours' in patch) {
+    const hours = patch.hours && typeof patch.hours === 'object' ? patch.hours : {}
+    const clean = {}
+    for (let day = 0; day < 7; day += 1) {
+      const row = hours[String(day)] ?? hours[day] ?? {}
+      const from = String(row.from ?? '10:00').slice(0, 5)
+      const to = String(row.to ?? '23:00').slice(0, 5)
+      if (!/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) throw new ApiError('bad-hours', 'مواعيد التوصيل لازم تكون بالشكل 10:00.')
+      clean[String(day)] = { open: row.open === true, from, to }
+    }
+    next.hours = clean
+  }
+  if ('areas' in patch) {
+    const rows = Array.isArray(patch.areas) ? patch.areas : []
+    const clean = []
+    for (const area of rows.slice(0, 60)) {
+      const name = String(area?.name ?? '').trim().slice(0, 120)
+      if (!name) continue
+      const fee = num(area?.fee)
+      if (!Number.isFinite(fee) || fee < 0) throw new ApiError('bad-fee', 'أجرة التوصيل لازم تكون رقم صفر أو أكتر.')
+      clean.push({
+        id: String(area?.id ?? name).slice(0, 60),
+        name,
+        fee,
+        radius_km: area?.radius_km == null || area?.radius_km === '' ? null : num(area.radius_km),
+        active: area?.active !== false,
+      })
+    }
+    next.areas = clean
+  }
+  if ('latitude' in patch) next.latitude = patch.latitude == null || patch.latitude === '' ? null : num(patch.latitude)
+  if ('longitude' in patch) next.longitude = patch.longitude == null || patch.longitude === '' ? null : num(patch.longitude)
+
+  const data = {
+    shop_id: shopId, enabled: next.enabled, name: next.name, minimum: next.minimum,
+    hours: JSON.stringify(next.hours), areas: JSON.stringify(next.areas),
+    payment_cash: next.payment_cash, payment_vodafone: next.payment_vodafone,
+    vodafone_number: next.vodafone_number, estimate: next.estimate,
+    latitude: next.latitude, longitude: next.longitude,
+  }
+  const existing = await db.get('delivery_settings', shopId)
+  if (existing) await db.update('delivery_settings', shopId, data)
+  else await db.create('delivery_settings', shopId, data)
+  return deliverySettingsOf(data)
+}
+
+/** What the guest's menu may know: no inactive areas, nothing the shop keeps private. */
+async function publicDeliverySettings(db, { p_shop_id }) {
+  const shopId = String(p_shop_id ?? '')
+  const row = shopId ? await db.get('delivery_settings', shopId) : null
+  if (!row || row.enabled !== true) return { enabled: false }
+  const settings = deliverySettingsOf(row)
+  const now = new Date()
+  const cairo = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+  const pick = (type) => cairo.find((part) => part.type === type)?.value ?? ''
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const day = Math.max(0, dayNames.indexOf(pick('weekday')))
+  const window = settings.hours[String(day)] ?? { open: false, from: '10:00', to: '23:00' }
+  const time = `${pick('hour')}:${pick('minute')}`
+  const openNow = window.open === true && time >= window.from && time <= window.to
+  return {
+    enabled: true,
+    name: settings.name,
+    minimum: settings.minimum,
+    areas: settings.areas.filter((area) => area.active !== false).map((area) => ({ id: area.id, name: area.name, fee: area.fee, radius_km: area.radius_km ?? null })),
+    hours: settings.hours,
+    payment_cash: settings.payment_cash,
+    payment_vodafone: settings.payment_vodafone,
+    vodafone_number: settings.vodafone_number,
+    estimate: settings.estimate,
+    latitude: settings.latitude,
+    longitude: settings.longitude,
+    today: { day, window, open_now: openNow },
+  }
+}
+
+function deliveryRowOf(row) {
+  return {
+    id: String(row.order_id ?? ''),
+    channel: 'delivery',
+    customer_name: row.customer_name ?? null,
+    customer_phone: row.customer_phone ?? null,
+    customer_address: row.customer_address ?? null,
+    delivery_area: row.delivery_area ?? null,
+    delivery_fee: row.delivery_fee == null ? null : num(row.delivery_fee),
+    delivery_distance_km: row.delivery_distance_km == null ? null : num(row.delivery_distance_km),
+    payment_method: row.payment_method ?? null,
+    delivery_confirmed: row.delivery_confirmed === true,
+    customer_location: parseObject(row.location, null),
+    requested_for: row.requested_for ?? null,
+  }
+}
+
+/** The delivery details of the orders on the board, for the staff of each order's shop. */
+async function listOrderDeliveryInfo(db, { p_order_ids, user_id }) {
+  const ids = Array.isArray(p_order_ids) ? p_order_ids.map((id) => String(id)).slice(0, 200) : []
+  if (!ids.length) return []
+  const rows = []
+  const allowed = new Map()
+  for (const id of ids) {
+    const order = await db.get('orders', id)
+    if (!order) continue
+    const shopId = String(order.shop_id ?? '')
+    if (!allowed.has(shopId)) {
+      try {
+        await requireRole(db, shopId, user_id, null)
+        allowed.set(shopId, true)
+      } catch {
+        allowed.set(shopId, false)
+      }
+    }
+    if (!allowed.get(shopId)) continue
+    const delivery = await db.get('order_delivery', id)
+    if (delivery) rows.push(deliveryRowOf(delivery))
+  }
+  return rows
+}
+
+/** The guest's own page: where the order is, and whether the shop has confirmed it. */
+async function publicDeliveryTracking(db, { p_token }) {
+  const token = String(p_token ?? '')
+  if (!token) throw new ApiError('token-required', 'مفيش كود طلب.')
+  const orders = await db.list('orders', [{ method: 'equal', attribute: 'public_token', values: [token] }, { method: 'limit', values: [1] }])
+  const order = orders[0]
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  const delivery = await db.get('order_delivery', String(order.$id ?? order.id))
+  if (!delivery) return null
+  return {
+    ...deliveryRowOf(delivery),
+    id: String(order.$id ?? order.id),
+    display_code: String(order.display_code ?? ''),
+    status: String(order.status ?? ''),
+  }
+}
+
+/** Staff mark a delivery order confirmed after calling the guest. Until then the order
+ *  cannot move to the kitchen, and the database refuses the move itself. */
+async function staffConfirmDeliveryOrder(db, { p_order_id, user_id }) {
+  const id = String(p_order_id ?? '')
+  const order = id ? await db.get('orders', id) : null
+  if (!order) throw new ApiError('not-found', 'الطلب مش موجود.')
+  await requireRole(db, order.shop_id, user_id, null)
+  const existing = await db.get('order_delivery', id)
+  if (!existing) throw new ApiError('not-delivery', 'الطلب ده مش طلب توصيل.')
+  await db.update('order_delivery', id, { delivery_confirmed: true })
+  return { order_id: id, delivery_confirmed: true }
+}
+
 /* ---- receipts: written and read through the function, never through a public bucket ---- */
 
 const RECEIPT_BUCKET = 'photos'
@@ -2560,6 +2766,11 @@ const HANDLERS = {
   platform_update_shop: platformUpdateShop,
   shop_request_subscription: shopRequestSubscription,
   shop_cancel_subscription_request: shopCancelSubscriptionRequest,
+  admin_patch_delivery_settings: patchDeliverySettings,
+  public_delivery_settings: publicDeliverySettings,
+  list_order_delivery_info: listOrderDeliveryInfo,
+  public_delivery_tracking: publicDeliveryTracking,
+  staff_confirm_delivery_order: staffConfirmDeliveryOrder,
   shop_save_receipt: shopSaveReceipt,
   shop_read_receipt: shopReadReceipt,
   platform_shop_details: platformShopDetails,
