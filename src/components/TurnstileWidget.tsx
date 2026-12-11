@@ -128,7 +128,7 @@ export default function TurnstileWidget({
       <div ref={box} className="min-h-[65px]" />
       {(failed || stuck) && (
         <div className="mt-1 rounded-lg bg-c-danger/8 px-2.5 py-2">
-          <p className="text-[11.5px] leading-5 text-c-danger">
+          <p className="text-[11px] leading-5 text-c-danger">
             التحقق مش راضي يظهر. دوس الزرار ده، ولو فضل كده كلّم المحل واطلب على التليفون.
           </p>
           <button

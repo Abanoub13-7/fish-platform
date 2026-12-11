@@ -84,7 +84,7 @@ export default function SearchOverlay({ categories, onClose }: SearchOverlayProp
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('searchPlaceholder')}
-          className="min-w-0 flex-1 appearance-none bg-transparent text-ink placeholder:text-muted-64 outline-none text-[16px] md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 appearance-none bg-transparent text-ink placeholder:text-muted-64 outline-none text-[16px] md:text-[14px] [&::-webkit-search-cancel-button]:hidden"
         />
         {/* Two round X buttons side by side read as one control twice. Clearing the
             words is a different job from closing the search, so it says so in words. */}

@@ -336,7 +336,7 @@ export default function BaristaDashboardPage() {
       )}
 
       {focusNote && (
-        <div className="mb-3 flex items-start justify-between gap-3 rounded-lg bg-c-accent/10 px-3 py-2 text-[12.5px] font-bold leading-6 text-c-accent-ink">
+        <div className="mb-3 flex items-start justify-between gap-3 rounded-lg bg-c-accent/10 px-3 py-2 text-[12px] font-bold leading-6 text-c-accent-ink">
           <p>{focusNote}</p>
           <button type="button" onClick={clearFocus} aria-label="إغلاق" className="shrink-0 px-1">×</button>
         </div>
@@ -477,7 +477,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
           {order.table_number ? (
             <span className="rounded-md bg-c-accent/15 px-1.5 py-0.5 text-[11px] font-extrabold text-c-accent-ink">طاولة {order.table_number}</span>
           ) : null}
-          <span className="text-[10.5px] text-c-ink/40">
+          <span className="text-[10px] text-c-ink/40">
             {new Date(order.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
           </span>
         </span>
@@ -493,8 +493,8 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
       </div>
 
       {delivery && (
-        <div className="mb-2 rounded-lg bg-c-bg/40 px-2 py-1.5 text-[11.5px] leading-5 text-c-ink/85">
-          {waitingConfirm && <p className="mb-1 rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[10.5px] font-extrabold text-amber-100">بانتظار تأكيد العميل</p>}
+        <div className="mb-2 rounded-lg bg-c-bg/40 px-2 py-1.5 text-[11px] leading-5 text-c-ink/85">
+          {waitingConfirm && <p className="mb-1 rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-100">بانتظار تأكيد العميل</p>}
           <p className="text-c-ink/60">
             {delivery.delivery_fee ? 'توصيل ' + delivery.delivery_fee + ' جنيه' : 'من غير أجرة توصيل'}
             {delivery.payment_method === 'vodafone_cash' ? ' · فودافون كاش' : ' · كاش'}

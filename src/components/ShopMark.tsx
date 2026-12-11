@@ -15,7 +15,7 @@ export default function ShopMark({
   name,
   size,
   className = '',
-  initialClassName = 'text-[15px]',
+  initialClassName = 'text-[14px]',
 }: {
   src?: string | null
   /** Used for the alt text and for the initial shown when the shop has no logo. */

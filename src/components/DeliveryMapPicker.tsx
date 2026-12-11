@@ -449,10 +449,10 @@ export default function DeliveryMapPicker({
               className="flex w-full items-start gap-1 border-b border-line/60 px-2 py-1.5 text-start last:border-0"
             >
               <span className="mt-0.5 shrink-0 text-[11px] text-brand-strong">◉</span>
-              <span className="min-w-0 text-[11.5px] font-bold leading-4 text-ink">{place.label}</span>
+              <span className="min-w-0 text-[11px] font-bold leading-4 text-ink">{place.label}</span>
             </button>
           ))}
-          <p className="border-t border-line/60 px-2 py-1 text-[9.5px] leading-4 text-muted-55">
+          <p className="border-t border-line/60 px-2 py-1 text-[10px] leading-4 text-muted-55">
             {/* The free plan requires this exact attribution wherever suggestions appear,
                 so it stays in English even on the Arabic screens. */}
             <a
@@ -473,20 +473,20 @@ export default function DeliveryMapPicker({
         <button
           type="button"
           onClick={onConfirm}
-          className="mt-0.5 w-full rounded-lg bg-brand py-2 text-[12.5px] font-bold text-on-brand active:scale-[0.99]"
+          className="mt-0.5 w-full rounded-lg bg-brand py-2 text-[12px] font-bold text-on-brand active:scale-[0.99]"
         >
           {say('تأكيد المكان', 'Confirm this place')}
         </button>
       )}
       {value && locked && (
         <div className="mt-0.5 flex items-center justify-between gap-2 rounded-lg border border-brand-strong/25 bg-brand-94 px-2 py-1.5">
-          <span className="text-[11.5px] font-bold text-brand-strong">
+          <span className="text-[11px] font-bold text-brand-strong">
             {say('المكان متأكد · الخريطة مقفولة', 'Place confirmed · map locked')}
           </span>
           <button
             type="button"
             onClick={onUnlock}
-            className="shrink-0 rounded-full border border-brand-strong/30 px-2 py-1 text-[10.5px] font-bold text-brand-strong"
+            className="shrink-0 rounded-full border border-brand-strong/30 px-2 py-1 text-[10px] font-bold text-brand-strong"
           >
             {say('تغيير', 'Change')}
           </button>
@@ -525,7 +525,7 @@ export default function DeliveryMapPicker({
               setRemembered([])
               setConfirmClear(false)
             }}
-            className="min-h-9 shrink-0 rounded-lg border border-line px-2 text-[10.5px] font-bold text-muted"
+            className="min-h-9 shrink-0 rounded-lg border border-line px-2 text-[10px] font-bold text-muted"
           >
             {confirmClear ? say('متأكد؟', 'Sure?') : say('مسح', 'Clear')}
           </button>

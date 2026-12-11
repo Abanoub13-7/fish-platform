@@ -28,7 +28,7 @@ export default function ProofViewer({ open, onClose }: { open: ProofToShow | nul
         <button
           type="button"
           onClick={onClose}
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/20 text-[12.5px] font-extrabold text-c-ink"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/20 text-[12px] font-extrabold text-c-ink"
         >
           اقفل
         </button>

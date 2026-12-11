@@ -93,7 +93,7 @@ export default function DeviceAlertsButton({ className = '' }: { className?: str
         )}
       </button>
       {note && (
-        <div role="status" className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-c-bg px-3.5 py-3 text-[12.5px] font-bold leading-6 text-c-ink shadow-2xl">
+        <div role="status" className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-c-bg px-3.5 py-3 text-[12px] font-bold leading-6 text-c-ink shadow-2xl">
           <div className="flex items-start gap-2">
             <p className="flex-1">{note}</p>
             <button type="button" onClick={() => setNote(null)} className="shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold text-c-ink-muted">تمام</button>

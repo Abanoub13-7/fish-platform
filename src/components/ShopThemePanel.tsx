@@ -207,7 +207,7 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
                   />
                 ))}
               </span>
-              <span className="mt-1 block text-[9px] font-bold leading-tight text-c-ink">{preset.label}</span>
+              <span className="mt-1 block text-[10px] font-bold leading-tight text-c-ink">{preset.label}</span>
             </button>
           )
         })}
@@ -262,12 +262,12 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
                       return next
                     })
                   }
-                  className="shrink-0 text-[9px] font-bold text-c-accent underline"
+                  className="shrink-0 text-[10px] font-bold text-c-accent underline"
                 >
                   المشتق
                 </button>
               ) : (
-                <span className="shrink-0 text-[9px] text-c-ink-faint">مشتق</span>
+                <span className="shrink-0 text-[10px] text-c-ink-faint">مشتق</span>
               )}
             </div>
           )
@@ -280,7 +280,7 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
       <div style={themeStyle(palette) as CSSProperties} className="mt-2 overflow-hidden rounded-xl border border-black/5">
         <div className="bg-brand px-3 py-2.5 text-on-brand">
           <p className="font-display text-xs font-bold">{nameAr}</p>
-          <span className="mt-1.5 inline-block rounded-full bg-accent px-2 py-0.5 text-[9px] font-extrabold text-on-accent">
+          <span className="mt-1.5 inline-block rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold text-on-accent">
             تصفح المنيو
           </span>
         </div>
@@ -294,9 +294,9 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
       <div className="mt-3 flex items-center gap-2">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-dashed border-white/15 bg-white/5">
           {logo ? (
-            <ShopMark src={logo} name={nameAr} size="h-12 w-12" initialClassName="text-[21px]" />
+            <ShopMark src={logo} name={nameAr} size="h-12 w-12" initialClassName="text-[22px]" />
           ) : (
-            <span className="text-center text-[9px] leading-tight text-c-ink-faint">اللوجو الأصلي</span>
+            <span className="text-center text-[10px] leading-tight text-c-ink-faint">اللوجو الأصلي</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -319,7 +319,7 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
               شيل
             </button>
           )}
-          <p className="mt-1 text-[9px] leading-relaxed text-c-ink-faint">PNG أو SVG من غير خلفية، لحد ٣ ميجا</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-c-ink-faint">PNG أو SVG من غير خلفية، لحد ٣ ميجا</p>
         </div>
         <input ref={logoInput} type="file" accept={ACCEPT} className="hidden" onChange={(event) => void pick('logo', event)} />
       </div>
@@ -330,7 +330,7 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
           {cover ? (
             <img src={cover} alt={`غلاف ${nameAr}`} className="h-full w-full object-cover" />
           ) : (
-            <span className="text-[9px] text-c-ink-faint">مفيش غلاف</span>
+            <span className="text-[10px] text-c-ink-faint">مفيش غلاف</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -353,7 +353,7 @@ export default function ShopThemePanel({ shopId, nameAr, theme, onSaved }: ShopT
               شيل
             </button>
           )}
-          <p className="mt-1 text-[9px] leading-relaxed text-c-ink-faint">صورة عرضية، بتظهر على الموبايل والكمبيوتر</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-c-ink-faint">صورة عرضية، بتظهر على الموبايل والكمبيوتر</p>
         </div>
         <input ref={coverInput} type="file" accept={ACCEPT} className="hidden" onChange={(event) => void pick('cover', event)} />
       </div>

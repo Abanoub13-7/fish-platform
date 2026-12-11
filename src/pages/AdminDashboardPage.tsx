@@ -280,7 +280,7 @@ export default function AdminDashboardPage() {
                 «النهارده» at 2 AM means yesterday. */}
             <div className="mt-4 flex items-baseline justify-between gap-2">
               <h2 className="text-[13px] font-extrabold text-white">النهارده</h2>
-              <span className="text-[11.5px] font-bold text-white/50">{todayLabel}</span>
+              <span className="text-[11px] font-bold text-white/50">{todayLabel}</span>
             </div>
 
             {/* Today in four numbers: what he opens the phone for. The two that open
@@ -316,7 +316,7 @@ export default function AdminDashboardPage() {
                 <h2 className="text-sm font-extrabold text-white">آخر ٧ أيام</h2>
                 <span className="text-[11px] font-bold text-white/50">{count(week.orders)} طلب · {money(week.revenue)}</span>
               </div>
-              <p className="mt-0.5 text-[10.5px] font-bold text-white/50">{weekLabel}</p>
+              <p className="mt-0.5 text-[10px] font-bold text-white/50">{weekLabel}</p>
               <div className="mt-3 flex items-end justify-between gap-1.5">
                 {week.rows.map((row) => (
                   <div key={row.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">

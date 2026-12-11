@@ -58,8 +58,8 @@ function OperatorLines() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-7">
-      <h2 className="mb-2 font-display text-[17px] font-bold leading-8 text-ink">{title}</h2>
-      <div className="space-y-2 text-[13.5px] leading-7 text-muted">{children}</div>
+      <h2 className="mb-2 font-display text-[16px] font-bold leading-8 text-ink">{title}</h2>
+      <div className="space-y-2 text-[13px] leading-7 text-muted">{children}</div>
     </section>
   )
 }
@@ -83,11 +83,11 @@ function LegalShell({ title, intro, current, operator, children }: { title: stri
           <Link to="/" className="flex min-w-0 items-center gap-2">
             <img src={BRAND.badge} alt="fish-menu" className="brand-badge h-8 w-8 shrink-0 object-contain" />
             <span className="min-w-0">
-              <span className="block truncate font-display text-[15px] font-bold leading-tight">fish-menu</span>
-              <span className="block text-[10.5px] leading-tight text-muted-50">منيو رقمي لمطاعم الأسماك</span>
+              <span className="block truncate font-display text-[14px] font-bold leading-tight">fish-menu</span>
+              <span className="block text-[10px] leading-tight text-muted-50">منيو رقمي لمطاعم الأسماك</span>
             </span>
           </Link>
-          <span className="shrink-0 rounded-full bg-paper-93b px-2.5 py-1 text-[10.5px] font-bold text-muted-50">آخر تحديث {UPDATED}</span>
+          <span className="shrink-0 rounded-full bg-paper-93b px-2.5 py-1 text-[10px] font-bold text-muted-50">آخر تحديث {UPDATED}</span>
         </div>
       </header>
 
@@ -97,7 +97,7 @@ function LegalShell({ title, intro, current, operator, children }: { title: stri
         {children}
 
         <div className="mt-8 rounded-[18px] border border-line bg-white p-4">
-          <p className="mb-2.5 flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
+          <p className="mb-2.5 flex items-center gap-1.5 text-[12px] font-bold text-ink">
             <Mail className="h-4 w-4 shrink-0 text-brand-strong" aria-hidden="true" />
             التواصل
           </p>
@@ -108,7 +108,7 @@ function LegalShell({ title, intro, current, operator, children }: { title: stri
 
         {operator && (
           <div className="mt-4">
-            <p className="mb-1 text-[12.5px] font-bold text-ink">المسؤول عن البيانات</p>
+            <p className="mb-1 text-[12px] font-bold text-ink">المسؤول عن البيانات</p>
             <OperatorLines />
           </div>
         )}
@@ -144,7 +144,7 @@ export function TermsPage() {
         </p>
         <p>المنصة بتشغّل الموقع وبتوفر الحساب والبنية التقنية. المحل هو المسؤول عن محتواه: المنتجات والأسعار والصور ومواعيد العمل.</p>
         <div className="mt-1">
-          <p className="mb-1 text-[12.5px] font-bold text-ink">مقدم الخدمة</p>
+          <p className="mb-1 text-[12px] font-bold text-ink">مقدم الخدمة</p>
           <OperatorLines />
         </div>
       </Section>
@@ -168,7 +168,7 @@ export function TermsPage() {
             <p className="mt-1 text-[13px]">
               <span className="font-extrabold text-brand-strong">4,999 جنيه</span> لكل 12 شهر، بدل <span className="text-muted-50 line-through">10,000 جنيه</span>.
             </p>
-            <p className="mt-1 text-[12.5px] text-muted">بتوفّر 989 جنيه عن الدفع الشهري لمدة سنة.</p>
+            <p className="mt-1 text-[12px] text-muted">بتوفّر 989 جنيه عن الدفع الشهري لمدة سنة.</p>
           </div>
         </div>
         <p>السعر اللي بتحاسب عليه هو اللي ظاهر في صفحة الاشتراك وقت ما تبعت الطلب. أي تغيير في الأسعار بيسري على الطلبات الجديدة، مش على مدة مدفوعة ومؤكدة.</p>
@@ -289,7 +289,7 @@ export function RefundsPage() {
       intro="السياسة دي بتقول بوضوح امتى المبلغ بيرجع وامتى لأ. مفيش استرجاع بعد تفعيل الباقة، إلا لو المنصة هي اللي وقفت خدمة المحل."
     >
       <Section title="القاعدة">
-        <p className="rounded-2xl border border-line bg-white p-3.5 text-[13.5px] font-bold text-ink">
+        <p className="rounded-2xl border border-line bg-white p-3.5 text-[13px] font-bold text-ink">
           الباقة مش بترجع فلوس بعد ما تتفعل. المبلغ المدفوع مقابل مدة بتشتغل من يوم تأكيد الدفع.
         </p>
       </Section>

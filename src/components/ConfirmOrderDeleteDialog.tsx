@@ -67,14 +67,14 @@ export default function ConfirmOrderDeleteDialog({ displayCode, busy, error, onC
           aria-label={`انسخ كود الطلب ${displayCode}`}
           className="mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-brand-82 bg-brand-96 px-3 py-3 active:scale-[0.99]"
         >
-          <span className="flex items-center gap-2 text-[11.5px] font-bold text-brand-strong">
+          <span className="flex items-center gap-2 text-[11px] font-bold text-brand-strong">
             {copyState === 'done' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             {copyState === 'done' ? 'اتنسخ' : copyState === 'failed' ? 'المتصفح رفض النسخ' : 'دوس على الكود يتنسخ'}
           </span>
           <span dir="ltr" className="font-mono text-base font-extrabold tracking-wide text-ink">{displayCode}</span>
         </button>
 
-        <label htmlFor="confirm-order-delete-code" className="mt-4 block text-[11.5px] font-bold text-muted-50">
+        <label htmlFor="confirm-order-delete-code" className="mt-4 block text-[11px] font-bold text-muted-50">
           اكتب الكود زي ما هو عشان تأكد
         </label>
         <input
@@ -98,7 +98,7 @@ export default function ConfirmOrderDeleteDialog({ displayCode, busy, error, onC
         {copyState === 'failed' && (
           <p className="mt-1.5 text-[11px] font-bold text-muted-50">اكتبه بإيدك من فوق، أو من الكارت اللي ورا الرسالة.</p>
         )}
-        {error && <p className="mt-2 rounded-xl bg-clay-500/10 px-3 py-2 text-[11.5px] font-bold text-clay-500">{error}</p>}
+        {error && <p className="mt-2 rounded-xl bg-clay-500/10 px-3 py-2 text-[11px] font-bold text-clay-500">{error}</p>}
 
         <div className="mt-4 flex gap-2">
           <button

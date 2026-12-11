@@ -38,7 +38,7 @@ export default function StoreInfo() {
                 <li key={`${branch.name}-${branch.address}`} className="flex items-start gap-3 py-3.5 first:pt-0 last:pb-0">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-strong" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="font-display text-[15px] font-extrabold leading-6 text-ink">{branch.name}</p>
+                    <p className="font-display text-[14px] font-extrabold leading-6 text-ink">{branch.name}</p>
                     {branch.address ? (
                       <p className="text-[13px] font-medium leading-6 text-muted [overflow-wrap:anywhere]">{branch.address}</p>
                     ) : null}
@@ -58,7 +58,7 @@ export default function StoreInfo() {
                     href={`https://wa.me/${digits.startsWith('0') ? `2${digits}` : digits}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-[13.5px] font-extrabold text-on-brand transition-colors hover:bg-brand-29 active:scale-[0.98]"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-4 text-[13px] font-extrabold text-on-brand transition-colors hover:bg-brand-29 active:scale-[0.98]"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     <span dir="ltr" className="tabular-nums">{phone.number}</span>
@@ -68,7 +68,7 @@ export default function StoreInfo() {
                   <a
                     key={phone.number}
                     href={`tel:${digits}`}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-brand-82 bg-brand-96 px-4 text-[13.5px] font-extrabold text-brand-strong transition-colors hover:bg-brand-92 active:scale-[0.98]"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-brand-82 bg-brand-96 px-4 text-[13px] font-extrabold text-brand-strong transition-colors hover:bg-brand-92 active:scale-[0.98]"
                   >
                     <Phone className="h-4 w-4" aria-hidden="true" />
                     <span dir="ltr" className="tabular-nums">{phone.number}</span>
@@ -79,7 +79,7 @@ export default function StoreInfo() {
           )}
 
           {shop?.name_en ? (
-            <p className="mt-5 text-center text-[10.5px] font-bold uppercase tracking-[0.18em] text-muted-61">{shop.name_en}</p>
+            <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.18em] text-muted-61">{shop.name_en}</p>
           ) : null}
         </div>
       </div>

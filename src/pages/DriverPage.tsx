@@ -182,7 +182,7 @@ export default function DriverPage() {
           {order.customer_phone && (
             <a
               href={`tel:${order.customer_phone}`}
-              className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-c-accent text-[15px] font-extrabold text-c-bg active:scale-[0.99]"
+              className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-c-accent text-[14px] font-extrabold text-c-bg active:scale-[0.99]"
               dir="ltr"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
@@ -232,11 +232,11 @@ export default function DriverPage() {
             {order.items.map((item, index) => (
               <li key={`${item.name}-${index}`} className="flex items-start justify-between gap-2 border-b border-white/5 pb-2 last:border-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-bold">{item.name}</p>
-                  <p className="text-[11.5px] text-white/50">
+                  <p className="text-[13px] font-bold">{item.name}</p>
+                  <p className="text-[11px] text-white/50">
                     {item.size ? `${item.size} · ` : ''}× {item.quantity}
                   </p>
-                  {item.notes && <p className="mt-0.5 text-[11.5px] text-c-accent-ink">{item.notes}</p>}
+                  {item.notes && <p className="mt-0.5 text-[11px] text-c-accent-ink">{item.notes}</p>}
                 </div>
                 <span className="shrink-0 font-display text-[13px] text-white/70">{money(Number(item.subtotal ?? 0))}</span>
               </li>

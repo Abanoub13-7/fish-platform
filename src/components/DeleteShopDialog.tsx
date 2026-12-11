@@ -104,7 +104,7 @@ export default function DeleteShopDialog({ shop, onClose, onDeleted }: Props) {
             <span className="block font-display text-base font-bold">{shop.name_ar}</span>
             <span dir="ltr" className="mt-0.5 block text-xs text-c-ink-faint">{shop.shop_id}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-c-ink-faint">
+          <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold text-c-ink-faint">
             {copyState === 'done' ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             {copyState === 'done' ? 'اتنسخ' : copyState === 'failed' ? 'مش قادر ينسخ' : 'دوس يتنسخ'}
           </span>

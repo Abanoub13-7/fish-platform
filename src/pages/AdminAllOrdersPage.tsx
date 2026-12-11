@@ -524,7 +524,7 @@ export default function AdminAllOrdersPage() {
             الحذف بيمسح الطلبات المكتملة الأقدم من {windowLabel} بس. عشان يفتح، نزّل ملف بنفس الطلبات دي بالظبط،
             والفلتر اللي فوق مش بيفتحه.
           </p>
-          <p className="mt-1 text-[11.5px] leading-6 text-c-accent-ink">
+          <p className="mt-1 text-[11px] leading-6 text-c-accent-ink">
             الملف ده ملخص: فيه كود كل طلب ووقته وإجماليه وحالته. مش فيه أصناف الطلب ولا سجل السواق، والاتنين بيتحذفوا مع
             الطلب ومش بيرجعوا من الملف.
           </p>
@@ -538,7 +538,7 @@ export default function AdminAllOrdersPage() {
                   : `${count(purgeCount)} طلب خلص (اتسلّم أو اتقفل) وأقدم من ${windowLabel} جاهزين للتنظيف.`}
             </p>
             {purgeExported !== null && (
-              <p className="mt-1 text-[11.5px] font-bold text-c-ink-muted">
+              <p className="mt-1 text-[11px] font-bold text-c-ink-muted">
                 الملف اللي نزّلته فيه {count(purgeExported)} طلب
                 {purgeCount !== null && purgeExported !== purgeCount ? ' — العدد مش مطابق، نزّله تاني.' : '.'}
               </p>
@@ -590,14 +590,14 @@ export default function AdminAllOrdersPage() {
       {confirming && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center">
           <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-white/10 bg-c-bg p-4 shadow-2xl">
-            <h2 className="text-[15px] font-extrabold text-c-ink">حذف الطلبات اللي خلصت والأقدم من {windowLabel}</h2>
-            <p className="mt-2 text-[12.5px] leading-6 text-c-ink-soft">
+            <h2 className="text-[14px] font-extrabold text-c-ink">حذف الطلبات اللي خلصت والأقدم من {windowLabel}</h2>
+            <p className="mt-2 text-[12px] leading-6 text-c-ink-soft">
               ده بيمسح نهائي طلبات مكتملة قديمة من قاعدة البيانات، ومش ممكن الرجوع فيه.
             </p>
-            <p className="mt-2 text-[12.5px] leading-6 text-c-danger-ink">
+            <p className="mt-2 text-[12px] leading-6 text-c-danger-ink">
               الطلبات دي هي سجل الإيراد بتاع المحل: بعد الحذف تقرير اليوم والأرقام القديمة هتتغيّر.
             </p>
-            <p className="mt-2 text-[12.5px] leading-6 text-c-ink-soft">
+            <p className="mt-2 text-[12px] leading-6 text-c-ink-soft">
               الملف اللي نزّلته ملخص لكل طلب (الكود والوقت والإجمالي والحالة). أصناف الطلب وسجل السواق مش في الملف،
               وبيتحذفوا مع الطلب ومش بيرجعوا منه.
             </p>

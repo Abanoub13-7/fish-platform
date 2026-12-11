@@ -61,7 +61,7 @@ function ChipGroup({ label, requiredLabel, missing, options, value, onPick }: Ch
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[10px] font-bold text-muted-50">
         <span>{label}</span>
         {missing && (
-          <span className="rounded bg-accent-95 px-1.5 py-0.5 text-[9.5px] font-extrabold text-accent-51">{requiredLabel}</span>
+          <span className="rounded bg-accent-95 px-1.5 py-0.5 text-[10px] font-extrabold text-accent-51">{requiredLabel}</span>
         )}
       </p>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
@@ -75,7 +75,7 @@ function ChipGroup({ label, requiredLabel, missing, options, value, onPick }: Ch
               aria-checked={checked}
               onClick={() => onPick(option.value)}
               className={
-                'flex h-8 items-center rounded-full border px-2.5 text-[11.5px] font-bold transition-colors duration-150 motion-reduce:transition-none ' +
+                'flex h-8 items-center rounded-full border px-2.5 text-[11px] font-bold transition-colors duration-150 motion-reduce:transition-none ' +
                 (checked ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted-40 active:bg-paper-97')
               }
             >
@@ -204,13 +204,13 @@ function ProductCard({ product }: ProductCardProps) {
           {/* The price is the number a guest scans down the column, so it is the largest
               thing in the row and every row lines up on it. */}
           <span className="flex min-w-[4.4rem] flex-col items-end justify-center text-brand-strong">
-            <span className="whitespace-nowrap text-[17px] font-extrabold leading-tight tabular-nums">
+            <span className="whitespace-nowrap text-[16px] font-extrabold leading-tight tabular-nums">
               {money(activeSize?.price ?? 0)}
             </span>
             {/* only the fish is sold by weight; a platter, a sandwich or a bowl of rice is a
                 piece price, and "1900 للكيلو" on a six-person platter reads as a kilo price */}
             {perKilo && (
-              <span className="mt-0.5 text-[9.5px] font-bold leading-tight text-muted-55">{t('perKilo')}</span>
+              <span className="mt-0.5 text-[10px] font-bold leading-tight text-muted-55">{t('perKilo')}</span>
             )}
           </span>
           <ChevronDown className={'h-4 w-4 text-muted-61 transition-transform duration-200 ease-out motion-reduce:transition-none ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
@@ -223,7 +223,7 @@ function ProductCard({ product }: ProductCardProps) {
               <p className="sr-only">{pick(product.ingredientsEn, product.ingredients)}</p>
             )}
             {product.needsReview && (
-              <p className="mt-1 inline-flex items-center gap-1 rounded bg-accent-95 px-1.5 py-0.5 text-[10.5px] font-semibold text-accent-51">
+              <p className="mt-1 inline-flex items-center gap-1 rounded bg-accent-95 px-1.5 py-0.5 text-[10px] font-semibold text-accent-51">
                 {t('reviewNeeded')}
               </p>
             )}
@@ -237,7 +237,7 @@ function ProductCard({ product }: ProductCardProps) {
               <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[10px] font-bold text-muted-50">
                 <span>{L('الوزن بالكيلو', 'Weight in kilos')}</span>
                 {weightKg === null && (
-                  <span className="rounded bg-accent-95 px-1.5 py-0.5 text-[9.5px] font-extrabold text-accent-51">{L('مطلوب', 'Required')}</span>
+                  <span className="rounded bg-accent-95 px-1.5 py-0.5 text-[10px] font-extrabold text-accent-51">{L('مطلوب', 'Required')}</span>
                 )}
               </p>
               <div className="flex items-center gap-1.5">
@@ -332,9 +332,9 @@ function ProductCard({ product }: ProductCardProps) {
         {/* The running total sits on the same line as the add button and moves with the
             weight, so the guest sees what half a kilo costs before they commit to it. */}
         {perKilo && weightKg !== null && (
-          <p className="flex items-baseline justify-between gap-2 text-[11.5px] font-bold text-muted-50" aria-live="polite">
+          <p className="flex items-baseline justify-between gap-2 text-[11px] font-bold text-muted-50" aria-live="polite">
             <span dir="ltr" className="tabular-nums">{weightKg} × {money(activeSize?.price ?? 0)}</span>
-            <span className="text-[13.5px] text-brand-strong">{money(unitTotal)}</span>
+            <span className="text-[13px] text-brand-strong">{money(unitTotal)}</span>
           </p>
         )}
         {perKilo && !optionsReady && (

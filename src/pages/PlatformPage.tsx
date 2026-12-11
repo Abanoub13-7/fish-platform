@@ -44,7 +44,7 @@ const CHIP: Record<Tone, string> = {
 
 function Chip({ tone = 'quiet', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${CHIP[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${CHIP[tone]}`}>
       {children}
     </span>
   )
@@ -67,7 +67,7 @@ function Section({
   return (
     <section className="pf-rise mb-4" style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 className="flex min-w-0 items-center gap-2 font-display text-[15px] font-bold text-white">
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-[14px] font-bold text-white">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-c-accent">
             {icon}
           </span>
@@ -102,8 +102,8 @@ function Tile({
   return (
     <div className={`pf-rise rounded-2xl border p-3 ${accent}`} style={{ animationDelay: `${delay}ms` }}>
       <p className="text-[11px] leading-4 text-white/50">{label}</p>
-      <p className="mt-1 font-display text-[26px] font-extrabold leading-none text-white">{value}</p>
-      <p className="mt-1.5 text-[10.5px] leading-4 text-white/40">{hint}</p>
+      <p className="mt-1 font-display text-[24px] font-extrabold leading-none text-white">{value}</p>
+      <p className="mt-1.5 text-[10px] leading-4 text-white/40">{hint}</p>
     </div>
   )
 }
@@ -121,16 +121,16 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center gap-3">
-        <ShopMark src={shop.logo_url} name={shop.name_ar} size="h-11 w-11" initialClassName="text-[19px]" />
+        <ShopMark src={shop.logo_url} name={shop.name_ar} size="h-11 w-11" initialClassName="text-[18px]" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[15px] font-bold text-white">{shop.name_ar}</p>
+          <p className="truncate font-display text-[14px] font-bold text-white">{shop.name_ar}</p>
           <p className="truncate text-[11px] text-white/45">{sub.note ?? sub.text}</p>
         </div>
         <Chip tone={sub.tone}>{sub.text}</Chip>
         <ArrowUpLeft className="h-4 w-4 shrink-0 text-white/30" aria-hidden="true" />
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 text-[10.5px] text-white/40">
+      <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-white/40">
         <span>
           آخر نشاط: <span className="font-bold text-white/80">{lastActivity(shop.last_order_at)}</span>
         </span>
@@ -143,7 +143,7 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
               className={`h-2.5 w-2.5 rounded-full ${mark.active ? 'bg-c-accent' : 'bg-white/15'} ${mark.today && mark.active ? 'pf-live' : ''}`}
               aria-hidden="true"
             />
-            <span className={`text-[9px] leading-none ${mark.today ? 'font-extrabold text-c-accent' : 'text-white/30'}`}>
+            <span className={`text-[10px] leading-none ${mark.today ? 'font-extrabold text-c-accent' : 'text-white/30'}`}>
               {shortDay(mark.day)}
             </span>
           </div>
@@ -153,15 +153,15 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
       <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center">
         <div>
           <p className="font-display text-[14px] font-extrabold text-white">{shop.tables}</p>
-          <p className="text-[9.5px] text-white/40">طاولات</p>
+          <p className="text-[10px] text-white/40">طاولات</p>
         </div>
         <div>
           <p className="font-display text-[14px] font-extrabold text-white">{shop.open_tables}</p>
-          <p className="text-[9.5px] text-white/40">مفتوحة دلوقتي</p>
+          <p className="text-[10px] text-white/40">مفتوحة دلوقتي</p>
         </div>
         <div>
           <p className="font-display text-[14px] font-extrabold text-white">{count(shop.menu_rows)}</p>
-          <p className="text-[9.5px] text-white/40">صنف في المنيو</p>
+          <p className="text-[10px] text-white/40">صنف في المنيو</p>
         </div>
       </div>
 
@@ -295,8 +295,8 @@ export default function PlatformPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={BRAND.badge} alt="fish-menu" className="brand-badge h-12 w-12 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10.5px] font-bold tracking-wide text-c-accent">fish-menu</p>
-              <h1 className="font-display text-[21px] font-extrabold leading-tight text-white">لوحة المنصة</h1>
+              <p className="text-[10px] font-bold tracking-wide text-c-accent">fish-menu</p>
+              <h1 className="font-display text-[22px] font-extrabold leading-tight text-white">لوحة المنصة</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -329,7 +329,7 @@ export default function PlatformPage() {
         >
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11.5px] text-c-ink-muted">محلات على المنصة</p>
+              <p className="text-[11px] text-c-ink-muted">محلات على المنصة</p>
               <p className="mt-1 font-display text-[46px] font-extrabold leading-none text-white">
                 <Num value={totals?.shops ?? shops.length} format={count} />
               </p>
@@ -347,7 +347,7 @@ export default function PlatformPage() {
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-black/25 px-1 py-2">
                 <p className="font-display text-[16px] font-extrabold leading-none text-white">{count(item.value)}</p>
-                <p className="mt-1 text-[9.5px] leading-3 text-c-ink-muted">{item.label}</p>
+                <p className="mt-1 text-[10px] leading-3 text-c-ink-muted">{item.label}</p>
               </div>
             ))}
           </div>
@@ -412,11 +412,11 @@ export default function PlatformPage() {
           title="الاشتراكات"
           delay={260}
         >
-          <div className={`${PANEL} flex flex-wrap items-center justify-between gap-2 text-[12.5px] leading-6 text-white/60`}>
+          <div className={`${PANEL} flex flex-wrap items-center justify-between gap-2 text-[12px] leading-6 text-white/60`}>
             <span>الباقات وقنوات الدفع بتتظبط من صفحة الاشتراكات. اللي مستني دفع بيظهر فوق.</span>
             <Link
               to="/platform/subscriptions"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg"
             >
               الباقات
               <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
@@ -439,7 +439,7 @@ export default function PlatformPage() {
               return (
                 <div key={shop.id} className="rounded-[18px] border border-white/10 bg-white/[0.045] p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
+                    <p className="truncate text-[13px] font-bold text-white">{shop.name_ar}</p>
                     <Link to={`/platform/shop/${shop.id}`} className="shrink-0 text-[11px] font-bold text-c-accent">
                       افتح المحل
                     </Link>
@@ -459,7 +459,7 @@ export default function PlatformPage() {
               )
             })}
             {healthyShops.length > 0 && (
-              <p className="flex items-center gap-2 rounded-[18px] border border-c-accent/25 bg-c-accent/10 px-3.5 py-3 text-[12.5px] text-c-accent-ink">
+              <p className="flex items-center gap-2 rounded-[18px] border border-c-accent/25 bg-c-accent/10 px-3.5 py-3 text-[12px] text-c-accent-ink">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {count(healthyShops.length)} محل مفيش عليه أي ملاحظة: منيو وبيانات وطاولات وإشعارات تمام.
               </p>
@@ -480,7 +480,7 @@ export default function PlatformPage() {
               return (
                 <div key={shop.id} className="flex items-center gap-2.5 border-b border-white/10 px-3.5 py-3 last:border-b-0">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
+                    <p className="truncate text-[13px] font-bold text-white">{shop.name_ar}</p>
                     <p className="text-[11px] text-white/45">
                       {count(shop.tables)} من {count(shop.table_limit)} طاولة
                       {shop.open_tables > 0 ? ` · ${count(shop.open_tables)} مفتوحة دلوقتي` : ' · مفيش طاولة مفتوحة'}
@@ -490,7 +490,7 @@ export default function PlatformPage() {
                 </div>
               )
             })}
-            {shops.length === 0 && <p className="px-3.5 py-4 text-center text-[12.5px] text-white/45">مفيش محلات</p>}
+            {shops.length === 0 && <p className="px-3.5 py-4 text-center text-[12px] text-white/45">مفيش محلات</p>}
           </div>
         </Section>
 

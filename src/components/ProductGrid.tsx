@@ -114,7 +114,7 @@ const ProductGrid = forwardRef<HTMLDivElement, ProductGridProps>(function Produc
 
           {cat.subcategories?.map((sub) => (
               <div key={sub.id} className="mb-8 last:mb-0">
-              <h3 className="mb-3 text-[15px] font-bold text-muted-42">{pick(sub.nameEn, sub.name)}</h3>
+              <h3 className="mb-3 text-[14px] font-bold text-muted-42">{pick(sub.nameEn, sub.name)}</h3>
               <ProductColumns products={sub.products} />
             </div>
           ))}

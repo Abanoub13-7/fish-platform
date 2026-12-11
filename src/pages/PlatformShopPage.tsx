@@ -114,7 +114,7 @@ function Accordion({
         className="flex w-full items-center gap-3 px-4 py-3.5 text-right active:bg-white/[0.08]"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-[15px] font-bold leading-tight text-c-ink">{title}</span>
+          <span className="block font-display text-[14px] font-bold leading-tight text-c-ink">{title}</span>
           {summary && !open && <span className="mt-1 block truncate text-[11px] leading-tight text-c-ink-faint">{summary}</span>}
         </span>
         <ChevronDown
@@ -189,7 +189,7 @@ function PlatformTablesCard({ shopId }: { shopId: string }) {
         <p className="text-[12px] font-bold text-c-ink-soft">
           الطاولات الحالية: {current === null ? '...' : count(current)}
         </p>
-        <span className="text-[10.5px] text-c-ink-muted">
+        <span className="text-[10px] text-c-ink-muted">
           الحد الأقصى الحالي: {limit === null ? 'مش محدد' : `${tablePhrase(limit)}${defaultLimit ? ' (افتراضي)' : ''}`}
         </span>
       </div>
@@ -678,7 +678,7 @@ export default function PlatformShopPage() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className={`rounded-2xl border px-3 py-3 ${(liveTables?.open ?? 0) > 0 ? 'border-c-accent/35 bg-c-accent/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-c-ink-muted">طاولات مفتوحة</p>
+              <p className="text-[10px] text-c-ink-muted">طاولات مفتوحة</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={liveTables?.open ?? 0} format={count} />
                 <span className="text-[11px] font-bold text-c-ink-faint"> من {count(liveTables?.total ?? 0)}</span>
@@ -687,7 +687,7 @@ export default function PlatformShopPage() {
             </div>
 
             <div className={`rounded-2xl border px-3 py-3 ${(liveOrders?.in_flight ?? 0) > 0 ? 'border-c-accent-soft/35 bg-c-accent-soft/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-c-ink-muted">طلبات شغالة</p>
+              <p className="text-[10px] text-c-ink-muted">طلبات شغالة</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={liveOrders?.in_flight ?? 0} format={count} />
               </p>
@@ -699,15 +699,15 @@ export default function PlatformShopPage() {
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-3">
-              <p className="text-[10.5px] text-c-ink-muted">آخر طلب</p>
-              <p className="mt-1 font-display text-[15px] font-extrabold leading-tight text-white">{lastOrder.text}</p>
+              <p className="text-[10px] text-c-ink-muted">آخر طلب</p>
+              <p className="mt-1 font-display text-[14px] font-extrabold leading-tight text-white">{lastOrder.text}</p>
               <p className="mt-1 truncate text-[10px] text-c-ink-faint">
                 {lastOrder.quiet ?? `${count(liveOrders?.today ?? row.orders_today)} طلب النهارده · ${count(liveOrders?.settled_7d ?? 0)} في آخر 7 أيام`}
               </p>
             </div>
 
             <div className={`rounded-2xl border px-3 py-3 ${activeStaff.length > 0 ? 'border-c-accent/30 bg-c-accent/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-c-ink-muted">مين شغال</p>
+              <p className="text-[10px] text-c-ink-muted">مين شغال</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={activeStaff.length} format={count} />
                 <span className="text-[11px] font-bold text-c-ink-faint"> من {count(staffRows.length)}</span>
@@ -727,7 +727,7 @@ export default function PlatformShopPage() {
                     <li key={person.email} className="flex items-center gap-2 border-b border-white/10 px-3.5 py-2.5 last:border-b-0">
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${onNow ? 'bg-c-accent' : 'bg-white/25'}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span dir="ltr" className="block truncate text-left text-[11.5px] font-bold text-white/85">{person.email}</span>
+                        <span dir="ltr" className="block truncate text-left text-[11px] font-bold text-white/85">{person.email}</span>
                         <span className="block truncate text-[10px] text-white/40">
                           {person.role === 'owner' ? 'صاحب المحل' : person.role === 'manager' ? 'مدير' : 'موظف'}
                           {' · '}
@@ -821,7 +821,7 @@ export default function PlatformShopPage() {
                       type="button"
                       disabled={resetting === email}
                       onClick={() => void newPassword(email)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-c-accent disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-bold text-c-accent disabled:opacity-50"
                     >
                       <KeyRound className="h-3 w-3" aria-hidden="true" />
                       كلمة مرور جديدة
@@ -839,7 +839,7 @@ export default function PlatformShopPage() {
                     <button
                       type="button"
                       onClick={() => void copy(reset.password, 'new-pass')}
-                      className="rounded-lg border border-c-accent/40 px-2 py-1.5 text-[10.5px] font-bold text-c-accent"
+                      className="rounded-lg border border-c-accent/40 px-2 py-1.5 text-[10px] font-bold text-c-accent"
                     >
                       {copied === 'new-pass' ? 'اتنسخ' : 'انسخ'}
                     </button>
@@ -857,7 +857,7 @@ export default function PlatformShopPage() {
               <button
                 type="button"
                 onClick={() => void copy(menuUrl, 'link')}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10px] font-bold text-c-ink-soft"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
                 {copied === 'link' ? 'اتنسخ' : 'نسخ رابط المنيو'}
@@ -865,7 +865,7 @@ export default function PlatformShopPage() {
               <button
                 type="button"
                 onClick={() => void copy(loginUrl, 'login')}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10px] font-bold text-c-ink-soft"
               >
                 <KeyRound className="h-3 w-3" aria-hidden="true" />
                 {copied === 'login' ? 'اتنسخ' : 'نسخ رابط الموظفين'}
@@ -874,14 +874,14 @@ export default function PlatformShopPage() {
                 href={menuUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10px] font-bold text-c-ink-soft"
               >
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 افتح المنيو
               </a>
               <Link
                 to={`/s/${row.shop_id}/barista`}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10px] font-bold text-c-ink-soft"
               >
                 <LogIn className="h-3 w-3" aria-hidden="true" />
                 افتح المحل
@@ -906,7 +906,7 @@ export default function PlatformShopPage() {
           </div>
 
           {faults.length === 0 ? (
-            <p className={`${PANEL} !rounded-[18px] flex items-start gap-2 text-[11.5px] leading-6 text-c-ink-muted`}>
+            <p className={`${PANEL} !rounded-[18px] flex items-start gap-2 text-[11px] leading-6 text-c-ink-muted`}>
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
               مفيش حاجة بايظة دلوقتي: المنيو موجود، والتوصيل شغال، والإشعارات واصلة.
             </p>
@@ -920,7 +920,7 @@ export default function PlatformShopPage() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[12px] font-bold text-white">{fault.title}</span>
-                    <span className="mt-0.5 block text-[10.5px] leading-5 text-white/50">{fault.detail}</span>
+                    <span className="mt-0.5 block text-[10px] leading-5 text-white/50">{fault.detail}</span>
                   </span>
                 </li>
               ))}

@@ -106,7 +106,7 @@ export default function CartDrawer({ onClose, tableSession }: CartDrawerProps) {
                         {line.addons.length > 0 && ' + ' + t('extras') + ' ' + money(addonsCents / 100)}
                       </p>
                       {line.cooking && (
-                        <p className="text-[11.5px] font-bold leading-5 text-brand-strong">{line.cooking}</p>
+                        <p className="text-[11px] font-bold leading-5 text-brand-strong">{line.cooking}</p>
                       )}
                       {line.addons.length > 0 && (
                         <div className="mt-1 space-y-1 rounded-lg bg-brand-94 px-2 py-1">
@@ -159,13 +159,13 @@ export default function CartDrawer({ onClose, tableSession }: CartDrawerProps) {
         {lines.length > 0 && (
           <div className="border-t border-line bg-white px-4 py-4">
             {!backend.configured && (
-              <p className="mb-2 rounded-lg bg-clay-500/15 px-3 py-2 text-center text-[12.5px] text-clay-500/90">{t('ordersOffline')}</p>
+              <p className="mb-2 rounded-lg bg-clay-500/15 px-3 py-2 text-center text-[12px] text-clay-500/90">{t('ordersOffline')}</p>
             )}
             {error && (
-              <p className="mb-2 rounded-lg bg-clay-500/15 px-3 py-2 text-center text-[12.5px] text-clay-500/90">{error}</p>
+              <p className="mb-2 rounded-lg bg-clay-500/15 px-3 py-2 text-center text-[12px] text-clay-500/90">{error}</p>
             )}
             {!tableSession && (
-              <p className="mb-2 rounded-lg bg-gold-300/25 px-3 py-2 text-center text-[12.5px] font-bold text-ink">
+              <p className="mb-2 rounded-lg bg-gold-300/25 px-3 py-2 text-center text-[12px] font-bold text-ink">
                 {L('الطلب من داخل المحل: امسح الكود اللي على طاولتك واطلب.', 'Ordering is at the table: scan the code on your table.')}
               </p>
             )}

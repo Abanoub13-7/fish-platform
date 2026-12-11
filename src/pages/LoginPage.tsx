@@ -80,7 +80,7 @@ export default function LoginPage() {
         </p>
 
         {!backend.configured && (
-          <p className="mb-4 rounded-lg bg-c-ink px-3 py-2 text-[12.5px] text-c-danger text-center">قاعدة البيانات مش متوصّلة حاليًا</p>
+          <p className="mb-4 rounded-lg bg-c-ink px-3 py-2 text-[12px] text-c-danger text-center">قاعدة البيانات مش متوصّلة حاليًا</p>
         )}
 
         {stage === 'code' ? (
@@ -113,7 +113,7 @@ export default function LoginPage() {
           </>
         )}
 
-        {error && <p className="mb-3 text-[12.5px] text-c-danger text-center">{error}</p>}
+        {error && <p className="mb-3 text-[12px] text-c-danger text-center">{error}</p>}
 
         <button type="submit" disabled={loading || !backend.configured} className="w-full rounded-full bg-c-bg-deep py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
           {loading ? (stage === 'code' ? 'جارِ التحقق...' : 'جارِ الدخول...') : stage === 'code' ? 'تأكيد' : 'دخول'}
@@ -127,16 +127,16 @@ export default function LoginPage() {
               setCode('')
               setError(null)
             }}
-            className="mt-3 w-full text-center text-[11.5px] font-bold text-c-bg-deep"
+            className="mt-3 w-full text-center text-[11px] font-bold text-c-bg-deep"
           >
             رجوع
           </button>
         ) : (
           <>
-            <p className="login-sub mt-4 text-center text-[11.5px] leading-5">
+            <p className="login-sub mt-4 text-center text-[11px] leading-5">
               نسيت كلمة المرور؟ كلّم صاحب المحل أو مسؤول المنصة يعملك واحدة جديدة.
             </p>
-            <p className="mt-2 text-center text-[11.5px]">
+            <p className="mt-2 text-center text-[11px]">
               <Link to="/account/password" className="font-bold text-c-bg-deep">تغيير كلمة المرور</Link>
             </p>
           </>

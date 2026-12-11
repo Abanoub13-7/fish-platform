@@ -117,7 +117,7 @@ export function alertRows(alerts: SecurityAlert[]): AlertRow[] {
 
 const field = 'w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-white/90 outline-none placeholder:text-white/30 focus:border-c-accent'
 const rowClass = 'flex items-center gap-2.5 border-b border-white/10 px-3.5 py-2.5 last:border-b-0'
-const smallButton = 'rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] text-white/70 active:scale-95'
+const smallButton = 'rounded-full border border-white/15 px-2.5 py-1 text-[10px] text-white/70 active:scale-95'
 
 /**
  * The security part of the platform page: what the hourly scan found, then the three
@@ -213,7 +213,7 @@ export default function SecurityPanel() {
     <div className="space-y-2.5">
       <div className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
-          <p className="flex items-center gap-2 text-[12.5px] font-bold text-white">
+          <p className="flex items-center gap-2 text-[12px] font-bold text-white">
             <ShieldAlert className="h-4 w-4 text-c-accent" aria-hidden="true" />
             آخر ما لقاه الفحص
             {unseen > 0 && (
@@ -257,12 +257,12 @@ export default function SecurityPanel() {
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 block truncate text-[10.5px] text-white/45">{row.sub}</span>
+                        <span className="mt-0.5 block truncate text-[10px] text-white/45">{row.sub}</span>
                       </span>
                       <span className="shrink-0 text-[10px] text-white/40">{ago(row.latest)}</span>
                       <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/25 transition group-open:rotate-180" aria-hidden="true" />
                     </summary>
-                    <div className="px-3.5 pb-3 text-[10.5px] leading-5 text-white/50">
+                    <div className="px-3.5 pb-3 text-[10px] leading-5 text-white/50">
                       {row.device && row.account && (
                         <p className="mb-1">
                           الحساب: <span dir="ltr" className="font-bold text-white/75">{row.account}</span>
@@ -285,7 +285,7 @@ export default function SecurityPanel() {
               ))}
             </ul>
             {hidden > 0 && (
-              <p className="px-3.5 py-2 text-[10.5px] text-white/35">و{count(hidden)} غيرها من غير عرض</p>
+              <p className="px-3.5 py-2 text-[10px] text-white/35">و{count(hidden)} غيرها من غير عرض</p>
             )}
           </>
         )}
@@ -295,7 +295,7 @@ export default function SecurityPanel() {
         <details className="border-b border-white/10 last:border-b-0">
           <summary className={rowClass}>
             <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-bold text-white">سقف طلبات الدليفري</p>
+              <p className="text-[12px] font-bold text-white">سقف طلبات الدليفري</p>
               <p className="truncate text-[11px] text-white/45">
                 {cap ? `${count(cap.per_hour)} في الساعة · آخر ساعة على المنصة ${count(cap.last_hour)} طلب` : 'جارِ التحميل'}
               </p>
@@ -332,7 +332,7 @@ export default function SecurityPanel() {
         <details className="border-b border-white/10 last:border-b-0">
           <summary className={rowClass}>
             <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-bold text-white">التحقق قبل الطلب (كابتشا)</p>
+              <p className="text-[12px] font-bold text-white">التحقق قبل الطلب (كابتشا)</p>
               <p className="truncate text-[11px] text-white/45">
                 {captcha ? (captcha.enabled ? 'شغالة على طلبات الدليفري' : 'مقفولة') : 'جارِ التحميل'}
               </p>
@@ -390,7 +390,7 @@ export default function SecurityPanel() {
 
         <div className={rowClass}>
           <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-bold text-white">التحقق بخطوتين على حسابك</p>
+            <p className="text-[12px] font-bold text-white">التحقق بخطوتين على حسابك</p>
             <p className="truncate text-[11px] text-white/45">
               {twoStep === 'on' ? 'مفعّل: الدخول بيطلب كود من تطبيق المصادقة' : twoStep === 'off' ? 'مقفول: كلمة المرور لوحدها كفاية' : 'جارِ التحميل'}
             </p>

@@ -272,7 +272,7 @@ export default function DailyPricesPage() {
               return (
                 <div key={row.product_id} className="rounded-2xl border border-c-ink-soft bg-white p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[15px] font-bold text-c-bg-deep">{row.product_name}</p>
+                    <p className="text-[14px] font-bold text-c-bg-deep">{row.product_name}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="flex-1">

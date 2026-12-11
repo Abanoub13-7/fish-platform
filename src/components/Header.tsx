@@ -43,11 +43,11 @@ export default function Header({
             initialClassName="text-[18px] sm:text-[20px]"
           />
           <div className="min-w-0">
-            <h1 className="break-words font-display text-[15px] font-extrabold leading-tight text-on-brand sm:text-lg">{pick(storeConfig.nameEn, storeConfig.nameAr)}</h1>
+            <h1 className="break-words font-display text-[14px] font-extrabold leading-tight text-on-brand sm:text-lg">{pick(storeConfig.nameEn, storeConfig.nameAr)}</h1>
             {/* In English the line above is already the English name, so repeating it here
                 would only eat the room the name needs. In Arabic it stays as the second line. */}
             {lang === 'ar' && storeConfig.nameEn && storeConfig.nameEn !== storeConfig.nameAr && (
-              <p className="truncate text-[10.5px] leading-tight tracking-wide text-on-brand/70">{storeConfig.nameEn}</p>
+              <p className="truncate text-[10px] leading-tight tracking-wide text-on-brand/70">{storeConfig.nameEn}</p>
             )}
           </div>
         </div>

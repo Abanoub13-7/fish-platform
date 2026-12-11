@@ -94,7 +94,7 @@ export default function RecoverPasswordPage() {
                 className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] outline-none focus:border-c-bg-deep"
               />
             </label>
-            {error && <p className="mb-3 text-[12.5px] text-c-danger text-center">{error}</p>}
+            {error && <p className="mb-3 text-[12px] text-c-danger text-center">{error}</p>}
             <button
               type="submit"
               disabled={busy}

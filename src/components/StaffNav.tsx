@@ -158,9 +158,9 @@ export default function StaffNav({ admin, role }: Props) {
           <span className="min-w-0">
             {/* On a narrow phone the name wraps rather than ends in an ellipsis: the
                 shop's own name is the one thing in the header that must read whole. */}
-            <span className="block font-display text-[13.5px] font-bold leading-tight text-c-ink sm:truncate sm:text-[17px]">{storeConfig.nameAr}</span>
+            <span className="block font-display text-[13px] font-bold leading-tight text-c-ink sm:truncate sm:text-[16px]">{storeConfig.nameAr}</span>
             {storeConfig.nameEn && storeConfig.nameEn !== storeConfig.nameAr && (
-              <span dir="ltr" className="hidden truncate text-[10.5px] font-normal leading-tight text-c-ink-faint sm:block">{storeConfig.nameEn}</span>
+              <span dir="ltr" className="hidden truncate text-[10px] font-normal leading-tight text-c-ink-faint sm:block">{storeConfig.nameEn}</span>
             )}
           </span>
         </Link>
@@ -170,7 +170,7 @@ export default function StaffNav({ admin, role }: Props) {
               to="/platform"
               aria-label="لوحة المنصة"
               title="لوحة المنصة"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11.5px]"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11px]"
             >
               <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">المنصة</span>
@@ -180,7 +180,7 @@ export default function StaffNav({ admin, role }: Props) {
             to={p('')}
             aria-label="منيو المحل للزوار"
             title="منيو المحل للزوار"
-            className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11.5px]"
+            className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11px]"
           >
             <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">المنيو</span>
@@ -220,7 +220,7 @@ export default function StaffNav({ admin, role }: Props) {
                 to={section.to}
                 ref={active ? activeRef : undefined}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-[12.5px] font-bold transition sm:gap-1.5 sm:px-3 ${
+                className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-[12px] font-bold transition sm:gap-1.5 sm:px-3 ${
                   active ? 'bg-c-accent text-c-bg' : 'text-c-ink-muted hover:bg-white/[0.06]'
                 }`}
               >

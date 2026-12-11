@@ -227,7 +227,7 @@ export default function OrderPage() {
             <div className="flex items-start gap-2">
               <p
                 className={
-                  'flex-1 text-[12.5px] font-extrabold leading-6 ' +
+                  'flex-1 text-[12px] font-extrabold leading-6 ' +
                   (cancelled ? 'text-[#a24d2b]' : awaitingConfirm ? 'text-amber-900' : 'text-brand-strong')
                 }
               >
@@ -278,7 +278,7 @@ export default function OrderPage() {
                           </span>
                           <span
                             className={
-                              'mt-1.5 block text-center text-[9.5px] leading-[1.3] ' +
+                              'mt-1.5 block text-center text-[10px] leading-[1.3] ' +
                               (done || current ? 'font-extrabold text-brand-strong' : 'text-muted-55')
                             }
                           >
@@ -318,7 +318,7 @@ export default function OrderPage() {
           </div>
 
           {tracking && (
-            <div className="mt-3 flex flex-col gap-1 border-t border-line pt-3 text-[12.5px]">
+            <div className="mt-3 flex flex-col gap-1 border-t border-line pt-3 text-[12px]">
               <p className="text-muted"><span className="font-bold">{lang === 'en' ? 'Address: ' : 'العنوان: '}</span>{tracking.customer_address}</p>
               <p className="text-muted"><span className="font-bold">{lang === 'en' ? 'Area: ' : 'المنطقة: '}</span>{tracking.delivery_area}{tracking.delivery_fee ? ' — ' + money(Number(tracking.delivery_fee)) : ''}</p>
               <p className="text-muted"><span className="font-bold">{lang === 'en' ? 'Phone: ' : 'الموبايل: '}</span><span dir="ltr">{tracking.customer_phone}</span></p>
@@ -353,7 +353,7 @@ export default function OrderPage() {
                 <Phone className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="flex flex-col">
-                <span className="text-[13.5px] font-extrabold leading-tight">{t('callShop')}</span>
+                <span className="text-[13px] font-extrabold leading-tight">{t('callShop')}</span>
                 <span className="text-[11px] font-bold leading-tight text-muted-55">{t('callShopHint')}</span>
               </span>
             </span>
@@ -385,7 +385,7 @@ export default function OrderPage() {
 function CenteredMessage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-97 px-5 py-16">
-      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[18px] border border-line bg-white px-5 py-6 text-center text-[13.5px] leading-relaxed text-ink shadow-[0_8px_24px_rgba(16,44,110,0.06)]">
+      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[18px] border border-line bg-white px-5 py-6 text-center text-[13px] leading-relaxed text-ink shadow-[0_8px_24px_rgba(16,44,110,0.06)]">
         {children}
       </div>
     </div>

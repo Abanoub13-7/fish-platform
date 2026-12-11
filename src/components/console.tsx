@@ -147,7 +147,7 @@ export function PageHeader({
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">{icon}</span>}
-        <h1 className="font-display text-[21px] font-bold leading-tight text-white">{title}</h1>
+        <h1 className="font-display text-[22px] font-bold leading-tight text-white">{title}</h1>
         {badge}
       </div>
       {subtitle && <p className="mt-1.5 max-w-[46ch] text-[13px] leading-6 text-white/50">{subtitle}</p>}
@@ -164,7 +164,7 @@ export function HeaderBadge({ children, tone = 'lime' }: { children: ReactNode; 
     quiet: 'bg-white/10 text-white/60 border-transparent',
   }
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11.5px] font-bold ${tones[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${tones[tone]}`}>
       {children}
     </span>
   )

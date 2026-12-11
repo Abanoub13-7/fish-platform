@@ -204,7 +204,7 @@ export default function ConsoleHubPage() {
             </p>
             <Link
               to={p('admin/subscription')}
-              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg"
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg"
             >
               ترقية الباقة
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -226,7 +226,7 @@ export default function ConsoleHubPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-[14.5px] font-extrabold text-c-ink">{row.label}</span>
+                    <span className="text-[14px] font-extrabold text-c-ink">{row.label}</span>
                     {row.badge && <HeaderBadge tone={row.badge.tone}>{row.badge.text}</HeaderBadge>}
                   </span>
                   <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">{row.note}</span>
@@ -245,7 +245,7 @@ export default function ConsoleHubPage() {
             <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-extrabold text-c-ink">إعدادات المنيو</span>
+            <span className="block text-[14px] font-extrabold text-c-ink">إعدادات المنيو</span>
             <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">الأصناف والأسعار والصور. ليها تبويب في الشريط فوق.</span>
           </span>
           <ChevronLeft className="h-4 w-4 shrink-0 text-c-ink-muted" aria-hidden="true" />
@@ -256,14 +256,14 @@ export default function ConsoleHubPage() {
             <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-extrabold text-c-ink">صوت التنبيه</span>
+            <span className="block text-[14px] font-extrabold text-c-ink">صوت التنبيه</span>
             <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">ده نفس الصوت اللي بيشتغل مع كل طلب جديد. دوس جرّبه تسمعه من غير ما تعمل طلب.</span>
-            <span className="mt-0.5 block text-[11.5px] leading-5 text-c-ink-faint">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
+            <span className="mt-0.5 block text-[11px] leading-5 text-c-ink-faint">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
           </span>
           <button
             type="button"
             onClick={() => previewAlertChime()}
-            className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12.5px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
+            className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
           >
             جرّبه
           </button>

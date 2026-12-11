@@ -97,7 +97,7 @@ export default function AccountSecurityPage() {
         {factorId && !enrollment && (
           <div className="mt-5 rounded-xl border border-c-ink-soft bg-white px-4 py-3">
             <p className="text-sm font-bold text-c-bg-deep">مفعّل على حسابك</p>
-            <p className="mt-1 text-[12.5px] leading-5 text-c-ink-faint">كل دخول هيطلب الكود بعد كلمة المرور.</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-faint">كل دخول هيطلب الكود بعد كلمة المرور.</p>
             <button type="button" onClick={() => void turnOff()} disabled={busy} className="mt-3 rounded-full border border-c-ink-soft px-3 py-1.5 text-[12px] font-bold text-c-danger disabled:opacity-40">
               إلغاء التفعيل
             </button>
@@ -116,7 +116,7 @@ export default function AccountSecurityPage() {
               افتح Google Authenticator أو أي تطبيق مصادقة، وامسح الكود ده:
             </p>
             <img src={enrollment.qr} alt="كود التحقق" className="mx-auto mt-3 h-44 w-44 rounded-xl border border-c-ink-soft bg-white p-2" />
-            <p className="mt-2 text-center text-[11.5px] text-c-ink-faint">
+            <p className="mt-2 text-center text-[11px] text-c-ink-faint">
               مش عارف تمسحه؟ اكتب السر ده في التطبيق: <span dir="ltr" className="font-bold">{enrollment.secret}</span>
             </p>
             <label className="mt-4 block">
@@ -139,7 +139,7 @@ export default function AccountSecurityPage() {
           </form>
         )}
 
-        <div className="mt-6 space-y-2 text-center text-[12.5px]">
+        <div className="mt-6 space-y-2 text-center text-[12px]">
           <Link to="/account/password" className="block font-bold text-c-bg-deep">تغيير كلمة المرور</Link>
           <Link to="/platform" className="block font-bold text-c-ink-faint">رجوع للوحة المنصة</Link>
           <Link to="/shops" className="block font-bold text-c-ink-faint">رجوع لمحلاتي</Link>

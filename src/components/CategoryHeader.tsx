@@ -28,10 +28,10 @@ export default function CategoryHeader({ category, priority = false }: { categor
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15">
           <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
         </span>
-        <h2 id={`cat-${category.id}-heading`} className="min-w-0 font-display text-[19px] font-extrabold leading-tight sm:text-[22px]">
+        <h2 id={`cat-${category.id}-heading`} className="min-w-0 font-display text-[18px] font-extrabold leading-tight sm:text-[22px]">
           {name}
         </h2>
-        <span className="ms-auto shrink-0 text-[9.5px] font-bold uppercase tracking-[0.2em] text-on-brand/60">{t('menuTag')}</span>
+        <span className="ms-auto shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-on-brand/60">{t('menuTag')}</span>
       </header>
     )
   }
@@ -43,11 +43,11 @@ export default function CategoryHeader({ category, priority = false }: { categor
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`cat-${category.id}-heading`} className="truncate font-display text-[21px] font-extrabold leading-tight text-ink sm:text-[25px]">
+          <h2 id={`cat-${category.id}-heading`} className="truncate font-display text-[22px] font-extrabold leading-tight text-ink sm:text-[25px]">
             {name}
           </h2>
           {count > 0 && (
-            <p className="mt-0.5 text-[11.5px] font-bold text-muted-50">
+            <p className="mt-0.5 text-[11px] font-bold text-muted-50">
               {pick(`${count} dishes`, `${count} صنف`)}
             </p>
           )}

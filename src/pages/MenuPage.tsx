@@ -326,13 +326,13 @@ export default function MenuPage() {
         <div className="bg-paper">
         <div className="mx-auto w-full max-w-6xl px-4 py-2 sm:px-6">
           <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-amber-900">
-            <p className="text-[12.5px] font-extrabold leading-5">
+            <p className="text-[12px] font-extrabold leading-5">
               {pick(
                 `Saved menu from your last visit · ${savedTime}`,
                 `منيو محفوظ من آخر زيارة · ${savedTime}`,
               )}
             </p>
-            <p className="mt-0.5 text-[11.5px] font-semibold leading-5 text-amber-800">
+            <p className="mt-0.5 text-[11px] font-semibold leading-5 text-amber-800">
               {pick(
                 'No connection right now. Your picks stay on your phone, but the order cannot be sent until the connection is back.',
                 'مفيش نت دلوقتي. اختياراتك محفوظة على تليفونك، بس الأوردر مش هينفع يتبعت غير لما الشبكة ترجع.',
@@ -348,10 +348,10 @@ export default function MenuPage() {
         <div className="bg-paper">
         <div className="mx-auto w-full max-w-6xl px-4 py-2 sm:px-6">
           <div role="status" className="rounded-2xl border border-line bg-paper-92 px-3.5 py-2.5">
-            <p className="text-[12.5px] font-extrabold leading-5 text-ink">
+            <p className="text-[12px] font-extrabold leading-5 text-ink">
               {pick('The menu changed since your last visit', 'المنيو اتغيرت عن آخر زيارة')}
             </p>
-            <ul className="mt-1 space-y-0.5 text-[11.5px] font-semibold leading-5 text-muted">
+            <ul className="mt-1 space-y-0.5 text-[11px] font-semibold leading-5 text-muted">
               {reconciled.removed.map((item) => (
                 <li key={`r-${item.productName}-${item.sizeLabel}`}>
                   {pick(`Removed: ${item.productName} (${item.sizeLabel})`, `اتشال: ${item.productName} (${item.sizeLabel})`)}
@@ -369,7 +369,7 @@ export default function MenuPage() {
             <button
               type="button"
               onClick={dismissReconciled}
-              className="mt-1.5 text-[11.5px] font-extrabold text-brand-strong underline"
+              className="mt-1.5 text-[11px] font-extrabold text-brand-strong underline"
             >
               {pick('Got it', 'تمام')}
             </button>

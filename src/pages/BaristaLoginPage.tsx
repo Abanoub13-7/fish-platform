@@ -48,7 +48,7 @@ export default function BaristaLoginPage() {
         <p className="text-[12px] text-cream/50 mb-6 text-center">لوحة تجهيز الطلبات — للموظفين فقط</p>
 
         {!backend.configured && (
-          <p className="mb-4 rounded-lg bg-clay-500/15 px-3 py-2 text-[12.5px] text-clay-500/90 text-center">
+          <p className="mb-4 rounded-lg bg-clay-500/15 px-3 py-2 text-[12px] text-clay-500/90 text-center">
             لم يتم ربط قاعدة البيانات بعد — راجع ملف README
           </p>
         )}
@@ -77,7 +77,7 @@ export default function BaristaLoginPage() {
           />
         </label>
 
-        {error && <p className="mb-3 text-[12.5px] text-clay-500 text-center">{error}</p>}
+        {error && <p className="mb-3 text-[12px] text-clay-500 text-center">{error}</p>}
 
         <button
           type="submit"

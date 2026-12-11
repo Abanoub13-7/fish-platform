@@ -242,10 +242,10 @@ export default function ShopSubscriptionPage() {
         />
 
         {error && (
-          <p className="mb-2 rounded-2xl border border-c-danger/40 bg-c-danger/10 px-3.5 py-2.5 text-[12.5px] font-bold leading-relaxed text-c-danger-ink">{error}</p>
+          <p className="mb-2 rounded-2xl border border-c-danger/40 bg-c-danger/10 px-3.5 py-2.5 text-[12px] font-bold leading-relaxed text-c-danger-ink">{error}</p>
         )}
         {notice && (
-          <p className="mb-2 rounded-2xl border border-[#b6f36a]/40 bg-[#b6f36a]/10 px-3.5 py-2.5 text-[12.5px] font-bold leading-relaxed text-[#d6ff9c]">{notice}</p>
+          <p className="mb-2 rounded-2xl border border-[#b6f36a]/40 bg-[#b6f36a]/10 px-3.5 py-2.5 text-[12px] font-bold leading-relaxed text-[#d6ff9c]">{notice}</p>
         )}
 
         {/* The state of the plan, and the one date that matters. */}
@@ -263,7 +263,7 @@ export default function ShopSubscriptionPage() {
               </span>
             )}
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-[12.5px]">
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
               <dt className="text-[11px] font-bold text-c-ink-muted">الباقة الحالية</dt>
               <dd className="mt-0.5 font-extrabold text-c-ink">{data?.plan ? `${data.plan.name_ar} · ${egp(data.plan.amount_egp)}` : 'مفيش باقة مسجلة'}</dd>
@@ -314,7 +314,7 @@ export default function ShopSubscriptionPage() {
                   type="button"
                   onClick={() => void withdraw()}
                   disabled={busy}
-                  className="min-h-10 rounded-xl bg-c-danger px-3.5 text-[12.5px] font-extrabold text-c-bg disabled:opacity-40"
+                  className="min-h-10 rounded-xl bg-c-danger px-3.5 text-[12px] font-extrabold text-c-bg disabled:opacity-40"
                 >
                   {busy ? 'بيلغي...' : 'أيوه، الغيه'}
                 </button>
@@ -322,7 +322,7 @@ export default function ShopSubscriptionPage() {
                   type="button"
                   onClick={() => setConfirmingCancel(false)}
                   disabled={busy}
-                  className="min-h-10 rounded-xl border border-white/20 px-3.5 text-[12.5px] font-extrabold text-c-ink-soft disabled:opacity-40"
+                  className="min-h-10 rounded-xl border border-white/20 px-3.5 text-[12px] font-extrabold text-c-ink-soft disabled:opacity-40"
                 >
                   رجوع
                 </button>
@@ -332,7 +332,7 @@ export default function ShopSubscriptionPage() {
                 type="button"
                 onClick={() => setConfirmingCancel(true)}
                 disabled={busy}
-                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-c-danger/40 px-3.5 text-[12.5px] font-extrabold text-c-danger-ink disabled:opacity-40"
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-c-danger/40 px-3.5 text-[12px] font-extrabold text-c-danger-ink disabled:opacity-40"
               >
                 <X className="h-4 w-4" aria-hidden="true" /> الغي الطلب
               </button>
@@ -352,7 +352,7 @@ export default function ShopSubscriptionPage() {
 
         {!pending && (
           <div className={`${PANEL} mb-3`}>
-            <p className="text-[13.5px] font-extrabold text-c-ink">اطلب باقة</p>
+            <p className="text-[13px] font-extrabold text-c-ink">اطلب باقة</p>
             <p className="mt-1 text-[12px] leading-5 text-c-ink-muted">
               {data?.renewal_open
                 ? 'التجديد مفتوح. المدة الجديدة بتتحسب من آخر يوم في باقتك، مش من يوم الدفع.'
@@ -375,18 +375,18 @@ export default function ShopSubscriptionPage() {
                     }`}
                   >
                     <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <span className="text-[13.5px] font-extrabold text-c-ink">{plan.name_ar}</span>
+                      <span className="text-[13px] font-extrabold text-c-ink">{plan.name_ar}</span>
                       <span className="text-[13px] font-extrabold text-c-accent"><span dir="ltr">{egp(plan.price_egp)}</span></span>
                     </span>
-                    <span className="mt-0.5 block text-[11.5px] font-bold text-c-ink-muted">
+                    <span className="mt-0.5 block text-[11px] font-bold text-c-ink-muted">
                       <span dir="ltr">{plan.months}</span> شهر
                       {plan.offer_note_ar ? ` · ${plan.offer_note_ar}` : ''}
                     </span>
                     {(plan.features_ar ?? []).length > 0 && (
-                      <span className="mt-1.5 block text-[11.5px] leading-5 text-c-ink-muted">{(plan.features_ar ?? []).join(' · ')}</span>
+                      <span className="mt-1.5 block text-[11px] leading-5 text-c-ink-muted">{(plan.features_ar ?? []).join(' · ')}</span>
                     )}
                     {plan.orders_enabled === false && (
-                      <span className="mt-1.5 block rounded-lg bg-c-accent-soft/10 px-2 py-1 text-[11.5px] font-extrabold leading-5 text-c-accent-soft">
+                      <span className="mt-1.5 block rounded-lg bg-c-accent-soft/10 px-2 py-1 text-[11px] font-extrabold leading-5 text-c-accent-soft">
                         منيو للعرض بس — من غير سلة ومن غير طلبات
                       </span>
                     )}
@@ -405,11 +405,11 @@ export default function ShopSubscriptionPage() {
                 <p className="text-[12px] font-extrabold text-c-ink">حوّل على</p>
                 <ul className="mt-1.5 space-y-1.5">
                   {(data?.channels ?? []).map((channel: PaymentChannel) => (
-                    <li key={channel.method} className="text-[12.5px] leading-6 text-c-ink-soft">
+                    <li key={channel.method} className="text-[12px] leading-6 text-c-ink-soft">
                       <span className="font-extrabold">{channel.label_ar ?? channel.method}</span>
                       {channel.account ? <> · <span dir="ltr" className="font-extrabold text-c-ink">{channel.account}</span></> : null}
                       {channel.holder ? <> · {channel.holder}</> : null}
-                      {channel.note_ar ? <span className="block text-[11.5px] font-bold text-c-ink-muted">{channel.note_ar}</span> : null}
+                      {channel.note_ar ? <span className="block text-[11px] font-bold text-c-ink-muted">{channel.note_ar}</span> : null}
                     </li>
                   ))}
                 </ul>
@@ -444,14 +444,14 @@ export default function ShopSubscriptionPage() {
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
                   placeholder="مثلاً: التحويل باسم أخويا"
-                  className="w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 py-2 text-[12.5px] font-bold text-c-ink placeholder:text-c-ink-faint"
+                  className="w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 py-2 text-[12px] font-bold text-c-ink placeholder:text-c-ink-faint"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => void submit()}
                 disabled={busy || !chosen || !reference.trim()}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13.5px] font-extrabold text-c-bg disabled:opacity-40"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13px] font-extrabold text-c-bg disabled:opacity-40"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 {busy ? 'بيبعت...' : chosen ? `ابعت طلب ${chosen.name_ar}` : 'اختار باقة'}
@@ -467,10 +467,10 @@ export default function ShopSubscriptionPage() {
             <ul className="mt-2 divide-y divide-white/10">
               {(data?.requests ?? []).map((request) => (
                 <li key={request.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-                  <span className="text-[12.5px] font-bold text-c-ink">
+                  <span className="text-[12px] font-bold text-c-ink">
                     {request.plan_name_ar} · <span dir="ltr">{egp(request.amount_egp)}</span>
                   </span>
-                  <span className="text-[11.5px] font-bold text-c-ink-muted">
+                  <span className="text-[11px] font-bold text-c-ink-muted">
                     {REQUEST_WORD[request.status] ?? 'طلب'}
                     {request.kind ? ` · ${PLAN_ACTION_LABEL[request.kind]}` : ''}
                     {request.requested_at ? ` · ${day(request.requested_at)}` : ''}
@@ -487,11 +487,11 @@ export default function ShopSubscriptionPage() {
             <ul className="mt-2 divide-y divide-white/10">
               {(data?.events ?? []).map((event, index) => (
                 <li key={`${event.changed_at}-${index}`} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-                  <span className="text-[12.5px] font-bold text-c-ink">
+                  <span className="text-[12px] font-bold text-c-ink">
                     {STATUS_WORD[event.status]}
                     {event.plan_name_ar ? ` · ${event.plan_name_ar}` : ''}
                   </span>
-                  <span className="text-[11.5px] font-bold text-c-ink-muted">
+                  <span className="text-[11px] font-bold text-c-ink-muted">
                     {day(event.changed_at)}{event.due_on ? ` · لحد ${day(event.due_on)}` : ''}
                   </span>
                 </li>

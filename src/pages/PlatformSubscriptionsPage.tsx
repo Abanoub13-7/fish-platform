@@ -55,7 +55,7 @@ const CHIP: Record<Tone, string> = {
 
 function Chip({ tone = 'quiet', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${CHIP[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${CHIP[tone]}`}>
       {children}
     </span>
   )
@@ -77,7 +77,7 @@ function Section({
   return (
     <section className="pf-rise mb-4" style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 className="flex min-w-0 items-center gap-2 font-display text-[15px] font-bold text-white">
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-[14px] font-bold text-white">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-c-accent">
             {icon}
           </span>
@@ -100,10 +100,10 @@ function Tile({ label, value, hint, tone = 'quiet' }: { label: string; value: nu
   return (
     <div className={`rounded-2xl border p-3 ${accent}`}>
       <p className="text-[11px] leading-4 text-white/50">{label}</p>
-      <p className="mt-1 font-display text-[26px] font-extrabold leading-none text-white">
+      <p className="mt-1 font-display text-[24px] font-extrabold leading-none text-white">
         <Num value={value} format={count} />
       </p>
-      <p className="mt-1.5 text-[10.5px] leading-4 text-white/40">{hint}</p>
+      <p className="mt-1.5 text-[10px] leading-4 text-white/40">{hint}</p>
     </div>
   )
 }
@@ -126,7 +126,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
       <summary className="flex cursor-pointer items-start gap-2.5 px-3.5 py-3">
         <ShopMark src={shop.logo_url} name={shop.name_ar} size="h-10 w-10" initialClassName="text-[18px]" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
+          <p className="truncate text-[13px] font-bold text-white">{shop.name_ar}</p>
           {/* The plan line wraps instead of truncating, and the chips get their own row,
               so a shop with a payment waiting still shows both in full at phone width. */}
           <p className="text-[11px] leading-4 text-white/45">
@@ -142,7 +142,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
 
       <div className="px-3.5 pb-3.5">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/60">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/60">
             <span>
               آخر دفعة:{' '}
               <span className="font-bold text-white/85">
@@ -160,12 +160,12 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
             </span>
           </div>
           {shop.pending_payment_id !== null && (
-            <p className="mt-1.5 text-[11.5px] font-bold text-c-accent-ink">
+            <p className="mt-1.5 text-[11px] font-bold text-c-accent-ink">
               طلب مستني قرارك: {shop.pending_plan_name_ar ?? 'باقة'} · {price(shop.pending_amount_egp)} جنيه
               {shop.pending_requested_at ? ` · اتبعت ${stamp(shop.pending_requested_at)}` : ''}
             </p>
           )}
-          {shop.note && <p className="mt-1.5 text-[11.5px] text-white/60">ملاحظتك: {shop.note}</p>}
+          {shop.note && <p className="mt-1.5 text-[11px] text-white/60">ملاحظتك: {shop.note}</p>}
         </div>
 
         <p className="mt-3 mb-1.5 flex items-center gap-1.5 px-0.5 text-[11px] font-bold text-white/45">
@@ -173,7 +173,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
           اللي اتغير على الاشتراك
         </p>
         {shop.events.length === 0 ? (
-          <p className="px-0.5 text-[11.5px] text-white/45">مفيش أي تغيير متسجل على اشتراك المحل ده.</p>
+          <p className="px-0.5 text-[11px] text-white/45">مفيش أي تغيير متسجل على اشتراك المحل ده.</p>
         ) : (
           <ul className="space-y-2">
             {shop.events.map((event, index) => (
@@ -187,7 +187,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
                     ) : null}
                     {event.kind ? <span className="font-normal text-white/45"> · {PLAN_ACTION_LABEL[event.kind]}</span> : null}
                   </p>
-                  <p className="text-[10.5px] text-white/40">
+                  <p className="text-[10px] text-white/40">
                     {stamp(event.changed_at)}
                     {event.amount_egp !== null ? ` · ${price(event.amount_egp)} جنيه` : ''}
                     {event.due_on ? ` · استحقاق ${dayMonth(event.due_on)}` : ''}
@@ -202,7 +202,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
 
         <Link
           to={`/platform/shop/${shop.id}`}
-          className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-bold text-c-accent"
+          className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-c-accent"
         >
           افتح صفحة المحل
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -369,16 +369,16 @@ export default function PlatformSubscriptionsPage() {
 
         <header className="pf-rise mb-4">
           <h1 className="font-display text-[23px] font-extrabold leading-tight text-white">الاشتراكات</h1>
-          <p className="mt-1 max-w-[46ch] text-[12.5px] leading-6 text-white/50">
+          <p className="mt-1 max-w-[46ch] text-[12px] leading-6 text-white/50">
             كل محل ووين واقف في اشتراكه، والطلبات المستنية قرارك، والباقات وشروطها، واللي اتغير على كل محل.
           </p>
         </header>
 
         {error && (
-          <p className="mb-3 rounded-2xl border border-c-danger/35 bg-c-danger/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-danger-ink">{error}</p>
+          <p className="mb-3 rounded-2xl border border-c-danger/35 bg-c-danger/10 px-3.5 py-2.5 text-[12px] font-bold text-c-danger-ink">{error}</p>
         )}
         {notice && (
-          <p className="mb-3 rounded-2xl border border-c-accent/35 bg-c-accent/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-accent-ink">{notice}</p>
+          <p className="mb-3 rounded-2xl border border-c-accent/35 bg-c-accent/10 px-3.5 py-2.5 text-[12px] font-bold text-c-accent-ink">{notice}</p>
         )}
 
         {/* The four numbers he opens the page for. */}
@@ -425,7 +425,7 @@ export default function PlatformSubscriptionsPage() {
                   key={item.key}
                   type="button"
                   onClick={() => setFilter(item.key)}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-bold active:scale-95 ${
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold active:scale-95 ${
                     active ? 'border-c-accent bg-c-accent text-c-bg' : 'border-white/15 bg-white/5 text-white/60'
                   }`}
                 >
@@ -440,7 +440,7 @@ export default function PlatformSubscriptionsPage() {
               <ShopRow key={item.shop.id} shop={item.shop} windowDays={windowDays} />
             ))}
             {shown.length === 0 && (
-              <p className="px-3.5 py-5 text-center text-[12.5px] text-white/45">
+              <p className="px-3.5 py-5 text-center text-[12px] text-white/45">
                 {shops.length === 0 ? 'لسه مفيش محلات على المنصة' : 'مفيش محل في الحالة دي'}
               </p>
             )}
@@ -465,13 +465,13 @@ export default function PlatformSubscriptionsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-bold text-white">{request.shop_name}</p>
-                      <p className="text-[11.5px] text-white/60">
+                      <p className="text-[11px] text-white/60">
                         {request.kind ? `${PLAN_ACTION_LABEL[request.kind]} · ` : ''}
                         {request.plan_name_ar ?? 'باقة'}
                         {request.months ? ` · ${count(request.months)} شهر` : ''}
                       </p>
                     </div>
-                    <p className="shrink-0 font-display text-[17px] font-extrabold text-white">{price(request.amount_egp)} <span className="text-[11px] font-bold text-white/50">جنيه</span></p>
+                    <p className="shrink-0 font-display text-[16px] font-extrabold text-white">{price(request.amount_egp)} <span className="text-[11px] font-bold text-white/50">جنيه</span></p>
                   </div>
 
                   <div className="mt-2 space-y-0.5 text-[11px] leading-5 text-white/50">
@@ -590,8 +590,8 @@ function DecidedRow({ request }: { request: DecidedRequest }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-white/10 px-3.5 py-2.5 last:border-b-0">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-bold text-white">{request.shop_name}</p>
-        <p className="truncate text-[10.5px] text-white/40">
+        <p className="truncate text-[12px] font-bold text-white">{request.shop_name}</p>
+        <p className="truncate text-[10px] text-white/40">
           {request.plan_name_ar ?? 'باقة'}
           {request.kind ? ` · ${PLAN_ACTION_LABEL[request.kind]}` : ''}
           {request.amount_egp !== null ? ` · ${price(request.amount_egp)} جنيه` : ''}

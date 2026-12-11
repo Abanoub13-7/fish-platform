@@ -251,7 +251,7 @@ export default function AdminTablesPage() {
             <section className="mt-5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 shadow-sm">
               <label htmlFor="table-count" className="block text-[13px] font-extrabold text-white">عدد الطاولات</label>
               {limit !== null && (
-                <p className="mt-1 text-[11.5px] font-bold text-white/50">الحد الأقصى اللي حددته المنصة {limit} طاولة</p>
+                <p className="mt-1 text-[11px] font-bold text-white/50">الحد الأقصى اللي حددته المنصة {limit} طاولة</p>
               )}
               <div className="mt-2 flex items-stretch gap-2">
                 <input
@@ -289,8 +289,8 @@ export default function AdminTablesPage() {
                 ورقة A4، كل طاولة في صفحة لوحدها: اسم المحل ورقم الطاولة والكود. اطبعها والصق كل واحدة على طاولتها.
               </p>
 
-              {error && <p className="mt-3 rounded-xl bg-clay-500/15 px-3 py-2 text-[12.5px] font-bold text-c-accent-soft">{error}</p>}
-              {notice && <p className="mt-3 rounded-xl bg-c-accent/15 px-3 py-2 text-[12.5px] font-bold text-c-accent-ink">{notice}</p>}
+              {error && <p className="mt-3 rounded-xl bg-clay-500/15 px-3 py-2 text-[12px] font-bold text-c-accent-soft">{error}</p>}
+              {notice && <p className="mt-3 rounded-xl bg-c-accent/15 px-3 py-2 text-[12px] font-bold text-c-accent-ink">{notice}</p>}
             </section>
 
             <section className="mt-4">

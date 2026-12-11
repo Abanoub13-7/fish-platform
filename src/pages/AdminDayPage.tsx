@@ -363,7 +363,7 @@ export default function AdminDayPage() {
                             <span dir="ltr">{order.display_code}</span>
                             <span>{formatOrderTime(order.created_at)} · {money(order.total_amount)}</span>
                           </div>
-                          <p className="mt-1 text-[11.5px] font-bold text-c-accent-ink">{order.cancel_reason || 'من غير سبب مسجل'}</p>
+                          <p className="mt-1 text-[11px] font-bold text-c-accent-ink">{order.cancel_reason || 'من غير سبب مسجل'}</p>
                         </div>
                       ))}
                     </div>
@@ -426,7 +426,7 @@ export default function AdminDayPage() {
                               <article key={order.id} className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="flex items-center gap-1.5">
-                                    <span className="font-display text-[15px] font-bold text-c-ink">{formatOrderTime(order.created_at)}</span>
+                                    <span className="font-display text-[14px] font-bold text-c-ink">{formatOrderTime(order.created_at)}</span>
                                     <span className="text-[11px] font-bold text-c-ink-muted">
                                       {order.table_number != null ? `طاولة ${count(order.table_number)}` : order.channel === 'delivery' ? 'توصيل' : 'من المنيو'}
                                     </span>

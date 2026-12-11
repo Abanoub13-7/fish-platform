@@ -68,7 +68,7 @@ export default function PushToggle({ className = '' }: { className?: string }) {
       {note && (
         <div
           role="status"
-          className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-c-bg px-3.5 py-3 text-[12.5px] font-bold leading-6 text-c-ink shadow-2xl"
+          className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-c-bg px-3.5 py-3 text-[12px] font-bold leading-6 text-c-ink shadow-2xl"
         >
           <div className="flex items-start gap-2">
             <p className="flex-1">{note}</p>
