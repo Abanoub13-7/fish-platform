@@ -294,6 +294,10 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id }
     case 'shop_plan_quote':
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code }
+    case 'shop_notices':
+      return { shop_id: p.p_shop_id }
+    case 'shop_notice_read':
+      return { notice_id: p.p_notice_id, shop_id: p.p_shop_id }
     case 'shop_entitlements':
       return { shop_id: p.p_shop_id }
     case 'my_staff_invites':
@@ -448,7 +452,9 @@ function orderResult(fn: string, data: any): unknown {
     case 'my_shops':
       return data.shops ?? data
     case 'staff_list':
-      return data.staff ?? data
+      // The list travels with the plan's staff line, so the page can state it and mark
+      // the rows over it instead of guessing from a count it cannot see.
+      return data
     case 'list_orders_for_day_shop':
       return data.orders ?? data
     case 'am_i_platform_admin':

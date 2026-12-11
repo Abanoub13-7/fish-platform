@@ -17,6 +17,8 @@ export type StaffMember = {
   email: string | null
   role: ShopRole
   member_since: string
+  /** Over the plan's staff line: the account exists but cannot work until a slot frees. */
+  locked?: boolean
 }
 
 export type CreateShopInput = {
@@ -142,10 +144,12 @@ export async function shopAccess(shopId: string): Promise<ShopAccess> {
   return { role, platformAdmin, canManage: platformAdmin || role === 'owner' || role === 'admin' }
 }
 
-export async function staffList(shopId: string): Promise<StaffMember[]> {
+export async function staffList(shopId: string): Promise<{ staff: StaffMember[]; maxStaff: number }> {
   const { data, error } = await backend.call('staff_list', { p_shop_id: shopId })
   if (error) throwRpc(error)
-  return (data ?? []) as StaffMember[]
+  const payload = (data ?? {}) as { staff?: StaffMember[]; max_staff?: number } | StaffMember[]
+  if (Array.isArray(payload)) return { staff: payload, maxStaff: 0 }
+  return { staff: payload.staff ?? [], maxStaff: Number(payload.max_staff ?? 0) }
 }
 
 export async function staffAdd(shopId: string, email: string, role: ShopRole): Promise<void> {

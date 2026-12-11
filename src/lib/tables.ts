@@ -32,6 +32,8 @@ export interface ShopTable {
   opened_at: string | null
   orders_count: number
   orders_total: number
+  /** Over the plan's table line: the table stays, but takes no visits until a slot frees. */
+  locked?: boolean
 }
 
 export interface TableSession {

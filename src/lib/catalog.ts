@@ -17,6 +17,8 @@ export interface CatalogRow {
   size_sort_order: number
   is_active: boolean
   product_is_active: boolean
+  /** Over the plan's products line: off the customer's menu until a slot frees. */
+  locked?: boolean
   seasonal_price: boolean
   image_url?: string | null
   product_name_en?: string | null
@@ -43,6 +45,8 @@ interface MenuCategoryRow {
 }
 
 export interface CatalogProduct {
+  /** Over the plan's products line: off the customer's menu until a slot frees. */
+  locked?: boolean
   product_id: string
   product_name: string
   product_name_en: string | null
@@ -173,6 +177,7 @@ function parseCatalogResponse(data: unknown, error: { message?: string } | null)
     size_sort_order: Number(row.size_sort_order),
     is_active: Boolean(row.is_active),
     product_is_active: Boolean(row.product_is_active),
+    locked: Boolean(row.locked),
     seasonal_price: Boolean(row.seasonal_price),
     image_url: row.image_url ? String(row.image_url) : null,
     product_name_en: row.product_name_en ? String(row.product_name_en) : null,

@@ -39,6 +39,7 @@ import { loadAdminSnapshot, saveAdminSnapshot } from '../lib/adminCache'
 import { applyQueuedOps, looksOffline, useAdminQueue, type AdminOp } from '../lib/adminQueue'
 import { backend } from '../backend'
 import { useShop, useShopPath } from '../context/ShopContext'
+import { shopEntitlements } from '../lib/platform'
 import { shopAccess, type ShopRole } from '../lib/staff'
 
 type SizeDraft = { id: number; size: string; price: string }
@@ -70,6 +71,16 @@ function friendlyCatalogError(error: unknown, fallback: string) {
 export default function AdminMenuPage() {
   const p = useShopPath()
   const shop = useShop()
+  // The plan's products line, read from the server: the page states it, and the rule
+  // itself lives in the function, not in this form.
+  const [productLimit, setProductLimit] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    shopEntitlements(shop.id)
+      .then((plan) => { if (!cancelled) setProductLimit(Number(plan.max_products ?? 0)) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [shop.id])
   const [role, setRole] = useState<ShopRole | null>(null)
   const [rows, setRows] = useState<CatalogRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -285,10 +296,11 @@ export default function AdminMenuPage() {
   if (!backend.configured) return <Message>إدارة المنيو غير متاحة، لم يتم ربط قاعدة البيانات</Message>
   if (!ready || loading) return <Message>جارِ تحميل إعدادات المنيو...</Message>
   if (!admin) {
-    return <Message><ShieldAlert className="mx-auto mb-3 h-8 w-8 text-c-accent-soft" aria-hidden="true" /><p>هذا القسم مخصص لحسابات الإدارة فقط</p><Link to={p('barista')} className="mt-4 inline-flex rounded-full bg-c-accent px-4 py-2 font-bold text-c-bg">العودة للطلبات</Link></Message>
+    return <Message><ShieldAlert className="mx-auto mb-3 h-8 w-8 text-c-accent-soft" aria-hidden="true" /><p>هذا القسم مخصص لحسابات الإدارة فقط</p><Link to={p('admin/dashboard')} className="mt-4 inline-flex rounded-full bg-c-accent px-4 py-2 font-bold text-c-bg">العودة للوحة التحكم</Link></Message>
   }
 
   const products = allProducts
+  const lockedProducts = products.filter((product) => product.locked).length
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
       <ConsoleStyle />
@@ -323,7 +335,33 @@ export default function AdminMenuPage() {
         {activeSection === 'categories' && <CategoryManager categories={managedCategories} onRefresh={refreshCatalog} onNotice={setNotice} />}
         {activeSection === 'addons' && <AdminAddonManager onNotice={setNotice} sizes={shopSizes} />}
         {activeSection === 'products' && <>
-          <div className="mb-2"><h2 className="font-bold text-white">المنتجات</h2><p className="text-[11px] text-white/45">{products.length} منتج في الكتالوج</p></div>
+          <div className="mb-2">
+            <h2 className="font-bold text-white">المنتجات</h2>
+            <p className="text-[11px] text-white/45">
+              {productLimit > 0 ? `${products.length} من ${productLimit} منتج في باقتك` : `${products.length} منتج في الكتالوج`}
+            </p>
+          </div>
+          {productLimit > 0 && products.length >= productLimit && (
+            <div className="mb-2 rounded-2xl border border-c-accent/40 bg-c-accent/[0.08] px-3 py-2.5">
+              <p className="text-[12px] font-extrabold text-c-accent-ink">
+                وصلت لحد المنتجات في باقتك ({productLimit} منتج).
+              </p>
+              <p className="mt-1 text-[12px] leading-6 text-c-ink-soft">
+                عشان تضيف منتج جديد، شيل منتج من الكتالوج أو ترقّي لباقة من غير حد للمنتجات.
+              </p>
+              <Link
+                to={p('admin/subscription')}
+                className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg"
+              >
+                شوف الباقات
+              </Link>
+            </div>
+          )}
+          {lockedProducts > 0 && (
+            <p className="mb-2 rounded-2xl border border-clay-500/40 bg-clay-500/10 px-3 py-2 text-[12px] font-bold leading-6 text-c-accent-soft">
+              {lockedProducts} منتج متوقف لأنهم زيادة عن حد باقتك: مش ظاهرين للعملاء، ولسه موجودين عندك.
+            </p>
+          )}
           {products.length > 0 && <AdminCatalogToolbar query={query} onQueryChange={setQuery} categories={categoryOptions} categoryId={activeCategory} subcategoryId={activeSubcategory} onCategoryChange={(id) => { setCategoryId(id); setSubcategoryId(ALL) }} onSubcategoryChange={setSubcategoryId} searchCounts={searchCounts} searchTotal={searched.length} subcategoryCounts={subcategoryCounts} shown={visibleProducts.length} total={products.length} />}
           {products.length === 0 && <p className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-12 text-center text-sm text-white/50">لا توجد منتجات في الكتالوج</p>}
           {products.length > 0 && visibleProducts.length === 0 && <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-12 text-center text-sm text-white/50"><SearchX className="mx-auto mb-3 h-8 w-8 text-c-accent-soft" aria-hidden="true" /><p className="font-bold text-white/80">لا توجد منتجات مطابقة</p><p className="mt-1">جرّب كلمة أخرى{activeCategory !== ALL ? ' أو اعرض كل المنتجات' : ''}.</p><div className="mt-4 flex flex-wrap justify-center gap-2">{query.trim() && <button type="button" onClick={() => setQuery('')} className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-white/70">مسح البحث</button>}{activeCategory !== ALL && <button type="button" onClick={() => { setCategoryId(ALL); setSubcategoryId(ALL) }} className="rounded-full bg-c-accent px-4 py-2 text-xs font-bold text-c-bg">عرض كل المنتجات</button>}</div></div>}

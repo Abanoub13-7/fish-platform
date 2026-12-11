@@ -6,10 +6,13 @@ export default function ShopUnavailable({
   nameAr,
   nameEn,
   phone,
+  message,
 }: {
   nameAr: string
   nameEn?: string | null
   phone?: string | null
+  /** The shop's own words for why it is closed, when the platform knows them. */
+  message?: string | null
 }) {
   const { t, tf, lang, pick } = useLanguage()
   return (
@@ -20,7 +23,7 @@ export default function ShopUnavailable({
         </span>
         <h1 className="font-display text-xl font-bold">{t('shopPausedTitle')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {tf('shopPausedBody', { name: pick(nameEn, nameAr) })}
+          {message ?? tf('shopPausedBody', { name: pick(nameEn, nameAr) })}
         </p>
         {nameEn && nameEn !== nameAr && <p dir="ltr" className="mt-1 text-xs text-muted-55">{nameEn}</p>}
         {phone && (

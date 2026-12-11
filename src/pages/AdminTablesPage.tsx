@@ -335,9 +335,14 @@ export default function AdminTablesPage() {
                   {tables.map((table) => {
                     const open = Boolean(table.session_id)
                     return (
-                      <div key={table.table_number} className={`rounded-2xl border px-3 py-2.5 ${open ? 'border-brand/40 bg-c-accent/15' : 'border-white/10 bg-white/[0.045]'}`}>
+                      <div key={table.table_number} className={`rounded-2xl border px-3 py-2.5 ${table.locked ? 'border-clay-500/40 bg-clay-500/10' : open ? 'border-brand/40 bg-c-accent/15' : 'border-white/10 bg-white/[0.045]'}`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-extrabold text-white">طاولة {table.table_number}</span>
+                          {table.locked && (
+                            <span className="rounded-full border border-clay-500/50 bg-clay-500/15 px-2 py-0.5 text-[11px] font-extrabold text-c-accent-soft">
+                              متوقفة
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => setConfirming({ table: table.table_number, mode: open ? 'close' : 'open' })}
@@ -348,8 +353,8 @@ export default function AdminTablesPage() {
                             {open ? 'إغلاق الطاولة' : 'فتح الطاولة'}
                           </button>
                         </div>
-                        <p className={`mt-1 text-[11px] font-bold ${open ? 'text-c-accent-ink' : 'text-white/50'}`}>
-                          {open ? `مفتوحة · ${table.orders_count} طلب` : 'مقفولة'}
+                        <p className={`mt-1 text-[11px] font-bold ${table.locked ? 'text-c-accent-soft' : open ? 'text-c-accent-ink' : 'text-white/50'}`}>
+                          {table.locked ? 'متوقفة: زيادة عن باقتك' : open ? `مفتوحة · ${table.orders_count} طلب` : 'مقفولة'}
                         </p>
                       </div>
                     )

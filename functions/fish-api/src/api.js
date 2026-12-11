@@ -69,6 +69,15 @@ async function requireRole(db, shopId, userId, roles) {
   ])
   const role = rows[0]?.role
   if (!role) throw new ApiError('forbidden', 'Not a member of this shop.')
+  // A downgrade locks the accounts over the plan's staff line, and a locked account is
+  // locked everywhere, not just on the page that lists people. The owner is never among
+  // them: he is first in the order the lock is worked out from.
+  if (role !== 'owner') {
+    const locked = await lockedStaffIds(db, shopId)
+    if (locked.includes(String(userId))) {
+      throw new ApiError('staff-locked', 'الحساب ده متوقف لأن المحل فوق حد الموظفين في باقته. صاحب المحل يقدر يفضّي مكان.')
+    }
+  }
   if (roles && !roles.includes(role)) throw new ApiError('forbidden', `Needs one of: ${roles.join(', ')}.`)
   return role
 }
@@ -373,6 +382,12 @@ async function openTableSessionByToken(db, { token, open: mayOpen }) {
   // guest keeps reading the menu, and the owner's board stays free of visits that can
   // never become an order.
   await assertOrdersEnabled(db, table.shop_id)
+  // A table over the plan's line is locked: it takes no visit until the shop is back
+  // inside its plan or the owner frees a slot.
+  const lock = await planLock(db, table.shop_id)
+  if (lock.lockedTables.includes(num(table.table_number))) {
+    throw new ApiError('table-locked', 'الطاولة دي متوقفة لأن المحل فوق حد الطاولات في باقته.')
+  }
   const openRows = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [table.shop_id] },
     { method: 'equal', attribute: 'table_number', values: [table.table_number] },
@@ -409,6 +424,7 @@ async function listTables(db, { shop_id, user_id, open_only }) {
     { method: 'equal', attribute: 'status', values: ['open'] },
   ])
   const byNumber = new Map(open.map((session) => [session.table_number, session]))
+  const lockedTables = (await planLock(db, shop_id)).lockedTables
   // The board wants a little more than "is it open": when the visit started, and what
   // is on the bill so far. Both are read per open session, which is a handful of rows.
   const tablesOut = []
@@ -433,6 +449,7 @@ async function listTables(db, { shop_id, user_id, open_only }) {
       orders_count: ordersCount,
       orders_total: ordersTotal,
       open: Boolean(sessionId),
+      locked: lockedTables.includes(num(table.table_number)),
     })
   }
   return { tables: tablesOut }
@@ -511,6 +528,10 @@ async function staffOpenTable(db, { shop_id, table_number, user_id }) {
   // The owner opening a table from the console is opening it for orders, so a plan
   // without orders opens nothing here either.
   await assertOrdersEnabled(db, String(shop_id ?? ''))
+  const lock = await planLock(db, shop_id)
+  if (lock.lockedTables.includes(Number(table_number))) {
+    throw new ApiError('table-locked', 'الطاولة دي متوقفة لأن المحل فوق حد الطاولات في باقته.')
+  }
   const open = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'equal', attribute: 'table_number', values: [Number(table_number)] },
@@ -569,6 +590,7 @@ async function amIPlatformAdmin(db, { user_id }) {
 async function staffList(db, { shop_id, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const rows = await db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
+  const lock = await planLock(db, shop_id)
   const members = []
   for (const row of rows) {
     const user = await db.userById(row.user_id)
@@ -577,9 +599,13 @@ async function staffList(db, { shop_id, user_id }) {
       email: user?.email ?? null,
       role: row.role,
       member_since: row.created_at,
+      locked: lock.lockedStaff.includes(String(row.user_id)),
     })
   }
-  return { staff: members }
+  // The oldest accounts are the ones that stay, so they come first and the mark lands on
+  // the rows the owner has to deal with.
+  members.sort((a, b) => staffRank(a) - staffRank(b) || String(a.member_since ?? '').localeCompare(String(b.member_since ?? '')))
+  return { staff: members, max_staff: lock.limits.max_staff }
 }
 
 /** Adds someone who already has an account on the platform; it never makes a login. */
@@ -902,6 +928,7 @@ async function listOrdersArchive(db, { shop_id, from, to, status, channel, searc
  *  newest price row of each item. */
 async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
   await requireRole(db, shop_id, user_id, null)
+  const lock = await planLock(db, shop_id)
   const [items, categories, prices] = await Promise.all([
     db.list('items', [
       { method: 'equal', attribute: 'shop_id', values: [shop_id] },
@@ -954,6 +981,7 @@ async function getMenuCatalogAdmin(db, { shop_id, user_id }) {
       product_is_active: item.active !== false,
       seasonal_price: false,
       en_reviewed: false,
+      locked: lock.lockedProducts.includes(id),
     }
     rows.push({ ...base, size: unit, unit_price: price ? num(price.price) : 0, size_sort_order: 0 })
     if (halfLabel && price && price.half_price != null) {
@@ -1114,6 +1142,59 @@ async function shopOrdersEnabled(db, shopId) {
   return planEntitlements(plan).orders
 }
 
+/** The numbers and switches a shop's plan allows right now. */
+async function planLimits(db, shopId) {
+  const sub = await db.get('shop_subscriptions', String(shopId ?? ''))
+  const plan = sub?.plan_code ? await db.get('subscription_plans', String(sub.plan_code)) : null
+  if (!plan) return { orders: true, overview: true, max_tables: 0, max_staff: 0, max_products: 0 }
+  return planEntitlements(plan)
+}
+
+function staffRank(row) {
+  // The owner is never the one locked out of his own shop.
+  const role = String(row?.role ?? '')
+  return role === 'owner' ? 0 : role === 'admin' ? 1 : 2
+}
+
+function byCreatedThenSort(a, b) {
+  const left = String(a?.created_at ?? a?.$createdAt ?? '')
+  const right = String(b?.created_at ?? b?.$createdAt ?? '')
+  if (left !== right) return left.localeCompare(right)
+  return num(a?.sort) - num(b?.sort)
+}
+
+/**
+ * What a plan's limits lock, worked out from the rows themselves rather than stored on
+ * them: the first N by their own order stay live and everything after is locked. That is
+ * what makes a downgrade bite at once, and what makes freeing a slot unlock the next row
+ * without a second write. Nothing is deleted: a downgrade is not a data loss.
+ */
+async function planLock(db, shopId) {
+  const limits = await planLimits(db, shopId)
+  const id = String(shopId ?? '')
+  const [tableRows, staffRows, itemRows] = await Promise.all([
+    db.list('shop_tables', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [500] }]),
+    db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [500] }]),
+    db.list('items', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [2000] }]),
+  ])
+  const tables = [...tableRows].sort((a, b) => num(a.table_number) - num(b.table_number))
+  const lockedTables = limits.max_tables > 0 ? tables.slice(limits.max_tables).map((row) => num(row.table_number)) : []
+  const staff = [...staffRows].sort((a, b) => staffRank(a) - staffRank(b) || byCreatedThenSort(a, b))
+  const lockedStaff = limits.max_staff > 0 ? staff.slice(limits.max_staff).map((row) => String(row.user_id)) : []
+  const items = [...itemRows].sort(byCreatedThenSort)
+  const lockedProducts = limits.max_products > 0 ? items.slice(limits.max_products).map((row) => String(row.$id ?? row.id)) : []
+  return { limits, lockedTables, lockedStaff, lockedProducts }
+}
+
+/** Only the staff half, for the check that runs on every staff operation. */
+async function lockedStaffIds(db, shopId) {
+  const limits = await planLimits(db, shopId)
+  if (!(limits.max_staff > 0)) return []
+  const rows = await db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [String(shopId ?? '')] }, { method: 'limit', values: [500] }])
+  const ordered = [...rows].sort((a, b) => staffRank(a) - staffRank(b) || byCreatedThenSort(a, b))
+  return ordered.slice(limits.max_staff).map((row) => String(row.user_id))
+}
+
 /* ---- what a plan is worth ---------------------------------------------------
    A plan is not a price with a switch next to it: it carries the features and the
    numbers the shop gets, as data on the plan row, so the platform owner changes a
@@ -1122,10 +1203,10 @@ async function shopOrdersEnabled(db, shopId) {
    nothing broke when this arrived. */
 
 const ENTITLEMENT_DEFAULTS = {
-  // menu-only: a window with a small room and one person behind it
-  menu: { orders: false, overview: false, max_tables: 5, max_staff: 1 },
-  // a paid order plan: what those plans already did, unchanged
-  paid: { orders: true, overview: true, max_tables: 0, max_staff: 0 },
+  // menu-only: a window with a small room, one person behind it, and 70 dishes
+  menu: { orders: false, overview: false, max_tables: 5, max_staff: 1, max_products: 70 },
+  // a paid order plan: what those plans already did, unchanged and uncapped
+  paid: { orders: true, overview: true, max_tables: 0, max_staff: 0, max_products: 0 },
 }
 
 function planEntitlements(plan) {
@@ -1137,9 +1218,12 @@ function planEntitlements(plan) {
   }
   const merged = { ...base, ...(stored && typeof stored === 'object' ? stored : {}) }
   merged.orders = plan?.orders_enabled !== false && merged.orders !== false
-  merged.overview = merged.overview !== false
+  // The overview counts orders. A plan that sells none has nothing to put on it, so the
+  // switch cannot be on without them: the rule lives here, not in the console's checkbox.
+  merged.overview = merged.overview !== false && merged.orders
   merged.max_tables = Math.max(0, Math.round(num(merged.max_tables ?? 0)))
   merged.max_staff = Math.max(0, Math.round(num(merged.max_staff ?? 0)))
+  merged.max_products = Math.max(0, Math.round(num(merged.max_products ?? 0)))
   return merged
 }
 
@@ -1163,6 +1247,43 @@ function graceWindow(sub, plan) {
   }
 }
 
+/** Where a shop stands with its plan today.
+ *
+ *  active  - paid and running, or no subscription row at all (a missing row is not a
+ *            downgrade: the platform never punishes a shop for not being billed yet).
+ *  grace   - expired or suspended, still inside the grace the plan carries.
+ *  past_due - the grace is over: the shop is not shown to customers any more.
+ *
+ *  The grace starts on the later of the due day and the day the status changed, so a
+ *  suspension gets its own window instead of inheriting an old due date. */
+async function shopServingState(db, shopId) {
+  const id = String(shopId ?? '')
+  const sub = id ? await db.get('shop_subscriptions', id) : null
+  if (!sub) return { state: 'active', sub: null, plan: null, grace: null }
+  const plan = sub.plan_code ? await db.get('subscription_plans', String(sub.plan_code)) : null
+  const status = String(sub.status ?? 'active')
+  if (status !== 'expired' && status !== 'suspended') return { state: 'active', sub, plan, grace: graceWindow(sub, plan) }
+  const grace = graceWindow(sub, plan)
+  const starts = [dayOnly(sub.due_on), dayOnly(sub.changed_at)].filter(Boolean).sort()
+  const start = starts.length ? starts[starts.length - 1] : null
+  if (!start) return { state: 'past_due', sub, plan, grace }
+  const ends = new Date(`${start}T00:00:00Z`)
+  ends.setUTCDate(ends.getUTCDate() + grace.grace_days)
+  const endsOn = ends.toISOString().slice(0, 10)
+  const today = tradingDate()
+  const state = today > endsOn ? 'past_due' : 'grace'
+  return { state, sub, plan, grace: { ...grace, grace_starts_on: start, grace_ends_on: endsOn } }
+}
+
+const SHOP_UNAVAILABLE_MESSAGE = 'المحل مش متاح دلوقتي. صاحبه محتاج يجدّد الاشتراك عشان المنيو ترجع.'
+
+/** The customer-facing gate: past the grace, nothing of the shop is served. */
+async function assertShopServing(db, shopId) {
+  const state = await shopServingState(db, shopId)
+  if (state.state === 'past_due') throw new ApiError('shop-unavailable', SHOP_UNAVAILABLE_MESSAGE)
+  return state
+}
+
 async function shopEntitlements(db, shopId) {
   const sub = await db.get('shop_subscriptions', String(shopId ?? ''))
   const code = sub?.plan_code ? String(sub.plan_code) : ''
@@ -1176,14 +1297,16 @@ async function shopEntitlementsView(db, { shop_id, p_shop_id, user_id }) {
   const id = String(shop_id ?? p_shop_id ?? '')
   await requireRole(db, id, user_id, null)
   const entitlements = await shopEntitlements(db, id)
-  const [staff, tables] = await Promise.all([
+  const [staff, tables, products] = await Promise.all([
     db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [200] }]),
     db.list('shop_tables', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [500] }]),
+    db.list('items', [{ method: 'equal', attribute: 'shop_id', values: [id] }, { method: 'limit', values: [2000] }]),
   ])
   return {
     ...entitlements,
     used_staff: staff.length,
     used_tables: tables.length,
+    used_products: products.length,
   }
 }
 
@@ -1235,9 +1358,11 @@ async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list
     entitlements: entitlements && typeof entitlements === 'object'
       ? JSON.stringify({
         orders: entitlements.orders !== false,
-        overview: entitlements.overview !== false,
+        // The overview needs orders to count, so it is stored off when orders are off.
+        overview: entitlements.overview !== false && entitlements.orders !== false,
         max_tables: Math.max(0, Math.round(num(entitlements.max_tables ?? 0))),
         max_staff: Math.max(0, Math.round(num(entitlements.max_staff ?? 0))),
+        max_products: Math.max(0, Math.round(num(entitlements.max_products ?? 0))),
       })
       : null,
   }
@@ -1333,7 +1458,66 @@ async function platformMarkShopPaid(db, { shop_id, plan_code, user_id }) {
   if (sub) await db.update('shop_subscriptions', String(shop_id), data)
   else await db.create('shop_subscriptions', String(shop_id), data)
   await db.create('subscription_events', newId(), { shop_id: String(shop_id), status: 'active', previous_status: sub?.status ?? null, reason: 'manual', note: null, changed_at: new Date().toISOString(), plan_code: data.plan_code, amount_egp: data.last_amount_egp, due_on: dueOn, kind: 'renewal' })
+  // A new plan can be a smaller one. Whatever no longer fits is locked now, and the shop
+  // hears about it in the console and on the phone.
+  await announcePlanLock(db, String(shop_id)).catch(() => undefined)
   return { shop_id: String(shop_id), status: 'active', due_on: dueOn }
+}
+
+/* ---- what the shop is told -------------------------------------------------
+   A downgrade locks rows the owner never asked to lose, so it says so: one row in
+   shop_notices the console shows, and the same words on the phone if a device is there. */
+
+function lockedNoticeBody(lock) {
+  const parts = []
+  if (lock.lockedTables.length) parts.push(`${lock.lockedTables.length} طاولة`)
+  if (lock.lockedStaff.length) parts.push(`${lock.lockedStaff.length} حساب`)
+  if (lock.lockedProducts.length) parts.push(`${lock.lockedProducts.length} منتج`)
+  if (!parts.length) return null
+  return `باقتك الجديدة أقل من اللي عندك، فاتقفل ${parts.join(' و')} لحد ما ترجع جوه حدود الباقة أو تفضّي مكان. `
+    + 'مفيش حاجة اتشالت: كل اللي اتقفل لسه موجود، وتقدر تفتحه لما تفضّي مكان أو ترقّي الباقة.'
+}
+
+async function announcePlanLock(db, shopId) {
+  const lock = await planLock(db, shopId)
+  const body = lockedNoticeBody(lock)
+  if (!body) return null
+  const createdAt = new Date().toISOString()
+  const id = newId()
+  await db.create('shop_notices', id, { shop_id: String(shopId), kind: 'plan-lock', body_ar: body, created_at: createdAt, read_at: null })
+  await sendToShop(db, String(shopId), {
+    title: 'حد باقتك اتغيّر',
+    body,
+    url: `/s/${shopId}/admin/dashboard`,
+    tag: 'plan-lock',
+  }).catch(() => undefined)
+  return { id, body }
+}
+
+async function shopNotices(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const rows = await db.list('shop_notices', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [20] },
+  ])
+  return {
+    notices: rows.map((row) => ({
+      id: String(row.$id ?? row.id),
+      kind: String(row.kind ?? ''),
+      body_ar: String(row.body_ar ?? ''),
+      created_at: row.created_at ?? null,
+      read_at: row.read_at ?? null,
+    })),
+  }
+}
+
+async function shopNoticeRead(db, { notice_id, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('shop_notices', String(notice_id))
+  if (!row || String(row.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'الإشعار مش موجود.')
+  await db.update('shop_notices', String(notice_id), { read_at: new Date().toISOString() })
+  return { ok: true }
 }
 
 async function platformRejectPayment(db, { payment_id, note, user_id }) {
@@ -2640,6 +2824,15 @@ async function createProductAuto(db, { product_name, category_id, category_name,
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const name = String(product_name ?? '').trim()
   if (!name) throw new ApiError('name-required', 'No product name.')
+  // The products line is the plan's, and it is checked here: a page that hides the button
+  // is a hint, not a rule. A shop at its line removes a dish or moves up a plan.
+  const limits = await planLimits(db, shop_id)
+  if (limits.max_products > 0) {
+    const existing = await db.list('items', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }, { method: 'limit', values: [2000] }])
+    if (existing.length >= limits.max_products) {
+      throw new ApiError('product_limit', `product_limit:${limits.max_products}`)
+    }
+  }
   const list = Array.isArray(sizes) && sizes.length ? sizes : [{ size: 'كيلو', price: 0 }]
   const items = await db.list('items', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }])
   const nextSort = items.reduce((max, row) => Math.max(max, num(row.sort)), 0) + 1
@@ -3633,7 +3826,7 @@ function shopPublicRow(shop, slug) {
 }
 
 /** Everything the menu page needs, in one answer, built from the shop's own rows. */
-async function menuParts(db, shop) {
+async function menuParts(db, shop, { includeLocked = false } = {}) {
   const shopId = String(shop.$id ?? shop.id ?? '')
   const [categoryRows, itemRows, priceRows, addonRows] = await Promise.all([
     db.list('categories', [
@@ -3678,8 +3871,11 @@ async function menuParts(db, shop) {
     is_active: row.active !== false,
   }))
 
+  // A product over the plan's products line is off the customer's menu but stays in the
+  // shop's own list, marked, so the owner can see what a downgrade took out of the window.
+  const lockedProducts = new Set(includeLocked ? [] : (await planLock(db, shopId)).lockedProducts)
   const catalog = []
-  itemRows.forEach((row, itemIndex) => {
+  itemRows.filter((row) => !lockedProducts.has(String(row.$id ?? row.id))).forEach((row, itemIndex) => {
     const itemId = String(row.$id ?? row.id)
     const price = latest.get(itemId)
     const category = categories.find((entry) => entry.id === String(row.category_id ?? ''))
@@ -3737,6 +3933,7 @@ async function menuParts(db, shop) {
 async function getMenuBundle(db, { p_slug }) {
   const shop = await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  await assertShopServing(db, shop.$id ?? shop.id)
   const parts = await menuParts(db, shop)
   const shopRow = shopPublicRow(shop, p_slug)
   shopRow.orders_enabled = await shopOrdersEnabled(db, shop.$id ?? shop.id)
@@ -3752,12 +3949,14 @@ async function getMenuBundle(db, { p_slug }) {
 async function getShopBySlug(db, { p_slug }) {
   const shop = await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  await assertShopServing(db, shop.$id ?? shop.id)
   return shopPublicRow(shop, p_slug)
 }
 
 async function getMenuCatalogV2(db, { p_shop_id, p_slug }) {
   const shop = p_shop_id ? await shopBySlugRow(db, p_shop_id) : await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  await assertShopServing(db, shop.$id ?? shop.id)
   const parts = await menuParts(db, shop)
   return parts.catalog
 }
@@ -3766,6 +3965,7 @@ async function getMenuCatalogV2(db, { p_shop_id, p_slug }) {
 async function getMenuCategories(db, { p_shop_id, p_slug }) {
   const shop = p_shop_id ? await shopBySlugRow(db, p_shop_id) : await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
+  await assertShopServing(db, shop.$id ?? shop.id)
   const parts = await menuParts(db, shop)
   return parts.categories.filter((category) => category.is_active)
 }
@@ -3776,14 +3976,19 @@ async function getShopStateBySlug(db, { p_slug }) {
   const shop = await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
   const shopId = String(shop.$id ?? shop.id ?? '')
-  const sub = await db.get('shop_subscriptions', shopId)
-  const raw = String(sub?.status ?? 'active')
+  const serving = await shopServingState(db, shopId)
+  const raw = String(serving.sub?.status ?? 'active')
   const status = ['active', 'expired', 'suspended'].includes(raw) ? raw : 'expired'
+  // The grace still shows the shop; past it the shop is not served at all.
+  const available = shop.active !== false && serving.state !== 'past_due'
   return {
     shop_id: shopId,
     subscription_status: status,
+    state: serving.state,
+    available,
+    grace_ends_on: serving.grace?.grace_ends_on ?? null,
     is_active: shop.active !== false && status === 'active',
-    orders_enabled: await shopOrdersEnabled(db, shopId),
+    orders_enabled: available ? await shopOrdersEnabled(db, shopId) : false,
   }
 }
 
@@ -3908,6 +4113,8 @@ const HANDLERS = {
   platform_confirm_payment: platformConfirmPayment,
   platform_mark_shop_paid: platformMarkShopPaid,
   platform_reject_payment: platformRejectPayment,
+  shop_notices: shopNotices,
+  shop_notice_read: shopNoticeRead,
   platform_payment_channels: platformPaymentChannels,
   platform_save_payment_channel: savePaymentChannel,
   get_shop_billing: shopBilling,

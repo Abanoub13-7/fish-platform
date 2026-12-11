@@ -3,6 +3,7 @@ import { CartProvider } from '../context/CartContext'
 import { useShopState } from '../context/ShopContext'
 import { defaultShopPath } from '../lib/shopPath'
 import { useLanguage } from '../lib/language'
+import ShopUnavailable from './ShopUnavailable'
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +27,19 @@ export default function ShopLayout() {
         <p className="mt-2 text-sm text-c-ink-faint">{t('shopMissingBody')}</p>
         <a href={defaultShopPath()} className="mt-4 rounded-full bg-c-success px-4 py-2 text-sm font-bold text-white">{t('openMenu')}</a>
       </Centered>
+    )
+  }
+
+  // Past the grace on an expired or suspended plan the shop is not served: one plain
+  // page, no menu and no cart, and nothing that looks like a broken shop.
+  if (state.status === 'unavailable') {
+    return (
+      <ShopUnavailable
+        nameAr=""
+        nameEn={null}
+        phone={null}
+        message="المحل مش متاح دلوقتي. صاحبه محتاج يجدّد اشتراكه عشان المنيو ترجع تاني."
+      />
     )
   }
 

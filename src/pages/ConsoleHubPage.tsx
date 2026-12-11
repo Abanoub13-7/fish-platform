@@ -24,6 +24,7 @@ import { getDeliveryOrderInfo } from '../lib/delivery'
 import { listOrders, listOrderArchive } from '../lib/orders'
 import { listOpenTables } from '../lib/tables'
 import { previewAlertChime } from '../lib/alertSound'
+import { shopServing } from '../lib/shopRecord'
 import { pushDevices, sendTestPush } from '../lib/push'
 
 /**
@@ -65,6 +66,9 @@ export default function ConsoleHubPage() {
   const [devices, setDevices] = useState<{ configured: boolean; devices: number } | null>(null)
   const [testing, setTesting] = useState(false)
   const [testNote, setTestNote] = useState<string | null>(null)
+  // The plan's standing with the platform, and anything the platform told the shop.
+  const [serving, setServing] = useState<{ state: 'active' | 'grace' | 'past_due'; grace_ends_on: string | null } | null>(null)
+  const [notice, setNotice] = useState<{ id: string; body_ar: string } | null>(null)
   // The counts this phone last read, so the hub opens on them with no connection.
   const copy = useAdminCopy<HubCopy>('hub', shop.id, userId)
 
@@ -104,7 +108,7 @@ export default function ConsoleHubPage() {
         }),
         listOrderArchive({}, 0, 1).then((result) => result.total),
         listOpenTables().then((rows) => rows.length),
-        staffList(shop.id).then((rows) => rows.length),
+        staffList(shop.id).then((list) => list.staff.length),
       ])
       if (cancelled) return
       const next = {
@@ -129,6 +133,25 @@ export default function ConsoleHubPage() {
 
   // The device count is only worth asking for on a plan that sells orders: a menu-only
   // shop has nothing to be notified about, and the row is hidden there.
+  useEffect(() => {
+    if (!allowed) return
+    let cancelled = false
+    shopServing(shop.id)
+      .then((value) => {
+        if (cancelled || !value) return
+        setServing({ state: value.state, grace_ends_on: value.available ? null : value.grace_ends_on })
+      })
+      .catch(() => undefined)
+    backend.call<{ notices?: { id: string; body_ar: string; read_at?: string | null }[] }>('shop_notices', { p_shop_id: shop.id })
+      .then(({ data }) => {
+        if (cancelled) return
+        const unread = (data?.notices ?? []).find((row) => !row.read_at)
+        setNotice(unread ? { id: unread.id, body_ar: unread.body_ar } : null)
+      })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [allowed, shop.id])
+
   useEffect(() => {
     if (!allowed || !ordersEnabled) return
     let cancelled = false
@@ -241,6 +264,50 @@ export default function ConsoleHubPage() {
           subtitle={`كل أقسام ${shop.name_ar} في مكان واحد. اختار القسم اللي محتاجه.`}
         />
 
+        {serving?.state === 'past_due' && (
+          <div className="mb-2 rounded-2xl border border-c-danger/50 bg-c-danger/10 px-3.5 py-3">
+            <p className="text-[13px] font-extrabold text-c-danger-ink">الاشتراك خلص، والمحل مش ظاهر للعملاء</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-soft">
+              المنيو مش بتفتح للناس لحد ما تسدد أو ترقّي الباقة. بياناتك ومحلك زي ما هما.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Link to={p('admin/subscription')} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg">
+                جدّد الاشتراك
+              </Link>
+              <Link to={p('admin/subscription')} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-c-accent/50 px-3 text-[12px] font-extrabold text-c-accent-ink">
+                شوف الباقات
+              </Link>
+            </div>
+          </div>
+        )}
+        {serving?.state === 'grace' && (
+          <div className="mb-2 rounded-2xl border border-c-accent/40 bg-c-accent/10 px-3.5 py-3">
+            <p className="text-[13px] font-extrabold text-c-accent-ink">اشتراكك خلص، وفاضل فترة السماح</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-soft">
+              المحل لسه ظاهر للعملاء لحد {serving.grace_ends_on ?? 'آخر يوم سماح'}. بعد كده بيقف لحد ما تجدّد.
+            </p>
+            <Link to={p('admin/subscription')} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg">
+              جدّد الاشتراك
+            </Link>
+          </div>
+        )}
+        {notice && (
+          <div className="mb-2 rounded-2xl border border-clay-500/40 bg-clay-500/10 px-3.5 py-3">
+            <p className="text-[13px] font-extrabold text-c-accent-soft">من إدارة المنصة</p>
+            <p className="mt-1 text-[12px] leading-6 text-c-ink-soft">{notice.body_ar}</p>
+            <button
+              type="button"
+              onClick={() => {
+                const id = notice.id
+                setNotice(null)
+                void backend.call('shop_notice_read', { p_notice_id: id, p_shop_id: shop.id })
+              }}
+              className="mt-2 inline-flex min-h-9 items-center rounded-xl border border-c-accent/40 px-3 text-[12px] font-extrabold text-c-accent-ink"
+            >
+              تمام
+            </button>
+          </div>
+        )}
         {!ordersEnabled && (
           <div className="mb-2 rounded-2xl border border-c-accent/40 bg-c-accent/10 px-3.5 py-3">
             <p className="text-[13px] font-extrabold text-c-accent-ink">باقتك منيو للعرض بس</p>

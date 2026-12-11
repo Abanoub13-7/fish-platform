@@ -916,6 +916,8 @@ export interface PlanEntitlements {
   max_tables: number
   /** Staff accounts including the owner. 0 means the plan sets no cap. */
   max_staff: number
+  /** Products on the menu. 0 means the plan sets no cap. */
+  max_products: number
 }
 
 /** The shop's own entitlements and how much of each it already uses. */
@@ -924,6 +926,7 @@ export async function shopEntitlements(shopId: string): Promise<PlanEntitlements
   plan_name_ar: string | null
   used_staff: number
   used_tables: number
+  used_products: number
 }> {
   const { data, error } = await backend.call('shop_entitlements', { p_shop_id: shopId })
   if (error) throw new Error(error.message)
@@ -932,6 +935,7 @@ export async function shopEntitlements(shopId: string): Promise<PlanEntitlements
     plan_name_ar: string | null
     used_staff: number
     used_tables: number
+    used_products: number
   }
 }
 

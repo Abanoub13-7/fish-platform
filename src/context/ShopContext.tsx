@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useLocation, useMatch } from 'react-router-dom'
 import { DEFAULT_SHOP_ID, setActiveShopId } from '../lib/shop'
 import { isValidSlug, shopPath } from '../lib/shopPath'
-import { loadShop, shopToConfig, type Shop } from '../lib/shopRecord'
+import { loadShop, shopServing, shopToConfig, type Shop } from '../lib/shopRecord'
 import { shopSubscriptionBySlug, type ShopSubscriptionSnapshot } from '../lib/platform'
 import type { StoreConfig } from '../config/store'
 import { useLanguage } from '../lib/language'
@@ -17,6 +17,7 @@ type ShopState =
   | { status: 'loading'; slug: string }
   | { status: 'ready'; slug: string; shop: Shop; config: StoreConfig }
   | { status: 'missing'; slug: string }
+  | { status: 'unavailable'; slug: string }
   | { status: 'error'; slug: string }
 
 interface ShopContextValue {
@@ -58,9 +59,15 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       return
     }
     setState({ status: 'loading', slug })
-    void Promise.all([loadShop(slug), shopSubscriptionBySlug(slug).catch(() => null)]).then(([result, sub]) => {
+    void Promise.all([loadShop(slug), shopSubscriptionBySlug(slug).catch(() => null), shopServing(slug).catch(() => null)]).then(([result, sub, serving]) => {
       if (cancelled) return
       setSubscription(sub)
+      // Past the grace the shop is not served at all: one plain page for the customer,
+      // whatever the menu cache on this phone still remembers.
+      if (serving && serving.available === false) {
+        setState({ status: 'unavailable', slug })
+        return
+      }
       if (result.status === 'found') {
         setActiveShopId(result.shop.id)
         setState({ status: 'ready', slug, shop: result.shop, config: shopToConfig(result.shop) })

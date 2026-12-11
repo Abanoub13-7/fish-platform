@@ -81,8 +81,8 @@ export default function AdminPricePage() {
       <Message>
         <ShieldAlert className="mx-auto mb-3 h-8 w-8 text-[#c5683e]" aria-hidden="true" />
         <p>هذا القسم مخصص لحسابات الإدارة فقط</p>
-        <Link to={p('barista')} className="mt-4 inline-flex rounded-full bg-c-bg-deep px-4 py-2 font-bold text-white">
-          العودة للوحة الطلبات
+        <Link to={p('admin/dashboard')} className="mt-4 inline-flex rounded-full bg-c-bg-deep px-4 py-2 font-bold text-white">
+          العودة للوحة التحكم
         </Link>
       </Message>
     )

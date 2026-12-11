@@ -24,6 +24,8 @@ export default function StaffPage() {
   const [role, setRole] = useState<ShopRole | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [members, setMembers] = useState<StaffMember[]>([])
+  // The plan's staff line, as the server states it: 0 means the plan sets no cap.
+  const [maxStaff, setMaxStaff] = useState(0)
   const [invites, setInvites] = useState<{ id: string; email: string; role: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -38,10 +40,11 @@ export default function StaffPage() {
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const rows = await staffList(shop.id)
-      setMembers(rows)
+      const list = await staffList(shop.id)
+      setMembers(list.staff)
+      setMaxStaff(list.maxStaff)
       setError(null)
-      copy.save({ members: rows, role, canManage: true })
+      copy.save({ members: list.staff, role, canManage: true })
       setInvites(await shopStaffInvites(shop.id).catch(() => []))
     } catch (err) {
       // The last team this phone saw, with the time it was read.
@@ -173,6 +176,15 @@ export default function StaffPage() {
       />
       <ConsoleSectionNav current="staff" />
 
+      {maxStaff > 0 && (
+        <p className="mb-3 rounded-xl border border-white/10 bg-white/[0.045] px-4 py-3 text-[12px] font-bold leading-6 text-[rgba(238,246,234,0.7)]">
+          باقتك بتسمح بـ{maxStaff} {maxStaff === 1 ? 'حساب واحد' : 'حسابات'}، وعندك {members.length}.
+          {members.length > maxStaff
+            ? ' الزيادة متوقفة لحد ما تفضّي مكان أو ترقّي الباقة: مفيش حساب هيتشال من غير موافقتك.'
+            : ''}
+        </p>
+      )}
+
       <p className="mb-3 rounded-xl border border-white/10 bg-white/[0.045] px-4 py-3 text-xs leading-6 text-[rgba(238,246,234,0.7)]">
         صاحب المحل والمدير بيقروا كل حاجة ويعدّلوا المنيو والأسعار والموظفين. الباريستا بيشوف الطلبات ويحرّكها بس.
         صاحب المحل الوحيد في المحل مينفعش يتشال — ضيف صاحب محل تاني الأول.
@@ -208,6 +220,11 @@ export default function StaffPage() {
           <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-c-ink-soft bg-white/[0.045] px-4 py-3">
             <div className="min-w-0">
               <p dir="ltr" className="truncate text-sm font-bold">{member.email ?? member.user_id}</p>
+              {member.locked && (
+                <p className="mt-0.5 inline-flex rounded-full border border-clay-500/50 bg-clay-500/15 px-2 py-0.5 text-[11px] font-extrabold text-c-accent-soft">
+                  متوقف: زيادة عن باقتك
+                </p>
+              )}
               {!canChange && <p className="mt-0.5 text-xs text-[rgba(238,246,234,0.6)]">{ROLE_AR[member.role] ?? member.role}</p>}
             </div>
             {canChange ? (
