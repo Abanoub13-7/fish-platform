@@ -42,6 +42,9 @@ export async function signInBarista(email: string, password: string): Promise<Se
               : ` — فاضل ${left} محاولات`
         throw new OrderError(`بيانات الدخول غير صحيحة${tail}`, 'bad_credentials')
       }
+      if (error.code === 'session-not-stored') {
+        throw new OrderError('تم الدخول، بس المتصفح ده مش قادر يحفظ الجلسة. جرّب من متصفح تاني أو من غير وضع التخفي.', 'session-not-stored')
+      }
       if (error.code === 'not-connected') {
         throw new OrderError('الخادم غير موصول بعد', 'not-connected')
       }

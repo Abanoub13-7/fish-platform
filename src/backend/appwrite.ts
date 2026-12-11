@@ -700,8 +700,11 @@ export function createAppwriteBackend(): Backend {
         } catch (error) {
           throw new AuthError(describe(error), 'bad-credentials')
         }
+        // Past this line the password was accepted. A follow-up read that cannot see the
+        // session is a storage problem in this browser, never a wrong password, so it
+        // gets its own code and its own sentence instead of the credentials one.
         const session = await sessionFromAccount()
-        if (!session) throw new AuthError('no-session', 'bad-credentials')
+        if (!session) throw new AuthError('session-not-stored', 'session-not-stored')
         emit(session)
         return session
       },

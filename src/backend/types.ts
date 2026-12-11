@@ -135,7 +135,7 @@ export interface Backend {
 
 /** A sign-in the page is expected to explain, not crash on. */
 export class AuthError extends Error {
-  code: 'bad-credentials' | 'locked' | 'not-connected' | 'unreachable'
+  code: 'bad-credentials' | 'locked' | 'not-connected' | 'unreachable' | 'session-not-stored'
   retryAfter?: number
   attemptsLeft?: number
 
