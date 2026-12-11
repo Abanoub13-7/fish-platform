@@ -378,6 +378,14 @@ export default function MenuPage() {
         </div>
       )}
 
+      {!ordersEnabled && (
+        <div dir="rtl" className="mx-auto mt-3 max-w-3xl px-3">
+          <p className="rounded-2xl border border-line bg-paper-97 px-4 py-3 text-center text-[13px] font-bold leading-6 text-ink">
+            المنيو ده للعرض بس. الطلبات مش متاحة في المحل ده دلوقتي.
+          </p>
+        </div>
+      )}
+
       {categories.length > 0 && <CategoryNav categories={categories} activeId={activeId} onSelect={scrollToSection} />}
 
 
@@ -469,14 +477,6 @@ export default function MenuPage() {
 
         <StoreInfo />
       </main>
-
-      {!ordersEnabled && (
-        <div dir="rtl" className="mx-auto mt-4 max-w-3xl px-3">
-          <p className="rounded-2xl border border-line bg-paper-97 px-4 py-3 text-center text-[13px] font-bold leading-6 text-ink">
-            المنيو ده للعرض بس. الطلبات مش متاحة في المحل ده دلوقتي.
-          </p>
-        </div>
-      )}
 
       <Footer />
 
