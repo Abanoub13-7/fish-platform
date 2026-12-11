@@ -81,7 +81,7 @@ function cookiesFrom(headers: Headers): string[] {
   return single ? [single] : []
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url)
   // The rewrite hands the rest of the path over as ?__p=…; the API's own query string is
   // kept as it is, because Appwrite reads it.
@@ -136,3 +136,9 @@ export default async function handler(request: Request): Promise<Response> {
 
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders })
 }
+
+/**
+ * Web-standard handler. A bare `export default function (request)` is read by the Node
+ * runtime as `(req, res)` and fails on the first line, so the shape is named explicitly.
+ */
+export default { fetch: handle }
