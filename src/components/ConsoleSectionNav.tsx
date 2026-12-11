@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { useShopPath } from '../context/ShopContext'
+import { useShopOrdersEnabled, useShopPath } from '../context/ShopContext'
+import { useShopPlan } from './PlanNotIncluded'
 
 /**
  * The strip under a console page's header: the pages that make up «لوحة التحكم»,
@@ -22,6 +23,15 @@ const PAGES: { key: ConsoleSectionKey; path: string; label: string }[] = [
 
 export default function ConsoleSectionNav({ current, back = true }: { current: ConsoleSectionKey; back?: boolean }) {
   const p = useShopPath()
+  // The strip is the section's own map, so it follows the plan exactly as the hub does:
+  // a link to a page the plan does not include is a link to a locked screen.
+  const plan = useShopPlan()
+  const ordersEnabled = useShopOrdersEnabled()
+  const pages = PAGES.filter((page) => {
+    if (page.key === 'overview') return plan?.overview !== false
+    if (page.key === 'day' || page.key === 'all') return ordersEnabled
+    return true
+  })
   return (
     <nav aria-label="أقسام لوحة التحكم" className="mb-4">
       {back && (
@@ -34,7 +44,7 @@ export default function ConsoleSectionNav({ current, back = true }: { current: C
         </Link>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        {PAGES.map((page) => {
+        {pages.map((page) => {
           const active = page.key === current
           return (
             <Link

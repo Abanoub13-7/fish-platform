@@ -48,7 +48,7 @@ export default function TableCountDialog({
         </div>
 
         <p className="mt-2 text-[13px] leading-6 text-muted-50">
-          الطاولات دي هتتشال خالص، والكود بتاعها مش هيشتغل بعد كده: {list(remove)}.
+          هتتشال {tablePhrase(remove.length)} خالص، والكود بتاعها مش هيشتغل بعد كده: {list(remove)}.
         </p>
         {kept.length > 0 && (
           <p className="mt-2 text-[13px] leading-6 text-muted-50">

@@ -61,7 +61,10 @@ export default function AdminTablesPage() {
       setLimit(ceiling)
       const tokenRows = await listTableTokens(shop.id)
       setTokens(Object.fromEntries(tokenRows.map((row) => [String(row.table_number), row.access_token])))
-      setCount((current) => (current === '' ? String(ceiling == null ? rows.length : Math.min(rows.length, ceiling)) : current))
+      // The field shows the shop's real count, even when the plan allows fewer: a field
+      // that opened on the plan's cap told the owner he had 5 tables while six were on
+      // the floor, and one save would have deleted the sixth without him asking.
+      setCount((current) => (current === '' ? String(rows.length) : current))
       setError(null)
       copy.save({ tables: rows, tokens: Object.fromEntries(tokenRows.map((row) => [String(row.table_number), row.access_token])), role, canManage: true })
     } catch (err) {
@@ -113,6 +116,15 @@ export default function AdminTablesPage() {
     const parsed = Number.parseInt(count, 10)
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 200) {
       setError('اكتب عدد من 0 إلى 200')
+      return
+    }
+    // Same number as the shop already has: nothing to save, so nothing is sent. This is
+    // the press that used to go to the server and come back as a limit error.
+    if (parsed === tables.length) return
+    // Over the plan's cap the field only goes down. Raising it would be a save the server
+    // refuses anyway, and saying so here is kinder than a refused request.
+    if (limit !== null && parsed > limit && tables.length > limit) {
+      setError(`الباقة بتسمح بـ${limit} طاولات، وعندك ${tables.length}. الخانة دي بتقلّل العدد بس.`)
       return
     }
     // The platform's ceiling, said the same way the server would say it.
@@ -220,6 +232,10 @@ export default function AdminTablesPage() {
   if (checking) return <div className="min-h-screen bg-c-bg"><StaffNav /><p className="px-4 py-10 text-center text-sm font-bold text-white/60">جارٍ التحقق…</p></div>
 
   const manager = canManage
+  // More tables than the plan allows is a state the owner has to see as it is, not as the
+  // plan would prefer it: the count is what is on the floor, and the cap is a mark on it.
+  const overCap = limit !== null && tables.length > limit
+  const excess = overCap ? tables.length - (limit ?? 0) : 0
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
@@ -249,13 +265,20 @@ export default function AdminTablesPage() {
         {manager && (
           <>
             <section className="mt-5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 shadow-sm">
-              <label htmlFor="table-count" className="block text-[13px] font-extrabold text-white">عدد الطاولات</label>
+              <span className="flex flex-wrap items-center gap-2">
+                <label htmlFor="table-count" className="block text-[13px] font-extrabold text-white">عدد الطاولات</label>
+                {overCap && (
+                  <span className="rounded-full border border-clay-500/50 bg-clay-500/15 px-2 py-0.5 text-[11px] font-extrabold text-c-accent-soft">
+                    أعلى من الباقة
+                  </span>
+                )}
+              </span>
               {limit !== null && (
                 <p className="mt-1 text-[11px] font-bold text-white/50">الحد الأقصى اللي حددته المنصة {limit} طاولة</p>
               )}
-              {limit !== null && tables.length > limit && (
-                <p className="mt-2 rounded-xl border border-c-accent/40 bg-c-accent/[0.08] px-3 py-2 text-[12px] font-bold leading-6 text-c-accent-ink">
-                  عندك {tables.length} طاولات وباقتك بتسمح بـ{limit}. مفيش طاولة هتتشال من غير موافقتك: نزّل العدد لـ{limit} من الخانة اللي تحت عشان تفضل جوه الباقة.
+              {overCap && (
+                <p className="mt-2 rounded-xl border border-clay-500/40 bg-clay-500/10 px-3 py-2 text-[12px] font-bold leading-6 text-c-accent-soft">
+                  عندك {tables.length} طاولات وباقتك بتسمح بـ{limit}، يعني {excess === 1 ? 'طاولة واحدة زيادة' : `${excess} طاولات زيادة`}. مفيش طاولة هتتشال من غير موافقتك: نزّل العدد لـ{limit} من الخانة اللي تحت، وهنسألك قبل ما نشيل حاجة.
                 </p>
               )}
               <div className="mt-2 flex items-stretch gap-2">
@@ -264,15 +287,15 @@ export default function AdminTablesPage() {
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  max={limit ?? 200}
+                  max={overCap ? tables.length : (limit ?? 200)}
                   value={count}
                   onChange={(event) => setCount(event.target.value)}
-                  className="h-11 w-24 rounded-xl border border-white/10 bg-c-bg px-3 text-center text-base font-bold text-white outline-none focus:border-brand"
+                  className={`h-11 w-24 rounded-xl border bg-c-bg px-3 text-center text-base font-bold text-white outline-none focus:border-brand ${overCap ? 'border-clay-500/60' : 'border-white/10'}`}
                 />
                 <button
                   type="button"
                   onClick={() => void handleSaveCount()}
-                  disabled={busy}
+                  disabled={busy || Number.parseInt(count, 10) === tables.length}
                   className="h-11 flex-1 rounded-xl bg-c-accent px-4 text-sm font-extrabold text-c-bg active:scale-[0.99] disabled:opacity-50"
                 >
                   حفظ العدد
