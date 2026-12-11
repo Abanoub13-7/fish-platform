@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext'
 import SizeSelector from './SizeSelector'
 import { MAX_QUANTITY } from '../context/CartContext'
 import { useLanguage } from '../lib/language'
+import { useShopOrdersEnabled } from '../context/ShopContext'
 
 interface ProductCardProps {
   product: Product
@@ -89,6 +90,8 @@ function ChipGroup({ label, requiredLabel, missing, options, value, onPick }: Ch
 
 function ProductCard({ product }: ProductCardProps) {
   const { addLine, addonsForProduct } = useCart()
+  // On a menu-only shop the card is a picture and a price: nothing to open, nothing to add.
+  const ordersEnabled = useShopOrdersEnabled()
   const { t, pick, money, lang } = useLanguage()
   const L = (ar: string, en: string) => (lang === 'en' ? en : ar)
   const [selectedSize, setSelectedSize] = useState(product.sizes[0]?.label ?? '')
@@ -213,7 +216,7 @@ function ProductCard({ product }: ProductCardProps) {
           <ChevronDown className={'h-4 w-4 text-muted-61 transition-transform duration-200 ease-out motion-reduce:transition-none ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
         </span>
       </button>
-      <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+      <div className={`${ordersEnabled ? 'grid' : 'hidden'} transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
         <div className="overflow-hidden"><div className={"flex flex-col gap-2.5 border-t border-paper-90 px-3 pb-3 pt-2.5 transition-transform duration-200 ease-out motion-reduce:transition-none " + (expanded ? 'translate-y-0' : '-translate-y-1')}>
         <div className="min-w-0">
             {product.ingredients && (

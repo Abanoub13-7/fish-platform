@@ -338,6 +338,8 @@ export interface ShopSubscriptionSnapshot {
   shop_id: string
   subscription_status: SubscriptionStatus
   is_active: boolean
+  /** False on a menu-only plan: the menu is a window and the server refuses orders. */
+  orders_enabled?: boolean
 }
 
 /**
@@ -656,6 +658,8 @@ export async function platformSaveShopPosterLayout(shopId: string, layout: unkno
 export interface SubscriptionPlan {
   code: string
   name_ar: string
+  /** False on a menu-only plan: the menu is a window and the server refuses orders. */
+  orders_enabled?: boolean
   name_en?: string | null
   months: number
   price_egp: number

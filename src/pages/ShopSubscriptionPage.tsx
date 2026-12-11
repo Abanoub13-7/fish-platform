@@ -4,6 +4,7 @@ import { BadgeCheck, Banknote, Clock, RefreshCw, Send, X } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader, PANEL } from '../components/console'
 import { getBaristaSession } from '../lib/baristaAuth'
+import { useShopOrdersEnabled } from '../context/ShopContext'
 import { amIPlatformAdmin, shopAccess, type ShopRole } from '../lib/staff'
 import { useShop } from '../context/ShopContext'
 import { backend } from '../backend'
@@ -68,6 +69,8 @@ function day(value: string | null | undefined): string {
 }
 
 export default function ShopSubscriptionPage() {
+  // Menu-only plan: the page says so before anything is paid.
+  const ordersEnabled = useShopOrdersEnabled()
   const shop = useShop()
   const navigate = useNavigate()
   const [checking, setChecking] = useState(true)
@@ -338,6 +341,15 @@ export default function ShopSubscriptionPage() {
         )}
 
         {/* Asking for a plan. Hidden while a request waits, because a second one is refused. */}
+        {!ordersEnabled && (
+          <div className={`${PANEL} mb-3 border-[#fc7c01]/40`}>
+            <p className="text-[13px] font-extrabold text-[#ffd8a8]">باقتك الحالية منيو للعرض بس</p>
+            <p className="mt-1 text-[12px] leading-5 text-[#cfe0f5]">
+              المنيو شغال والأسعار بتظهر، بس العملاء مش بيقدروا يطلبوا. اختار باقة فيها طلبات من تحت، والطلبات هتشتغل أول ما الدفعة تتأكد.
+            </p>
+          </div>
+        )}
+
         {!pending && (
           <div className={`${PANEL} mb-3`}>
             <p className="text-[13.5px] font-extrabold text-[#eef3fb]">اطلب باقة</p>
@@ -372,6 +384,11 @@ export default function ShopSubscriptionPage() {
                     </span>
                     {(plan.features_ar ?? []).length > 0 && (
                       <span className="mt-1.5 block text-[11.5px] leading-5 text-[#9fb3cf]">{(plan.features_ar ?? []).join(' · ')}</span>
+                    )}
+                    {plan.orders_enabled === false && (
+                      <span className="mt-1.5 block rounded-lg bg-[#ffb35c]/10 px-2 py-1 text-[11.5px] font-extrabold leading-5 text-[#ffb35c]">
+                        منيو للعرض بس — من غير سلة ومن غير طلبات
+                      </span>
                     )}
                   </button>
                 )

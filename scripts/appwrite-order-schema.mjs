@@ -283,6 +283,8 @@ async function main() {
   // Columns added to tables that already existed. Idempotent like everything above.
   const extra = [
     { table: 'items', column: bool('seasonal_price') },
+    // A plan can be menu-only: the flag the order function reads on every request.
+    { table: 'subscription_plans', column: bool('orders_enabled') },
   ]
   for (const step of extra) {
     console.log(`\n${step.table}.${step.column.key}`)

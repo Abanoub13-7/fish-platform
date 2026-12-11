@@ -120,6 +120,18 @@ export function useShopSubscription(): ShopSubscriptionSnapshot | null {
   return useShopContext().subscription
 }
 
+/**
+ * Whether this shop may take an order right now.
+ *
+ * True unless the shop's plan says otherwise, and true while the answer is still on its
+ * way: a slow network must never turn a selling shop into a menu-only one. The server
+ * checks the same fact again on every order, so this only decides what the page shows.
+ */
+export function useShopOrdersEnabled(): boolean {
+  const subscription = useShopContext().subscription
+  return subscription?.orders_enabled !== false
+}
+
 /** Loading / ready / missing / error state of the current shop. */
 export function useShopState(): ShopState & { retry: () => void } {
   const { state, retry } = useShopContext()

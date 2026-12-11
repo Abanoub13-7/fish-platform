@@ -82,6 +82,9 @@ async function sessionById(db, sessionId) {
 /** The guest's order. Table session required, prices recomputed here, never trusted from the page. */
 async function createOrder(db, { shop_id, table_session_id, items, notes }) {
   if (!shop_id) throw new ApiError('shop-required', 'No shop.')
+  // A menu-only shop never sells, and hiding the button is not enough: the refusal lives
+  // here, where no page, script or stale tab can talk its way past it.
+  await assertOrdersEnabled(db, shop_id)
   const session = await sessionById(db, table_session_id)
   if (session.shop_id !== shop_id) throw new ApiError('table-required', 'That table belongs to another shop.')
   if (session.status !== 'open') throw new ApiError('table-closed', 'This table is closed.')
@@ -965,6 +968,27 @@ function dayOnly(value) { return value ? String(value).slice(0, 10) : null }
 
 /** The platform's own numbers: shops, staff, catalogue size and what the orders did.
  *  Counted from the tables themselves, so a figure is never estimated. */
+/** May this shop take an order today? Its plan says so, and a shop with no plan at all
+ *  keeps selling: a missing row is not a downgrade. Read on every request, never cached,
+ *  so moving a shop to another plan takes effect on the next click with no deploy. */
+async function shopOrdersEnabled(db, shopId) {
+  const id = String(shopId ?? '')
+  if (!id) return false
+  const sub = await db.get('shop_subscriptions', id)
+  const code = sub?.plan_code ? String(sub.plan_code) : ''
+  if (!code) return true
+  const plan = await db.get('subscription_plans', code)
+  if (!plan) return true
+  return plan.orders_enabled !== false
+}
+
+const ORDERS_OFF_MESSAGE = 'المحل ده منيو للعرض بس، والطلبات مش متاحة فيه دلوقتي.'
+
+async function assertOrdersEnabled(db, shopId) {
+  if (await shopOrdersEnabled(db, shopId)) return
+  throw new ApiError('orders-off', ORDERS_OFF_MESSAGE)
+}
+
 /* ---- plans and payments ----------------------------------------------------
    The plans the platform sells and the payments waiting on a decision. A confirmation
    moves the shop to active and starts the period on the day it was paid. */
@@ -978,10 +1002,12 @@ async function platformPlans(db, { user_id }) {
     offer_note_ar: row.offer_note_ar ?? null,
     features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
     is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+    // A menu-only plan sells nothing: the menu is a window, and the server refuses orders.
+    orders_enabled: row.orders_enabled !== false,
   }))
 }
 
-async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, user_id }) {
+async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, orders_enabled, user_id }) {
   await requirePlatformAdmin(db, user_id)
   const key = String(code ?? '').trim()
   if (!key) throw new ApiError('plan-code-required', 'الباقة محتاجة كود.')
@@ -995,6 +1021,7 @@ async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list
     features_ar: Array.isArray(features_ar) ? features_ar.map(String) : null,
     is_active: is_active === undefined ? true : Boolean(is_active),
     sort_order: Math.floor(num(sort_order ?? 0)),
+    orders_enabled: orders_enabled === undefined ? true : orders_enabled !== false,
   }
   const existing = await db.get('subscription_plans', key)
   if (existing) await db.update('subscription_plans', key, data)
@@ -1312,6 +1339,7 @@ async function shopBillingOverview(db, { shop_id, user_id }) {
     months: num(row.months), price_egp: num(row.price_egp), list_price_egp: row.list_price_egp ?? null,
     offer_note_ar: row.offer_note_ar ?? null, features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
     is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+    orders_enabled: row.orders_enabled !== false,
   })
   return {
     shop_id: String(shop_id),
@@ -1812,6 +1840,7 @@ async function platformSubscriptionsBoard(db, { user_id }) {
     offer_note_ar: row.offer_note_ar ?? null,
     features_ar: Array.isArray(row.features_ar) ? row.features_ar : null,
     is_active: row.is_active !== false, sort_order: num(row.sort_order ?? 0),
+    orders_enabled: row.orders_enabled !== false,
   }))
 
   const dueSoon = boardShops.filter((shop) => shop.due_on && shop.due_on >= today && daysBetween(today, shop.due_on) <= 14).length
@@ -3308,8 +3337,10 @@ async function getMenuBundle(db, { p_slug }) {
   const shop = await shopBySlugRow(db, p_slug)
   if (!shop) throw new ApiError('not-found', 'المحل مش موجود.')
   const parts = await menuParts(db, shop)
+  const shopRow = shopPublicRow(shop, p_slug)
+  shopRow.orders_enabled = await shopOrdersEnabled(db, shop.$id ?? shop.id)
   return {
-    shop: shopPublicRow(shop, p_slug),
+    shop: shopRow,
     catalog: parts.catalog,
     categories: parts.categories,
     addons: parts.addons,
@@ -3351,6 +3382,7 @@ async function getShopStateBySlug(db, { p_slug }) {
     shop_id: shopId,
     subscription_status: status,
     is_active: shop.active !== false && status === 'active',
+    orders_enabled: await shopOrdersEnabled(db, shopId),
   }
 }
 

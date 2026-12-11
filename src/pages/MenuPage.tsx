@@ -16,7 +16,7 @@ import { ArrowDown, Bike } from 'lucide-react'
 import { getStoredCustomerOrders, forgetCustomerOrder, type StoredCustomerOrder } from '../lib/customerOrderStorage'
 import { getOrderByToken } from '../lib/orders'
 import type { OrderStatus } from '../types/order'
-import { useShopIfReady, useShopSubscription } from '../context/ShopContext'
+import { useShopIfReady, useShopOrdersEnabled, useShopSubscription } from '../context/ShopContext'
 import ShopUnavailable from '../components/ShopUnavailable'
 import TableClosed from '../components/TableClosed'
 import { useLanguage } from '../lib/language'
@@ -56,6 +56,7 @@ function isNetworkFailure(err: unknown): boolean {
 
 export default function MenuPage() {
   const subscription = useShopSubscription()
+  const ordersEnabled = useShopOrdersEnabled()
   const shop = useShopIfReady()
   // The shop's own cover when it has one. Without it the built-in photo stays, so a shop
   // that sets nothing looks exactly as before.
@@ -469,6 +470,14 @@ export default function MenuPage() {
         <StoreInfo />
       </main>
 
+      {!ordersEnabled && (
+        <div dir="rtl" className="mx-auto mt-4 max-w-3xl px-3">
+          <p className="rounded-2xl border border-line bg-paper-97 px-4 py-3 text-center text-[13px] font-bold leading-6 text-ink">
+            المنيو ده للعرض بس. الطلبات مش متاحة في المحل ده دلوقتي.
+          </p>
+        </div>
+      )}
+
       <Footer />
 
       <OrderBar />
@@ -476,10 +485,10 @@ export default function MenuPage() {
           footer stay readable instead of ending under the two buttons. */}
       <div aria-hidden="true" className="h-[calc(4.6rem+env(safe-area-inset-bottom))]" />
 
-      {!heroInView && <CartButton onOpen={() => setCartOpen(true)} />}
+      {ordersEnabled && !heroInView && <CartButton onOpen={() => setCartOpen(true)} />}
 
       {searchOpen && <SearchOverlay categories={categories} onClose={() => setSearchOpen(false)} />}
-      {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} tableSession={tableSession} />}
+      {ordersEnabled && cartOpen && <CartDrawer onClose={() => setCartOpen(false)} tableSession={tableSession} />}
 
       {ordersOpen && savedOrders.length > 0 && (
         <PreviousOrdersPanel orders={savedOrders} statuses={orderStatuses} onClose={closeOrders} />

@@ -151,3 +151,10 @@ A shop on the cheap tier sells nothing: the menu is a window, not a shop.
 - The plan page and the renewal page say before any payment that this tier has no ordering.
 - The console carries a clear upgrade action, and switching to an ordering plan restores ordering with no redeploy (the flag is read per request, never baked into a build).
 - Prove at 390 and desktop on a copy shop: the menu-only menu with the cart gone and the notice visible, the server refusing an order, then the same shop moved to an ordering plan and ordering working again. His own shop keeps whatever plan it is on.
+
+## Area 9: a menu-only plan — built
+- `subscription_plans.orders_enabled` (boolean, default true) is the flag. The order function reads it on every request through `shopOrdersEnabled`, so switching a shop's plan takes effect on the next click with no deploy and no cache to clear.
+- Server: `create_order` refuses a menu-only shop with `orders-off` and the Arabic line «المحل ده منيو للعرض بس، والطلبات مش متاحة فيه دلوقتي.»; `get_shop_state_by_slug` and `get_menu_bundle` carry `orders_enabled` so the page and the server agree on one fact.
+- Menu: the cart button and the drawer are gone, the dish card opens nothing, and one line says «المنيو ده للعرض بس. الطلبات مش متاحة في المحل ده دلوقتي.»
+- Shop subscription page: every menu-only plan says «منيو للعرض بس — من غير سلة ومن غير طلبات» before anything is paid, and a shop on that plan gets a banner at the top of the page.
+- Console hub: a banner «باقتك منيو للعرض بس» with a «ترقية الباقة» button.

@@ -17,7 +17,7 @@ import { getBaristaSession } from '../lib/baristaAuth'
 import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
 import { amIPlatformAdmin, shopAccess, staffList, type ShopRole } from '../lib/staff'
-import { useShop, useShopPath } from '../context/ShopContext'
+import { useShop, useShopOrdersEnabled, useShopPath } from '../context/ShopContext'
 import { backend } from '../backend'
 import { getDeliveryOrderInfo } from '../lib/delivery'
 import { listOrders, listOrderArchive } from '../lib/orders'
@@ -47,6 +47,8 @@ type HubCopy = { counts: { online?: number; all?: number; tables?: number; staff
 
 export default function ConsoleHubPage() {
   const p = useShopPath()
+  // A menu-only plan: the console says so where the owner starts his day, with the way out.
+  const ordersEnabled = useShopOrdersEnabled()
   const shop = useShop()
   const [role, setRole] = useState<ShopRole | null>(null)
   const [admin, setAdmin] = useState(false)
@@ -193,6 +195,22 @@ export default function ConsoleHubPage() {
           title="لوحة التحكم"
           subtitle={`كل أقسام ${shop.name_ar} في مكان واحد. اختار القسم اللي محتاجه.`}
         />
+
+        {!ordersEnabled && (
+          <div className="mb-2 rounded-2xl border border-[#fc7c01]/40 bg-[#fc7c01]/10 px-3.5 py-3">
+            <p className="text-[13px] font-extrabold text-[#ffd8a8]">باقتك منيو للعرض بس</p>
+            <p className="mt-1 text-[12px] leading-5 text-[#cfe0f5]">
+              العملاء بيشوفوا المنيو والأسعار، بس مش بيقدروا يطلبوا. لو عايز تشغّل الطلبات، اطلب باقة فيها طلبات.
+            </p>
+            <Link
+              to={p('admin/subscription')}
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]"
+            >
+              ترقية الباقة
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
 
         <div className="grid gap-2 lg:grid-cols-2">
           {rows.map((row) => {
