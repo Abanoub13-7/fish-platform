@@ -146,34 +146,6 @@ export async function getPublicDelivery(shopId = getActiveShopId()): Promise<Pub
   }
 }
 
-export async function getDeliverySettings(shopId = getActiveShopId()): Promise<DeliverySettings> {
-  const { data, error } = await backend.call('admin_get_delivery_settings', { p_shop_id: shopId })
-  if (error || !data) throw new DeliveryError('تعذر تحميل إعدادات التوصيل', error?.message)
-  const raw = data as DeliverySettings
-  return {
-    enabled: Boolean(raw.enabled),
-    name: raw.name ?? 'دليفري',
-    minimum: Number(raw.minimum ?? 0),
-    hours: raw.hours ?? {},
-    areas: Array.isArray(raw.areas) ? raw.areas : [],
-    payment_cash: raw.payment_cash !== false,
-    payment_vodafone: Boolean(raw.payment_vodafone),
-    vodafone_number: raw.vodafone_number ?? '',
-    estimate: raw.estimate ?? '',
-    latitude: raw.latitude === null || raw.latitude === undefined ? null : Number(raw.latitude),
-    longitude: raw.longitude === null || raw.longitude === undefined ? null : Number(raw.longitude),
-  }
-}
-
-export async function saveDeliverySettings(settings: DeliverySettings, shopId = getActiveShopId()): Promise<DeliverySettings> {
-  const { data, error } = await backend.call('admin_save_delivery_settings', {
-    p_shop_id: shopId,
-    p_settings: settings,
-  })
-  if (error || !data) throw new DeliveryError(refusalText(error?.message) ?? 'تعذر حفظ إعدادات التوصيل', error?.message)
-  return data as DeliverySettings
-}
-
 /**
  * Saves only the fields that changed.
  *
@@ -237,79 +209,6 @@ function refusalText(technical?: string): string | null {
   if (technical.includes('quick check')) return 'التحقق مش عدّى، جرّب تاني'
   if (technical.includes('Unknown payment method')) return 'اختار طريقة الدفع'
   return null
-}
-
-/**
- * The captcha path: the order goes through the edge function, which checks the
- * answer with Cloudflare and leaves a one-use pass the database will not accept
- * an order without. Used only when the shop's page showed the check.
- */
-async function placeDeliveryOrderWithCaptcha(
-  input: DeliveryOrderInput,
-  shopId: string,
-  items: unknown[],
-  captchaToken: string,
-): Promise<PlacedDeliveryOrder> {
-  const { data, error } = await backend.invoke('place-delivery-order', {
-    body: {
-      shop_id: shopId,
-      items,
-      name: input.name.trim(),
-      phone: input.phone.trim(),
-      address: input.address.trim(),
-      area_id: input.areaId,
-      payment: input.payment,
-      location: input.location ?? null,
-      requested_for: input.requestedFor ?? null,
-      captcha_token: captchaToken,
-    },
-  })
-  if (error) {
-    let technical = ''
-    try {
-      const response = (error as { context?: Response }).context
-      if (response && typeof response.json === 'function') {
-        const body = (await response.json()) as { message?: string }
-        technical = body?.message ?? ''
-      }
-    } catch {
-      // the function said something that was not JSON; the generic line stands
-    }
-    throw new DeliveryError(refusalText(technical) ?? 'تعذر إرسال الطلب، برجاء المحاولة تاني', technical || error.message)
-  }
-  if (!data) throw new DeliveryError('تعذر إرسال الطلب، برجاء المحاولة تاني')
-  return data as PlacedDeliveryOrder
-}
-
-export async function placeDeliveryOrder(input: DeliveryOrderInput, shopId = getActiveShopId()): Promise<PlacedDeliveryOrder> {
-  if (input.lines.length === 0) throw new DeliveryError('السلة فارغة، ضيف حاجة الأول')
-
-  const items = input.lines.map((line) => ({
-    product_id: line.productId,
-    size: line.sizeLabel,
-    quantity: line.quantity,
-    notes: line.notes,
-    addon_ids: line.addons.map((addon) => addon.id),
-  }))
-  if (input.captchaToken) {
-    return placeDeliveryOrderWithCaptcha(input, shopId, items, input.captchaToken)
-  }
-
-  const { data, error } = await backend.call('place_delivery_order', {
-    p_shop_id: shopId,
-    p_items: items,
-    p_customer_name: input.name.trim(),
-    p_customer_phone: input.phone.trim(),
-    p_customer_address: input.address.trim(),
-    p_area_id: input.areaId,
-    p_payment_method: input.payment,
-    p_customer_location: input.location ?? null,
-    p_requested_for: input.requestedFor ?? null,
-  })
-  if (error || !data) {
-    throw new DeliveryError(refusalText(error?.message) ?? 'تعذر إرسال الطلب، برجاء المحاولة تاني', error?.message)
-  }
-  return data as PlacedDeliveryOrder
 }
 
 export interface DeliveryOrderInfo {

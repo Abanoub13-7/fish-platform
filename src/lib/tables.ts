@@ -171,17 +171,6 @@ export async function listTableTokens(shopId = getActiveShopId()): Promise<{ tab
   return (data ?? []) as { table_number: number; access_token: string }[]
 }
 
-export async function openTableSession(tableNumber: number, shopId = getActiveShopId()): Promise<TableSession> {
-  const { data, error } = await backend.call('open_table_session', { p_shop_id: shopId, p_table_number: tableNumber })
-  if (error || !data) {
-    if (error?.message?.includes('Table is closed')) {
-      throw new TableError('الطاولة مقفولة، كلّم الكاشير من فضلك', error.message, 'table-closed')
-    }
-    throw new TableError('الكود مش مقروء، كلّم الكاشير من فضلك', error?.message)
-  }
-  return data as TableSession
-}
-
 /** Opens a table for new guests. Staff only: the code itself never opens one. */
 export async function staffOpenTable(tableNumber: number, shopId = getActiveShopId()): Promise<void> {
   const { error } = await backend.call('staff_open_table', { p_shop_id: shopId, p_table_number: tableNumber })

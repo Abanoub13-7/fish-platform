@@ -97,3 +97,12 @@ Prices (3): save_daily_prices, admin_set_product_seasonal_price, admin_get_next_
 Tables (1): open_table_session.
 
 Rule for each: check whether the call sits on a live path a person can take. If it is a leftover fallback behind a route the app no longer uses, the call is deleted rather than given an operation, and the deletion is noted here.
+
+### Dead calls removed (15:45)
+These sat behind no screen at all, so they were deleted rather than given an operation:
+- `place_delivery_order` (and its captcha fallback `placeDeliveryOrderWithCaptcha`): the live delivery order goes through `create_order`, and nothing called this.
+- `open_table_session`: the menu opens a table through `open_table_session_by_token`, which already exists.
+- `admin_get_delivery_settings`, `admin_save_delivery_settings`: the settings screen that read them is gone; the live one is `admin_patch_delivery_settings`.
+- `admin_get_next_product_id`: nothing asked for it.
+
+Left to build, and each one is reachable from a screen that is already in the app: delivery (4: list_order_delivery_info, public_delivery_settings, public_delivery_tracking, staff_confirm_delivery_order, admin_patch_delivery_settings), drivers (6), platform caps (5), security (6), public menu (5), prices (2), tables (1).
