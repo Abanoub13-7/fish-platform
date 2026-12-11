@@ -82,6 +82,7 @@ const ORDER_LAYER = new Set([
   'admin_set_product_addons',
   'admin_set_addon_english',
   'get_menu_addon_rules',
+  'get_menu_addon_rules_admin',
   'admin_table_count_preview',
   'admin_move_menu_category',
   'admin_set_category_english',
@@ -250,6 +251,8 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, id: p.p_id, name_en: p.p_name_en }
     case 'get_menu_addon_rules':
       return { slug: p.p_slug }
+    case 'get_menu_addon_rules_admin':
+      return { slug: p.p_shop_id }
     case 'admin_table_count_preview':
       return { shop_id: p.p_shop_id, count: p.p_count }
     case 'admin_move_menu_category':
@@ -540,13 +543,6 @@ export function createAppwriteBackend(): Backend {
               written += 1
             }
             return ok({ saved: written, date } as unknown as T)
-          }
-          case 'get_menu_addons':
-          case 'get_menu_addon_rules':
-          case 'get_menu_addon_rules_admin':
-          case 'get_product_addons_admin': {
-            // Phase 1 has no add-on tables; the menu simply has none.
-            return ok([] as unknown as T)
           }
           default: {
             // The order layer is one function with a router inside it, so these names are

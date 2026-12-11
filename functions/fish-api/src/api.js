@@ -127,6 +127,12 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
     { method: 'limit', values: [500] },
   ])
   const addonById = new Map(addonRows.map((row) => [String(row.$id), row]))
+  // The shop's add-on rules: a blocked size never carries add-ons, and a product can drop
+  // an add-on for one of its sizes. The page hides them; this refuses them.
+  const addonSettings = addonSettingsOf(await addonSettingsRow(db, shop_id))
+  const blockedSizes = new Set(addonSettings.blocked_sizes.map((size) => String(size)))
+  const productRuleRows = await productAddonRows(db, shop_id)
+  const productRuleByKey = new Map(productRuleRows.map((row) => [`${String(row.product_id)}__${String(row.addon_id)}`, row]))
   const unitById = new Map(shopItems.map((item) => [String(item.$id), String(item.unit ?? '')]))
   const piasters = (value) => Math.round(num(value) * 100)
   const quarter = (value) => Math.round(num(value) * 4) / 4
@@ -158,6 +164,17 @@ async function createOrder(db, { shop_id, table_session_id, items, notes }) {
     for (const pick of chosen) {
       const row = addonById.get(String(pick.id ?? pick.addon_id ?? ''))
       if (!row || row.active === false) continue
+      const lineSize = String(line.size ?? '')
+      if (blockedSizes.has(lineSize)) {
+        throw new ApiError('addons-blocked-size', `الإضافات مش متاحة على مقاس ${lineSize} في المحل ده.`)
+      }
+      const rule = productRuleByKey.get(`${productId}__${String(row.$id)}`)
+      if (rule) {
+        const allowedSizes = Array.isArray(rule.allowed_sizes) ? rule.allowed_sizes.map(String) : null
+        if (rule.allowed === false || (allowedSizes && !allowedSizes.includes(lineSize))) {
+          throw new ApiError('addon-not-allowed', `الإضافة «${String(row.name_ar ?? '')}» مش متاحة على مقاس ${lineSize} للصنف ده.`)
+        }
+      }
       const count = Math.max(1, Math.floor(num(pick.quantity ?? pick.qty ?? 1)))
       const unit = piasters(row.price)
       addons.push({ id: String(row.$id), name: String(row.name_ar ?? ''), name_en: row.name_en ?? null, price: unit / 100, quantity: count })
@@ -1758,6 +1775,7 @@ const HANDLERS = {
   admin_set_product_addons: saveProductAddons,
   admin_set_addon_english: setAddonEnglish,
   get_menu_addon_rules: menuAddonRules,
+  get_menu_addon_rules_admin: menuAddonRules,
   admin_table_count_preview: tableCountPreview,
   admin_create_menu_addon: createAddon,
   admin_update_menu_addon: updateAddon,
