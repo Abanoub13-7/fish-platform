@@ -163,10 +163,10 @@ export interface SubscriptionLine {
 
 /** Where the shop stands with its subscription, in his words. */
 export function subscriptionLine(shop: BoardShop): SubscriptionLine {
-  // The platform has no subscription data yet. Say that, instead of a status the
-  // data never held.
+  // No subscription row at all for this shop: say that, instead of a status the data
+  // never held. The plans themselves live on the subscriptions page.
   if (shop.subscription_status === null) {
-    return { text: 'مفيش اشتراك', tone: 'quiet', note: 'الاشتراكات مش موجودة لسه على المنصة' }
+    return { text: 'مفيش اشتراك', tone: 'quiet', note: 'المحل مش على باقة' }
   }
   const due = shop.subscription_due_on
   const left = due ? (Date.parse(`${due}T00:00:00Z`) - Date.parse(`${cairoToday()}T00:00:00Z`)) / 86_400_000 : null

@@ -753,7 +753,7 @@ export default function PlatformShopPage() {
             </h2>
           </div>
           <p className="rounded-[20px] border border-white/10 bg-white/[0.04] px-3.5 py-3 text-[12px] leading-6 text-white/55">
-            الاشتراكات مش موجودة لسه على المنصة — مفيش باقة ولا دفعة ولا استحقاق متسجل للمحل ده.
+            مفيش اشتراك متسجل للمحل ده — ولا باقة ولا دفعة ولا استحقاق.
           </p>
         </section>
 

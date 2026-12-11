@@ -360,7 +360,7 @@ export default function PlatformPage() {
             value={count(subsNeedAttention)}
             hint={
               subsNeedAttention === 0
-                ? `الاشتراكات مش موجودة لسه على المنصة`
+                ? `مفيش محل مستني دفع دلوقتي`
                 : `${count(totals?.subs_expired ?? 0)} منتهي · ${count(totals?.subs_suspended ?? 0)} موقوف · ${count(totals?.subs_pending ?? 0)} دفعة مستنية`
             }
             tone={subsNeedAttention > 0 ? 'orange' : 'quiet'}
@@ -405,15 +405,23 @@ export default function PlatformPage() {
           </div>
         </Section>
 
-        {/* 4. Subscriptions are not on this platform yet: a line, not a list of states. */}
+        {/* 4. Subscriptions live on their own page: the plans and the payment channels are
+            set up there, so this is a way in, not a status this page would have to keep. */}
         <Section
           icon={<CalendarClock className="h-4 w-4" aria-hidden="true" />}
           title="الاشتراكات"
           delay={260}
         >
-          <p className={`${PANEL} text-center text-[12.5px] leading-6 text-white/55`}>
-            الاشتراكات مش موجودة لسه على المنصة
-          </p>
+          <div className={`${PANEL} flex flex-wrap items-center justify-between gap-2 text-[12.5px] leading-6 text-white/60`}>
+            <span>الباقات وقنوات الدفع بتتظبط من صفحة الاشتراكات. اللي مستني دفع بيظهر فوق.</span>
+            <Link
+              to="/platform/subscriptions"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]"
+            >
+              الباقات
+              <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </Section>
 
 

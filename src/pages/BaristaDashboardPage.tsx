@@ -8,6 +8,7 @@ import { startOfBusinessDay, todayInBusinessZone } from '../lib/dailyReport'
 import type { OrderStatus, OrderWithItems } from '../types/order'
 import { ORDER_STATUS_LABELS_AR, nextOrderStatus } from '../types/order'
 import StatusBadge from '../components/StatusBadge'
+import DriverLinkButton from '../components/DriverLinkButton'
 import OrderItemDetail from '../components/OrderItemDetail'
 import { backend } from '../backend'
 import StaffNav from '../components/StaffNav'
@@ -560,6 +561,14 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
+
+      {/* A driver is only needed once the food is packed: the link opens the driver page
+          for this order, and the driver moves it from there. */}
+      {(order.status === 'ready' || order.status === 'on_the_way') && (
+        <div className="mt-2 border-t border-white/10 pt-2">
+          <DriverLinkButton orderId={order.id} status={order.status} />
+        </div>
+      )}
     </div>
   )
 }
