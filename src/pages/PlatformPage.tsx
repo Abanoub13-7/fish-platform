@@ -550,7 +550,7 @@ export default function PlatformPage() {
           <Link
             to="/shops/new"
             className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-c-bg active:scale-95"
-            style={{ background: 'linear-gradient(135deg,#fc7c01,#ffb35c)' }}
+            style={{ background: 'linear-gradient(135deg, rgb(var(--c-accent)), rgb(var(--c-accent-soft)))' }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             إضافة محل جديد
