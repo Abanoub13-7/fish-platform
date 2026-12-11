@@ -3,6 +3,7 @@ import OrderItemDetail from '../components/OrderItemDetail'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarDays, Package } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
+import { PlanNotIncluded, useShopPlan } from '../components/PlanNotIncluded'
 import ConsoleSectionNav from '../components/ConsoleSectionNav'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader } from '../components/console'
 import { getBaristaSession } from '../lib/baristaAuth'
@@ -87,6 +88,7 @@ export default function AdminDayPage() {
   const [to, setTo] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const plan = useShopPlan()
   // Which control is open: the chips pick a preset, the inputs open on demand.
   const [picking, setPicking] = useState<'none' | 'day' | 'range'>('none')
   const [userId, setUserId] = useState<string | null>(null)
@@ -213,6 +215,18 @@ export default function AdminDayPage() {
   }
   if (checking) {
     return <div className="flex min-h-screen items-center justify-center bg-white/[0.06] px-6 text-center text-c-ink-muted">جارِ التحقق من الدخول...</div>
+  }
+  // The day's sales and its stock list are order records, so a plan without orders has
+  // nothing to show here. Reaching this page by its address has to say so too, not print
+  // «تعذر تحميل الطلبات» from a read the server rightly refused.
+  if (plan && plan.orders === false) {
+    return (
+      <PlanNotIncluded
+        title="الطلبات والمنتجات"
+        subtitle="مبيعات اليوم"
+        sentence="شاشة اليوم بتجمع طلبات النهارده والمنتجات اللي خرجت. باقتك الحالية منيو للعرض بس، فمفيش طلبات تتسجل أصلًا."
+      />
+    )
   }
 
   const manager = canManage

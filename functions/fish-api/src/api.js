@@ -369,6 +369,10 @@ async function tableByToken(db, token) {
  *  confirmation must never put a table back on the owner's board. */
 async function openTableSessionByToken(db, { token, open: mayOpen }) {
   const table = await tableByToken(db, token)
+  // A visit exists to carry orders. On a plan without orders a scan opens nothing: the
+  // guest keeps reading the menu, and the owner's board stays free of visits that can
+  // never become an order.
+  await assertOrdersEnabled(db, table.shop_id)
   const openRows = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [table.shop_id] },
     { method: 'equal', attribute: 'table_number', values: [table.table_number] },
@@ -504,6 +508,9 @@ async function closeTableSession(db, { session_id, shop_id, table_number, user_i
 
 async function staffOpenTable(db, { shop_id, table_number, user_id }) {
   await requireRole(db, shop_id, user_id, null)
+  // The owner opening a table from the console is opening it for orders, so a plan
+  // without orders opens nothing here either.
+  await assertOrdersEnabled(db, String(shop_id ?? ''))
   const open = await db.list('table_sessions', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'equal', attribute: 'table_number', values: [Number(table_number)] },
