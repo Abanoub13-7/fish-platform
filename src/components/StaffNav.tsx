@@ -153,8 +153,10 @@ export default function StaffNav({ admin, role }: Props) {
       {/* Row one is who you are, and the two things that are not navigation. */}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 pt-3 sm:px-6 sm:pt-4">
         <Link
-          to={p('barista')}
-          title="الطلبات — الصفحة الرئيسية للمحل"
+          // The shop's mark goes to the board the shop opens on. On a plan without
+          // orders that board is locked, so the mark leads to the console instead.
+          to={ordersEnabled ? p('barista') : p('admin/dashboard')}
+          title={ordersEnabled ? 'الطلبات — الصفحة الرئيسية للمحل' : 'لوحة التحكم'}
           className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
         >
           <ShopMark src={logoBroken ? null : logo} name={storeConfig.nameAr} size="h-8 w-8 sm:h-9 sm:w-9" initialClassName="text-[14px] sm:text-[16px]" />

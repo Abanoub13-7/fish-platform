@@ -9,7 +9,7 @@ import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
 import { shopAccess, type ShopRole } from '../lib/staff'
 import { shopEntitlements, type PlanEntitlements } from '../lib/platform'
-import { useShop, useShopPath } from '../context/ShopContext'
+import { useShop, useShopOrdersEnabled, useShopPath } from '../context/ShopContext'
 import { backend } from '../backend'
 import { addDaysToDateString, listOrdersForDay, todayInBusinessZone } from '../lib/dailyReport'
 import { isOrderSettled } from '../lib/settlement'
@@ -90,6 +90,9 @@ export default function AdminDashboardPage() {
   // The plan decides whether this screen exists for this shop. The server answers,
   // and the page shows what it said instead of numbers the plan does not include.
   const [entitlements, setEntitlements] = useState<(PlanEntitlements & { plan_name_ar?: string | null }) | null>(null)
+  // A plan can carry the overview without the orders it counts: the two order tiles then
+  // have nowhere to lead, so they stop being links instead of opening a locked page.
+  const ordersEnabled = useShopOrdersEnabled()
   // The figures this phone last read, so the page opens on them with no connection.
   const copy = useAdminCopy<OverviewCopy>('overview', shop.id, userId)
 
@@ -318,8 +321,8 @@ export default function AdminDashboardPage() {
             {/* Today in four numbers: what he opens the phone for. The two that open
                 the day report say so; the two that are read-only look read-only. */}
             <div className="mt-1.5 grid grid-cols-2 gap-2.5">
-              <Stat to={p('admin/day')} icon={<ReceiptText className="h-4 w-4" />} label="طلبات النهارده" value={count(summary.orders)} note={`مكتمل ${count(summary.completed)} · شغّال ${count(summary.live)}`} />
-              <Stat to={p('admin/day')} icon={<Banknote className="h-4 w-4" />} label="إيراد النهارده" value={money(summary.revenue)} note={`مكتمل ${count(summary.completed)} · متوسط ${money(summary.average)}`} />
+              <Stat to={ordersEnabled ? p('admin/day') : undefined} icon={<ReceiptText className="h-4 w-4" />} label="طلبات النهارده" value={count(summary.orders)} note={`مكتمل ${count(summary.completed)} · شغّال ${count(summary.live)}`} />
+              <Stat to={ordersEnabled ? p('admin/day') : undefined} icon={<Banknote className="h-4 w-4" />} label="إيراد النهارده" value={money(summary.revenue)} note={`مكتمل ${count(summary.completed)} · متوسط ${money(summary.average)}`} />
               <Stat icon={<Users className="h-4 w-4" />} label="طاولات مفتوحة" value={count(openTables.length)} note={openTables.length ? `فيها ${orderPhrase(openTables.reduce((sum, table) => sum + table.orders_count, 0))}` : 'مفيش حد قاعد دلوقتي'} />
               <Stat icon={<TrendingUp className="h-4 w-4" />} label="آخر ٧ أيام" value={money(week.revenue)} note={orderPhrase(week.orders)} />
             </div>
