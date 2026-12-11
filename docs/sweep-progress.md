@@ -167,3 +167,14 @@ A shop on the cheap tier sells nothing: the menu is a window, not a shop.
 - `saveSubscriptionPlan` now carries `orders_enabled`, so the same form decides whether a plan sells or only shows the menu.
 - Proved with a real platform-admin session: empty -> create a plan at 450 -> edit to 500 -> create a channel -> delete both -> empty; deleting a plan a shop sits on refused with «الباقة دي عليها 1 محل…». Nothing left behind: 0 plans, 0 channels, 0 subscription rows, test account deleted.
 - Still open (and now precisely diagnosed): the platform page could not be proved by clicking, because the app's own session read fails in the agent browser even though the REST sign-in returns 201 and `/account` with that session returns 200. The API is on `fra.cloud.appwrite.io`, a third-party domain, so this is worth checking for real owners on browsers that block third-party cookies.
+
+## Area 11: sessions in browsers that block third-party cookies — measured, not fixed
+- Tried the standard fix: `/v1/*` rewritten on the Vercel domain, and the app pointed at that same-origin path (commit c0d7f91, then 60873bd ignoring the cloud URL). The proxy works, the sign-in returns 201, and the session still does not stick.
+- Cause, measured on the proxy's own response: Appwrite sends `Set-Cookie: a_session_…; domain=.fra.cloud.appwrite.io`. A browser on `fish-platform.vercel.app` refuses that cookie, so same-origin proxying alone cannot help: the domain is in the header, not in the request.
+- Reverted both commits (f647a61, 10da046). The live bundle is back to `index-C5BWm0nV.js` and the guest menu was checked again afterwards: his shop, 9 categories, products loading.
+- Three real ways forward, all needing his decision: an Appwrite Cloud custom domain (paid feature + DNS), a serverless proxy that rewrites the cookie's domain, or keeping the session as a JWT the app sends in a header (`setJWT`).
+- The sign-in page no longer says «بيانات الدخول غير صحيحة» when the password was accepted and only the session could not be stored; it says «تم الدخول، بس المتصفح ده مش قادر يحفظ الجلسة…».
+
+## Area 12: the real plans
+- Created, offered: `menu` «منيو» 1 month 149 EGP, menu-only; `orders_monthly` «أوردر» 1 month 499 EGP with ordering; `orders_yearly` «أوردر سنوي» 12 months 5000 EGP with ordering. The yearly price is its own row because the model sells a period. No branch plan.
+- A shop's subscription read returns all three with their flags, so the menu-only line shows on that plan before any payment. His shop still has no plan, so ordering keeps working there.
