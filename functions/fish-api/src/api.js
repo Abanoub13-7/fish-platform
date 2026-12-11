@@ -1251,7 +1251,9 @@ function planSwitchQuote(sub, currentPlan, nextPlan, today) {
 }
 
 /** The same numbers the request would be filed with, without filing anything. */
-async function shopPlanQuote(db, { shop_id, plan_code, user_id }) {
+async function shopPlanQuote(db, { shop_id, p_shop_id, plan_code, p_plan_code, user_id }) {
+  shop_id = String(shop_id ?? p_shop_id ?? '')
+  plan_code = String(plan_code ?? p_plan_code ?? '')
   await requireRole(db, shop_id, user_id, null)
   const next = await db.get('subscription_plans', String(plan_code ?? ''))
   if (!next) throw new ApiError('plan-not-found', 'الباقة مش موجودة.')
@@ -1490,7 +1492,11 @@ async function shopBillingOverview(db, { shop_id, user_id }) {
   }
 }
 
-async function shopRequestSubscription(db, { shop_id, plan_code, method, reference, note, proof_path, user_id }) {
+async function shopRequestSubscription(db, { shop_id, p_shop_id, plan_code, p_plan_code, method, reference, note, proof_path, user_id }) {
+  // The page sends the RPC-style names (p_shop_id, p_plan_code); older callers send the
+  // plain ones. Reading both is what keeps this operation reachable from the real screen.
+  shop_id = String(shop_id ?? p_shop_id ?? '')
+  plan_code = String(plan_code ?? p_plan_code ?? '')
   await requireRole(db, shop_id, user_id, null)
   const plan = await db.get('subscription_plans', String(plan_code ?? ''))
   if (!plan) throw new ApiError('plan-not-found', 'الباقة مش موجودة.')
