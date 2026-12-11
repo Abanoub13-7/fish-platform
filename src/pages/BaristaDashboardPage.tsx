@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, WifiOff } from 'lucide-react'
 import { getBaristaSession, isAdminSession, onBaristaAuthChange } from '../lib/baristaAuth'
-import { advanceOrderStatus, deleteOrder, listOrders, subscribeToOrderFeed, OrderError } from '../lib/orders'
+import { advanceOrderStatus, deleteOrder, listOrders, reviewOrder, subscribeToOrderFeed, OrderError } from '../lib/orders'
 import { startOfBusinessDay, todayInBusinessZone } from '../lib/dailyReport'
 import type { OrderStatus, OrderWithItems } from '../types/order'
 import { ORDER_STATUS_LABELS_AR, nextOrderStatus } from '../types/order'
@@ -14,6 +14,7 @@ import StaffNav from '../components/StaffNav'
 import OrderInvoicePrint from '../components/OrderInvoicePrint'
 import OrderNotificationCenter from '../components/OrderNotificationCenter'
 import ConfirmOrderDeleteDialog from '../components/ConfirmOrderDeleteDialog'
+import ReviewOrderDialog from '../components/ReviewOrderDialog'
 import { useOnlineStatus, useTick } from '../hooks/useOnlineStatus'
 import { loadBoardSnapshot, saveBoardSnapshot } from '../lib/boardSnapshot'
 import { useShop, useShopPath } from '../context/ShopContext'
@@ -57,6 +58,11 @@ export default function BaristaDashboardPage() {
   // The order waiting on the delete confirmation, so the dialog owns the code typing
   // instead of a browser prompt that cannot be tapped.
   const [deleteTarget, setDeleteTarget] = useState<OrderWithItems | null>(null)
+  // The cashier's decision on a waiting order: the card it belongs to, and the reason
+  // when it is a refusal. Kept here so the dialog outlives the card's own render.
+  const [reviewTarget, setReviewTarget] = useState<OrderWithItems | null>(null)
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewError, setReviewError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   // When the board last read the shop successfully. With no connection, or a read that
@@ -70,6 +76,8 @@ export default function BaristaDashboardPage() {
   // Whose copy it is: the offline snapshot is keyed by the shop and the login together.
   const userIdRef = useRef<string | null>(null)
   const accessRef = useRef<{ role: ShopRole | null; canManage: boolean }>({ role: null, canManage: false })
+  // The owner or a manager may confirm or refuse a waiting order; a barista cannot.
+  const canReview = Boolean(platformAdmin) || role === 'owner' || role === 'admin'
   const online = useOnlineStatus()
   const clock = useTick()
   const navigate = useNavigate()
@@ -246,6 +254,27 @@ export default function BaristaDashboardPage() {
     }
   }
 
+  /**
+   * The cashier confirms a waiting order to the kitchen, or refuses it with a reason.
+   * The board is a barista's screen too, so only the shop's owner or manager is offered
+   * this: the database refuses everyone else, and a button that always fails is worse
+   * than no button.
+   */
+  async function handleReview(order: OrderWithItems, approve: boolean, reason?: string) {
+    if (refuseOffline()) return
+    setReviewing(true)
+    setReviewError(null)
+    try {
+      await reviewOrder(order.id, approve, reason)
+      setReviewTarget(null)
+      await refresh()
+    } catch (err) {
+      setReviewError(err instanceof OrderError ? err.userMessage : approve ? 'تعذر تأكيد الطلب' : 'تعذر إلغاء الطلب')
+    } finally {
+      setReviewing(false)
+    }
+  }
+
   async function confirmDeleteOrder() {
     if (!deleteTarget || deleting) return
     if (refuseOffline()) return
@@ -358,8 +387,11 @@ export default function BaristaDashboardPage() {
                       order={order}
                       delivery={deliveryInfo[order.id] ?? null}
                       readOnly={!online}
+                      canReview={canReview}
                       onConfirm={() => void handleConfirmDelivery(order)}
                       onAdvance={() => void handleAdvance(order)}
+                      onApprove={() => void handleReview(order, true)}
+                      onRefuse={() => { setReviewError(null); setReviewTarget(order) }}
                       onPrint={() => setPrintJob({ order, delivery: deliveryInfo[order.id] ?? null, nonce: Date.now() })}
                     />
                     {status === 'completed' && platformAdmin && (
@@ -376,6 +408,16 @@ export default function BaristaDashboardPage() {
         })}
       </div>
 
+      {reviewTarget && (
+        <ReviewOrderDialog
+          displayCode={reviewTarget.display_code}
+          busy={reviewing}
+          error={reviewError}
+          onClose={() => { if (!reviewing) { setReviewTarget(null); setReviewError(null) } }}
+          onConfirm={(reason) => void handleReview(reviewTarget, false, reason)}
+        />
+      )}
+
       {deleteTarget && (
         <ConfirmOrderDeleteDialog
           displayCode={deleteTarget.display_code}
@@ -389,7 +431,17 @@ export default function BaristaDashboardPage() {
   )
 }
 
-function OrderCard({ order, delivery, readOnly, onConfirm, onAdvance, onPrint }: { order: OrderWithItems; delivery: DeliveryOrderInfo | null; readOnly: boolean; onConfirm: () => void; onAdvance: () => void; onPrint: () => void }) {
+function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance, onApprove, onRefuse, onPrint }: {
+  order: OrderWithItems
+  delivery: DeliveryOrderInfo | null
+  readOnly: boolean
+  canReview: boolean
+  onConfirm: () => void
+  onAdvance: () => void
+  onApprove: () => void
+  onRefuse: () => void
+  onPrint: () => void
+}) {
   const channel = delivery?.channel ?? order.channel
   const advanceLabel = advanceLabelFor(order.status, channel)
   const next = nextOrderStatus(order.status, channel)
@@ -404,6 +456,9 @@ function OrderCard({ order, delivery, readOnly, onConfirm, onAdvance, onPrint }:
     ? wanted.toLocaleDateString('ar-EG', { weekday: 'long' })
     : null
   const canAdvance = next !== null && !waitingConfirm
+  // A waiting order is the cashier's call: confirm it to the kitchen or close it with a
+  // reason. Everyone else keeps the plain «ابدأ التحضير» step.
+  const reviewing = canReview && order.status === 'new' && !waitingConfirm
 
   return (
     <div className="rounded-lg bg-white/[0.06] border border-white/5 p-3 print:text-black print:bg-white">
@@ -467,7 +522,26 @@ function OrderCard({ order, delivery, readOnly, onConfirm, onAdvance, onPrint }:
             تأكيد الطلب
           </button>
         )}
-        {canAdvance && advanceLabel && (
+        {reviewing ? (
+          <>
+            <button
+              type="button"
+              onClick={onApprove}
+              disabled={readOnly}
+              className="flex-1 rounded-full bg-[#fc7c01] py-1.5 text-xs font-extrabold text-[#00132e] active:scale-95 disabled:opacity-40"
+            >
+              تأكيد للمطبخ
+            </button>
+            <button
+              type="button"
+              onClick={onRefuse}
+              disabled={readOnly}
+              className="rounded-full border border-[#ff6b6b]/50 px-3 py-1.5 text-xs font-extrabold text-[#ffb4b4] active:scale-95 disabled:opacity-40"
+            >
+              إلغاء
+            </button>
+          </>
+        ) : canAdvance && advanceLabel && (
           <button
             type="button"
             onClick={onAdvance}
