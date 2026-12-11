@@ -137,3 +137,17 @@ Left to build, and each one is reachable from a screen that is already in the ap
 ## Fixed while proving drivers (17:33)
 - The driver page had no route: `/d/:token` fell through to the shop redirect, so a link the owner copied opened the menu instead of the order. `DriverPage` is now mounted at `/d/:token`.
 - `platform_settings` row ids were built from readable keys like `table_limit:<shop>`, which Appwrite rejects; the id is sanitised and the readable key stays in its `key` column.
+
+## Deploying, for whoever picks this up
+- The Vercel project `fish-platform` is now connected to `Abanoub13-7/fish-platform` (connected 17:42 on 2026-12-11), so a push to `main` builds and deploys production. Before that the pushes went nowhere and the live bundle stayed at the one built from 5b9d6ca.
+- The function is deployed separately: `APPWRITE_API_KEY=... node scripts/deploy-function.mjs` (key in the vault as «Appwrite fish-platform API key»). Tables: `APPWRITE_API_KEY=... node scripts/appwrite-order-schema.mjs`.
+- Proof of a deploy: the live page's `/assets/index-<hash>.js` name changes. A push alone is not proof.
+
+## Area 9: a menu-only plan (next)
+A shop on the cheap tier sells nothing: the menu is a window, not a shop.
+- The plan needs a flag (e.g. `orders_enabled` on `subscription_plans`, default true for the existing plans), and the shop's own answer (`get_shop_state_by_slug`, `get_menu_bundle`) carries it, so the page and the server agree on one fact.
+- Customer menu: no cart button, no add-to-cart, no order button anywhere, and one plain Arabic line saying this menu is for viewing only.
+- The order function refuses any order from that shop server side (`create_order` and any delivery path), with a readable Arabic reason, not just a hidden button.
+- The plan page and the renewal page say before any payment that this tier has no ordering.
+- The console carries a clear upgrade action, and switching to an ordering plan restores ordering with no redeploy (the flag is read per request, never baked into a build).
+- Prove at 390 and desktop on a copy shop: the menu-only menu with the cart gone and the notice visible, the server refusing an order, then the same shop moved to an ordering plan and ordering working again. His own shop keeps whatever plan it is on.
