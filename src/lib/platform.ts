@@ -969,9 +969,12 @@ export async function saveSubscriptionPlan(plan: {
     p_is_active: plan.is_active,
     p_sort_order: plan.sort_order ?? null,
     p_features_ar: plan.features_ar ?? null,
-    p_orders_enabled: plan.orders_enabled !== false,
-    p_entitlements: plan.entitlements ?? null,
-    p_grace_days: plan.grace_days ?? 1,
+    // Sent only when the screen actually edits them. A quick save that leaves them out
+    // keeps what the row has: a default invented here is what turned a menu-only plan's
+    // orders back on and wiped its numbers.
+    p_orders_enabled: plan.orders_enabled,
+    p_entitlements: plan.entitlements,
+    p_grace_days: plan.grace_days,
   })
   if (error) throw new Error(error.message)
 }
