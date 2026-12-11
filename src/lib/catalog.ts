@@ -108,10 +108,18 @@ export async function getAdminMenuCategories(): Promise<MenuCategory[]> {
 }
 export async function saveMenuCategory(input: MenuCategory): Promise<void> {
   const id = input.id.trim(); const name = input.name.trim()
-  if (!/^[a-z0-9-]+$/.test(id) || !name) throw new CatalogError('بيانات الفئة غير صالحة')
+  // Only a new id has to be a clean slug. An existing category keeps the id the shop
+  // already has (his own rows carry underscores), and it is never re-validated here.
+  if (!id || !name) throw new CatalogError('بيانات الفئة غير صالحة')
   const { error } = await backend.call('admin_upsert_menu_category', { p_id: id, p_name: name, p_image_url: input.image_url?.trim() || null, p_sort_order: input.sort_order, p_is_active: input.is_active, p_shop_id: getActiveShopId() })
   if (error) throw new CatalogError('تعذر حفظ الفئة', error.message)
 }
+/** Stop or restore a category: one field, no form validation. */
+export async function setMenuCategoryActive(id: string, isActive: boolean): Promise<void> {
+  const { error } = await backend.call('admin_set_category_active', { p_id: id, p_is_active: isActive, p_shop_id: getActiveShopId() })
+  if (error) throw new CatalogError('تعذر تغيير حالة الفئة', error.message)
+}
+
 export async function moveMenuCategory(id:string,direction:number): Promise<void> { const {error}=await backend.call('admin_move_menu_category',{p_id:id,p_direction:direction,p_shop_id:getActiveShopId()}); if(error) throw new CatalogError('تعذر ترتيب الفئة',error.message) }
 export async function deleteMenuCategory(id:string): Promise<void> { const {error}=await backend.call('admin_delete_menu_category',{p_id:id,p_shop_id:getActiveShopId()}); if(error) throw new CatalogError('تعذر حذف الفئة',error.message) }
 

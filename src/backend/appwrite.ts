@@ -74,6 +74,7 @@ const ORDER_LAYER = new Set([
   'admin_update_shop',
   'admin_upsert_menu_category',
   'admin_delete_menu_category',
+  'admin_set_category_active',
   'admin_move_menu_category',
   'admin_set_category_english',
 ])
@@ -226,6 +227,8 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       }
     case 'admin_delete_menu_category':
       return { shop_id: p.p_shop_id, id: p.p_id }
+    case 'admin_set_category_active':
+      return { shop_id: p.p_shop_id, id: p.p_id, is_active: p.p_is_active }
     case 'admin_move_menu_category':
       return { shop_id: p.p_shop_id, id: p.p_id, direction: p.p_direction }
     case 'admin_set_category_english':

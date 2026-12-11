@@ -1475,6 +1475,16 @@ async function upsertCategory(db, { id, name, name_en, sort_order, is_active, sh
   return await listCategoriesAdmin(db, { shop_id, user_id })
 }
 
+/** Stopping or restoring a category is one field. It never runs the category form's
+ *  checks: a shop's own ids and its missing English name are not a reason to refuse it. */
+async function setCategoryActive(db, { id, is_active, shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('categories', String(id))
+  if (!row || String(row.shop_id) !== String(shop_id)) throw new ApiError('not-found', 'No such category.')
+  await db.update('categories', String(id), { active: is_active === true })
+  return await listCategoriesAdmin(db, { shop_id, user_id })
+}
+
 async function deleteCategory(db, { id, shop_id, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
   const items = await db.list('items', [
@@ -1639,6 +1649,7 @@ const HANDLERS = {
   get_menu_categories_admin: listCategoriesAdmin,
   admin_upsert_menu_category: upsertCategory,
   admin_delete_menu_category: deleteCategory,
+  admin_set_category_active: setCategoryActive,
   admin_move_menu_category: moveCategory,
   admin_set_category_english: setCategoryEnglish,
 }
