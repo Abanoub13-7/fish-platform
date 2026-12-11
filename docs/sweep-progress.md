@@ -272,3 +272,21 @@ A shop on the cheap tier sells nothing: the menu is a window, not a shop.
 - Lowering the count still asks first, and the dialog now names how many go: «هتتشال طاولة واحدة خالص… طاولة 6».
 - The section strip under every console header (`ConsoleSectionNav`) now follows the plan the way the hub does: «نظرة عامة» only when the plan has the overview, «الطلبات والمنتجات» and «كل الطلبات» only when it sells orders. Fixed in one place, so every page that prints the strip follows it.
 - Proved on the demo shop at 390 with a menu and six tables on the منيو plan: the field reads 6, the chip and the «طاولة واحدة زيادة» sentence show, the save button is disabled, and typing 5 opens the dialog naming one table. Then the shop moved to a plan with orders and no table cap: the strip shows all five sections, the field still reads 6, no chip, no warning, and the save button is disabled because nothing changed. The six demo tables, the temporary owner, its staff row and the password file are deleted; his shop was not written to.
+
+## Area 22: plan consistency sweep — what was gated, what was not, and two facts
+Gated now (this pass):
+- `admin/day` («الطلبات والمنتجات») had no plan check at all: by address on a منيو plan it printed «تعذر تحميل الطلبات» from a read the server rightly refused. It now shows the same lock sentence as the archive and the board.
+- `open_table_session_by_token` and `staff_open_table` wrote a table visit for any plan. A visit exists to carry orders, so both now refuse with `orders-off` on a plan without orders. Measured: opens on a plan with orders, refused on منيو, and no session row is created. The guest's page already treats any open failure as "no visit": the menu renders, the menu-only notice shows, nothing breaks.
+- Two stray links: the shop mark in the staff header pointed at the orders board on every plan (now the hub when the plan has no orders), and the overview's two order tiles pointed at the day page (now not links when the plan has no orders).
+
+Already gated before this pass: hub tiles, section strip, overview page, all-orders, barista board, the three order reads and `create_order` server-side, staff add/accept against `max_staff`, `admin_set_table_count` against `max_tables`.
+
+Reported, not changed:
+- `admin/staff` shows every staff row but never says how many the plan allows. A shop downgraded with three people on a one-person plan sees three accounts and no mark, unlike the tables page which now says «أعلى من الباقة». Needs his downgrade decision before the sentence is written.
+- Delivery settings (`admin_patch_delivery_settings`, `platform_set_delivery_cap`) are writable on a plan without orders. Nothing can be ordered, so nothing can be delivered; harmless today, worth deciding later.
+- The plan editor lets the platform owner set «نظرة عامة» without «طلبات». The overview then has no orders to count and shows empty figures. That is a configuration the console permits, not a code defect.
+- Two «العودة للطلبات» links inside permission messages (menu admin, prices admin) still point at the board; they are only shown to a non-admin, who on a منيو plan has no board to return to.
+
+Facts, measured:
+- No cap on categories or items on any plan. The plan carries four numbers only: orders, overview, max_tables, max_staff. Nothing in the server counts categories or products against a limit.
+- After a downgrade, existing rows stay. Tables are deleted only by `admin_set_table_count` and staff only by `staff_remove`; a plan change writes neither. Over the cap the page marks the excess and only allows lowering (with the dialog), and the server refuses a higher count (`table_limit`) and a new member (`staff_limit:<n>`).
