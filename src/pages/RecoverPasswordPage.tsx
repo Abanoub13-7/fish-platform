@@ -62,7 +62,7 @@ export default function RecoverPasswordPage() {
           <>
             <h1 className="font-display text-xl font-bold mb-2 text-center">تمام</h1>
             <p className="login-sub text-[12px] mb-6 text-center">كلمة المرور اتغيرت. ادخل بيها دلوقتي.</p>
-            <Link to="/login" className="block w-full rounded-full bg-[#001a3d] py-3 text-center font-bold text-white">
+            <Link to="/login" className="block w-full rounded-full bg-c-bg-deep py-3 text-center font-bold text-white">
               دخول
             </Link>
           </>
@@ -79,7 +79,7 @@ export default function RecoverPasswordPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] outline-none focus:border-[#001a3d]"
+                className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] outline-none focus:border-c-bg-deep"
               />
             </label>
             <label className="block mb-4">
@@ -91,14 +91,14 @@ export default function RecoverPasswordPage() {
                 autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] outline-none focus:border-[#001a3d]"
+                className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] outline-none focus:border-c-bg-deep"
               />
             </label>
-            {error && <p className="mb-3 text-[12.5px] text-[#9b2c2c] text-center">{error}</p>}
+            {error && <p className="mb-3 text-[12.5px] text-c-danger text-center">{error}</p>}
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-full bg-[#001a3d] py-3 font-bold text-white disabled:opacity-40"
+              className="w-full rounded-full bg-c-bg-deep py-3 font-bold text-white disabled:opacity-40"
             >
               {busy ? 'جارِ الحفظ...' : 'احفظ'}
             </button>

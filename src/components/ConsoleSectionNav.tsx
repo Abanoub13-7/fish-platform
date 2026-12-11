@@ -27,7 +27,7 @@ export default function ConsoleSectionNav({ current, back = true }: { current: C
       {back && (
         <Link
           to={p('admin/dashboard')}
-          className="mb-2 inline-flex min-h-8 items-center gap-1 text-[12px] font-bold text-[#9fb3cf]"
+          className="mb-2 inline-flex min-h-8 items-center gap-1 text-[12px] font-bold text-c-ink-muted"
         >
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           كل الأقسام
@@ -43,8 +43,8 @@ export default function ConsoleSectionNav({ current, back = true }: { current: C
               aria-current={active ? 'page' : undefined}
               className={`inline-flex min-h-9 items-center rounded-full border px-3 text-[12px] font-bold transition ${
                 active
-                  ? 'border-[#fc7c01] bg-[#fc7c01] text-[#00132e]'
-                  : 'border-white/10 text-[#9fb3cf] hover:bg-white/[0.06]'
+                  ? 'border-c-accent bg-c-accent text-c-bg'
+                  : 'border-white/10 text-c-ink-muted hover:bg-white/[0.06]'
               }`}
             >
               {page.label}

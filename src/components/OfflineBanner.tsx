@@ -31,19 +31,19 @@ function clockOf(value: number): string {
 export default function OfflineBanner({ offline, savedAt, pending, failed, syncing, onSync, onDropFailed, keptLabel }: OfflineBannerProps) {
   return (
     <div className="mb-4 space-y-2">
-      <div className="rounded-xl border border-[#ffb35c]/35 bg-[#ffb35c]/10 px-3 py-2.5">
-        <div className="flex items-start gap-2 text-[12px] leading-5 text-[#ffd7a8]">
+      <div className="rounded-xl border border-c-accent-soft/35 bg-c-accent-soft/10 px-3 py-2.5">
+        <div className="flex items-start gap-2 text-[12px] leading-5 text-c-accent-ink">
           <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1">
             {offline ? (
               <>
-                <span className="font-bold text-[#ffb35c]">مفيش نت دلوقتي.</span>{' '}
+                <span className="font-bold text-c-accent-soft">مفيش نت دلوقتي.</span>{' '}
                 {savedAt ? `اللي على الشاشة آخر نسخة محفوظة من الساعة ${clockOf(savedAt)}.` : 'دي آخر نسخة محفوظة على التليفون.'}{' '}
                 أي تغيير بتعمله بيتحفظ على التليفون، وهيروح للداتابيز لوحده أول ما الشبكة ترجع.
               </>
             ) : (
               <>
-                <span className="font-bold text-[#ffb35c]">فيه تغييرات في الطريق للداتابيز.</span>{' '}
+                <span className="font-bold text-c-accent-soft">فيه تغييرات في الطريق للداتابيز.</span>{' '}
                 بتترفع لوحدها، وتقدر ترفعها دلوقتي.
               </>
             )}
@@ -51,7 +51,7 @@ export default function OfflineBanner({ offline, savedAt, pending, failed, synci
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {pending > 0 && (
-            <span className="rounded-full bg-[#ffb35c]/20 px-2 py-0.5 text-[11px] font-bold text-[#ffd7a8]">
+            <span className="rounded-full bg-c-accent-soft/20 px-2 py-0.5 text-[11px] font-bold text-c-accent-ink">
               {pending} {keptLabel} مستنية الرفع
             </span>
           )}
@@ -59,7 +59,7 @@ export default function OfflineBanner({ offline, savedAt, pending, failed, synci
             type="button"
             onClick={onSync}
             disabled={syncing || pending === 0}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#ffb35c]/40 bg-[#ffb35c]/15 px-3 text-[12px] font-bold text-[#ffd7a8] disabled:opacity-40"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-c-accent-soft/40 bg-c-accent-soft/15 px-3 text-[12px] font-bold text-c-accent-ink disabled:opacity-40"
           >
             {syncing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Upload className="h-3.5 w-3.5" aria-hidden="true" />}
             {syncing ? 'بيرفع...' : 'ارفع دلوقتي'}
@@ -67,13 +67,13 @@ export default function OfflineBanner({ offline, savedAt, pending, failed, synci
         </div>
       </div>
       {failed.length > 0 && (
-        <div className="rounded-xl border border-[#ff6b6b]/35 bg-[#ff6b6b]/10 px-3 py-2.5 text-[12px] leading-5 text-[#ffb3b3]">
-          <p className="font-bold text-[#ff9a9a]">{failed.length} تغيير الداتابيز رفضته، محتاج مراجعتك:</p>
+        <div className="rounded-xl border border-c-danger/35 bg-c-danger/10 px-3 py-2.5 text-[12px] leading-5 text-c-danger-ink">
+          <p className="font-bold text-c-danger-ink">{failed.length} تغيير الداتابيز رفضته، محتاج مراجعتك:</p>
           <ul className="mt-1 space-y-1">
             {failed.map((entry) => (
               <li key={entry.id} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate">{entry.error || 'رفضها السيرفر'}</span>
-                <button type="button" onClick={() => onDropFailed(entry.id)} className="shrink-0 rounded-md border border-[#ff6b6b]/40 px-2 py-0.5 text-[11px] font-bold text-[#ffb3b3]">مسح</button>
+                <button type="button" onClick={() => onDropFailed(entry.id)} className="shrink-0 rounded-md border border-c-danger/40 px-2 py-0.5 text-[11px] font-bold text-c-danger-ink">مسح</button>
               </li>
             ))}
           </ul>

@@ -197,14 +197,14 @@ export default function ConsoleHubPage() {
         />
 
         {!ordersEnabled && (
-          <div className="mb-2 rounded-2xl border border-[#fc7c01]/40 bg-[#fc7c01]/10 px-3.5 py-3">
-            <p className="text-[13px] font-extrabold text-[#ffd8a8]">باقتك منيو للعرض بس</p>
-            <p className="mt-1 text-[12px] leading-5 text-[#cfe0f5]">
+          <div className="mb-2 rounded-2xl border border-c-accent/40 bg-c-accent/10 px-3.5 py-3">
+            <p className="text-[13px] font-extrabold text-c-accent-ink">باقتك منيو للعرض بس</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-soft">
               العملاء بيشوفوا المنيو والأسعار، بس مش بيقدروا يطلبوا. لو عايز تشغّل الطلبات، اطلب باقة فيها طلبات.
             </p>
             <Link
               to={p('admin/subscription')}
-              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]"
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg"
             >
               ترقية الباقة
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -219,19 +219,19 @@ export default function ConsoleHubPage() {
               <Link
                 key={row.key}
                 to={p(row.path)}
-                className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 py-3 transition hover:bg-white/[0.075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fc7c01]"
+                className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 py-3 transition hover:bg-white/[0.075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#fc7c01]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-[14.5px] font-extrabold text-[#eef3fb]">{row.label}</span>
+                    <span className="text-[14.5px] font-extrabold text-c-ink">{row.label}</span>
                     {row.badge && <HeaderBadge tone={row.badge.tone}>{row.badge.text}</HeaderBadge>}
                   </span>
-                  <span className="mt-0.5 block text-[12px] leading-5 text-[#9fb3cf]">{row.note}</span>
+                  <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">{row.note}</span>
                 </span>
-                <ChevronLeft className="h-4 w-4 shrink-0 text-[#9fb3cf]" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4 shrink-0 text-c-ink-muted" aria-hidden="true" />
               </Link>
             )
           })}
@@ -241,29 +241,29 @@ export default function ConsoleHubPage() {
           to={p('admin/menu')}
           className="mt-3 flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3 transition hover:bg-white/[0.05]"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#9fb3cf]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-ink-muted">
             <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-extrabold text-[#eef3fb]">إعدادات المنيو</span>
-            <span className="mt-0.5 block text-[12px] leading-5 text-[#9fb3cf]">الأصناف والأسعار والصور. ليها تبويب في الشريط فوق.</span>
+            <span className="block text-[14.5px] font-extrabold text-c-ink">إعدادات المنيو</span>
+            <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">الأصناف والأسعار والصور. ليها تبويب في الشريط فوق.</span>
           </span>
-          <ChevronLeft className="h-4 w-4 shrink-0 text-[#9fb3cf]" aria-hidden="true" />
+          <ChevronLeft className="h-4 w-4 shrink-0 text-c-ink-muted" aria-hidden="true" />
         </Link>
 
         <div className="mt-3 flex min-h-[68px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#fc7c01]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">
             <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-extrabold text-[#eef3fb]">صوت التنبيه</span>
-            <span className="mt-0.5 block text-[12px] leading-5 text-[#9fb3cf]">ده نفس الصوت اللي بيشتغل مع كل طلب جديد. دوس جرّبه تسمعه من غير ما تعمل طلب.</span>
-            <span className="mt-0.5 block text-[11.5px] leading-5 text-[#7f9a89]">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
+            <span className="block text-[14.5px] font-extrabold text-c-ink">صوت التنبيه</span>
+            <span className="mt-0.5 block text-[12px] leading-5 text-c-ink-muted">ده نفس الصوت اللي بيشتغل مع كل طلب جديد. دوس جرّبه تسمعه من غير ما تعمل طلب.</span>
+            <span className="mt-0.5 block text-[11.5px] leading-5 text-c-ink-faint">الصوت نفسه من الموقع، ومستواه من زرار الصوت في الموبايل.</span>
           </span>
           <button
             type="button"
             onClick={() => previewAlertChime()}
-            className="shrink-0 rounded-xl border border-[#fc7c01]/50 bg-[#fc7c01]/15 px-3 py-2 text-[12.5px] font-extrabold text-[#ffc49b] transition hover:bg-[#fc7c01]/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fc7c01]"
+            className="shrink-0 rounded-xl border border-c-accent/50 bg-c-accent/15 px-3 py-2 text-[12.5px] font-extrabold text-c-accent-ink transition hover:bg-c-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
           >
             جرّبه
           </button>
@@ -275,7 +275,7 @@ export default function ConsoleHubPage() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-center text-sm font-bold text-white/60">
+    <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-center text-sm font-bold text-white/60">
       {children}
     </div>
   )

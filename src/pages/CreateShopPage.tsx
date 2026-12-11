@@ -83,50 +83,50 @@ export default function CreateShopPage() {
   }
 
   if (checking) {
-    return <div className="min-h-screen bg-[#fbfaf6] px-4 py-10 text-sm text-[#5b6b80]">جارٍ التحميل...</div>
+    return <div className="min-h-screen bg-c-ink px-4 py-10 text-sm text-c-ink-faint">جارٍ التحميل...</div>
   }
 
   if (!allowed) {
     return (
-      <div className="min-h-screen bg-[#fbfaf6] px-4 py-10 text-center text-[#0b1b33]">
+      <div className="min-h-screen bg-c-ink px-4 py-10 text-center text-c-bg-deep">
         <p className="font-display text-xl font-bold">الصفحة دي لصاحب المنصة بس</p>
-        <Link to="/shops" className="mt-4 inline-block rounded-full bg-[#001a3d] px-4 py-2 text-sm font-bold text-white">رجوع لمحلاتي</Link>
+        <Link to="/shops" className="mt-4 inline-block rounded-full bg-c-bg-deep px-4 py-2 text-sm font-bold text-white">رجوع لمحلاتي</Link>
       </div>
     )
   }
 
   if (result) {
     return (
-      <div className="min-h-screen bg-[#fbfaf6] px-4 py-8 text-[#0b1b33]">
+      <div className="min-h-screen bg-c-ink px-4 py-8 text-c-bg-deep">
         <div className="mx-auto w-full max-w-md">
           <h1 className="font-display text-2xl font-bold">تم إنشاء المحل</h1>
-          <p className="mt-1 text-sm text-[#5b6b80]">
+          <p className="mt-1 text-sm text-c-ink-faint">
             {result.shop?.categories ?? 0} قسم · {result.shop?.products ?? 0} صف سعر · {result.shop?.addons ?? 0} إضافة
           </p>
 
-          <div className="mt-5 rounded-2xl border border-[#e4e7ef] bg-white p-4">
-            <p className="text-xs text-[#5b6b80]">إيميل صاحب المحل</p>
+          <div className="mt-5 rounded-2xl border border-c-ink-soft bg-white p-4">
+            <p className="text-xs text-c-ink-faint">إيميل صاحب المحل</p>
             <p dir="ltr" className="mt-1 select-all break-all font-mono text-sm">{result.owner_email}</p>
 
-            <p className="mt-4 flex items-center gap-1 text-xs text-[#5b6b80]"><KeyRound className="h-3.5 w-3.5" aria-hidden="true" /> كلمة المرور (تظهر مرة واحدة بس)</p>
-            <p dir="ltr" className="mt-1 select-all break-all rounded-lg bg-[#f6f2ea] px-3 py-2 font-mono text-base font-bold">{result.password}</p>
+            <p className="mt-4 flex items-center gap-1 text-xs text-c-ink-faint"><KeyRound className="h-3.5 w-3.5" aria-hidden="true" /> كلمة المرور (تظهر مرة واحدة بس)</p>
+            <p dir="ltr" className="mt-1 select-all break-all rounded-lg bg-c-ink px-3 py-2 font-mono text-base font-bold">{result.password}</p>
 
             <button
               type="button"
               onClick={() => void copyPassword()}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#0b1b33] px-4 py-3 text-sm font-bold text-white active:scale-[0.99]"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-c-bg-deep px-4 py-3 text-sm font-bold text-white active:scale-[0.99]"
             >
               {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
               {copied ? 'اتنسخ' : 'انسخ كلمة المرور'}
             </button>
-            <p className="mt-3 text-xs leading-5 text-[#9b2c2c]">
+            <p className="mt-3 text-xs leading-5 text-c-danger">
               لو قفلت الصفحة مش هتقدر تشوفها تاني. ابعت الإيميل وكلمة المرور لصاحب المحل، وقوله يغيّرها من صفحة «كلمة المرور» بعد أول دخول.
             </p>
           </div>
 
           <div className="mt-5 flex gap-2">
-            <Link to={`/s/${result.shop_id}`} className="flex-1 rounded-full border border-[#e3e6ee] px-4 py-3 text-center text-sm font-bold text-[#0b1b33]">فتح منيو المحل</Link>
-            <button type="button" onClick={() => { setResult(null); setForm(empty); setCopied(false) }} className="flex-1 rounded-full bg-[#001a3d] px-4 py-3 text-sm font-bold text-white">إضافة محل تاني</button>
+            <Link to={`/s/${result.shop_id}`} className="flex-1 rounded-full border border-c-ink-soft px-4 py-3 text-center text-sm font-bold text-c-bg-deep">فتح منيو المحل</Link>
+            <button type="button" onClick={() => { setResult(null); setForm(empty); setCopied(false) }} className="flex-1 rounded-full bg-c-bg-deep px-4 py-3 text-sm font-bold text-white">إضافة محل تاني</button>
           </div>
         </div>
       </div>
@@ -134,53 +134,53 @@ export default function CreateShopPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fbfaf6] px-4 py-8 text-[#0b1b33]">
+    <div className="min-h-screen bg-c-ink px-4 py-8 text-c-bg-deep">
       <form onSubmit={handleSubmit} className="mx-auto w-full max-w-md">
-        <Link to="/shops" className="inline-flex items-center gap-1 text-sm font-bold text-[#66758a]"><ArrowRight className="h-4 w-4" aria-hidden="true" /> رجوع</Link>
+        <Link to="/shops" className="inline-flex items-center gap-1 text-sm font-bold text-c-ink-faint"><ArrowRight className="h-4 w-4" aria-hidden="true" /> رجوع</Link>
         <h1 className="mt-3 font-display text-2xl font-bold">محل جديد</h1>
-        <p className="mt-1 text-sm text-[#5b6b80]">المحل + حساب صاحب المحل + نسخة من المنيو، كله مرة واحدة.</p>
+        <p className="mt-1 text-sm text-c-ink-faint">المحل + حساب صاحب المحل + نسخة من المنيو، كله مرة واحدة.</p>
 
-        <div className="mt-5 space-y-3 rounded-2xl border border-[#e4e7ef] bg-white p-4">
+        <div className="mt-5 space-y-3 rounded-2xl border border-c-ink-soft bg-white p-4">
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">اسم المحل في الرابط (حروف إنجليزي صغيرة وأرقام وشرطات)</span>
-            <input required dir="ltr" value={form.shop_id} onChange={(e) => set('shop_id', e.target.value)} placeholder="giza" className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">اسم المحل في الرابط (حروف إنجليزي صغيرة وأرقام وشرطات)</span>
+            <input required dir="ltr" value={form.shop_id} onChange={(e) => set('shop_id', e.target.value)} placeholder="giza" className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">الاسم العربي</span>
-            <input required value={form.name_ar} onChange={(e) => set('name_ar', e.target.value)} placeholder="سويت درينك الجيزة" className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">الاسم العربي</span>
+            <input required value={form.name_ar} onChange={(e) => set('name_ar', e.target.value)} placeholder="سويت درينك الجيزة" className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">الاسم الإنجليزي</span>
-            <input dir="ltr" value={form.name_en} onChange={(e) => set('name_en', e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">الاسم الإنجليزي</span>
+            <input dir="ltr" value={form.name_en} onChange={(e) => set('name_en', e.target.value)} className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">التليفون (اختياري)</span>
-            <input dir="ltr" value={form.phone} onChange={(e) => set('phone', e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">التليفون (اختياري)</span>
+            <input dir="ltr" value={form.phone} onChange={(e) => set('phone', e.target.value)} className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">العنوان (اختياري)</span>
-            <input value={form.address} onChange={(e) => set('address', e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">العنوان (اختياري)</span>
+            <input value={form.address} onChange={(e) => set('address', e.target.value)} className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">المنيو يتنسخ من (اختياري)</span>
-            <select value={form.copy_from} onChange={(e) => set('copy_from', e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]">
+            <span className="mb-1 block text-xs text-c-ink-faint">المنيو يتنسخ من (اختياري)</span>
+            <select value={form.copy_from} onChange={(e) => set('copy_from', e.target.value)} className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep">
               <option value="">بدون منيو (فاضي)</option>
               {shops.map((shop) => <option key={shop.shop_id} value={shop.shop_id}>{shop.name_ar}</option>)}
               {!shops.some((shop) => shop.shop_id === 'alharam') && <option value="alharam">alharam</option>}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[#5b6b80]">إيميل صاحب المحل (هيتعمل له حساب جديد)</span>
-            <input required type="email" dir="ltr" value={form.owner_email} onChange={(e) => set('owner_email', e.target.value)} placeholder="owner@example.com" className="w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+            <span className="mb-1 block text-xs text-c-ink-faint">إيميل صاحب المحل (هيتعمل له حساب جديد)</span>
+            <input required type="email" dir="ltr" value={form.owner_email} onChange={(e) => set('owner_email', e.target.value)} placeholder="owner@example.com" className="w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
           </label>
         </div>
 
-        {error && <p className="mt-3 rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
+        {error && <p className="mt-3 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">{error}</p>}
 
-        <button type="submit" disabled={busy} className="mt-5 w-full rounded-full bg-[#001a3d] py-3 font-bold text-white active:scale-[0.99] disabled:opacity-40">
+        <button type="submit" disabled={busy} className="mt-5 w-full rounded-full bg-c-bg-deep py-3 font-bold text-white active:scale-[0.99] disabled:opacity-40">
           {busy ? 'جارٍ الإنشاء...' : 'إنشاء المحل'}
         </button>
-        <p className="mt-3 text-xs leading-5 text-[#5b6b80]">
+        <p className="mt-3 text-xs leading-5 text-c-ink-faint">
           لو الإيميل ده ليه حساب بالفعل، العملية بتقف ومابتغيّرش حاجة. في الحالة دي ضيف الإيميل من صفحة الموظفين جوه المحل.
         </p>
       </form>

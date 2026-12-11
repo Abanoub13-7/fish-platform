@@ -115,7 +115,7 @@ export function alertRows(alerts: SecurityAlert[]): AlertRow[] {
   return [...rows.values()].sort((a, b) => Date.parse(b.latest) - Date.parse(a.latest))
 }
 
-const field = 'w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-white/90 outline-none placeholder:text-white/30 focus:border-[#fc7c01]'
+const field = 'w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[13px] text-white/90 outline-none placeholder:text-white/30 focus:border-c-accent'
 const rowClass = 'flex items-center gap-2.5 border-b border-white/10 px-3.5 py-2.5 last:border-b-0'
 const smallButton = 'rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] text-white/70 active:scale-95'
 
@@ -214,10 +214,10 @@ export default function SecurityPanel() {
       <div className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
           <p className="flex items-center gap-2 text-[12.5px] font-bold text-white">
-            <ShieldAlert className="h-4 w-4 text-[#fc7c01]" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 text-c-accent" aria-hidden="true" />
             آخر ما لقاه الفحص
             {unseen > 0 && (
-              <span className="rounded-full bg-[#ffb35c]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ffdcb4]">{count(unseen)}</span>
+              <span className="rounded-full bg-c-accent-soft/20 px-1.5 py-0.5 text-[10px] font-bold text-c-accent-ink">{count(unseen)}</span>
             )}
           </p>
           <div className="flex items-center gap-1.5">
@@ -234,7 +234,7 @@ export default function SecurityPanel() {
 
         {rows.length === 0 ? (
           <p className="flex items-start gap-2 px-3.5 py-3.5 text-[12px] leading-6 text-white/60">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
             مفيش حاجة غريبة. الفحص بيشتغل كل ساعة لوحده، وهتلاقي هنا أي محاولات دخول كتير، أو طلبات غريبة، أو حد بيجرّب يخمّن لينك سواق.
           </p>
         ) : (
@@ -243,9 +243,9 @@ export default function SecurityPanel() {
               {shown.map((row) => (
                 <li key={row.key}>
                   <details className="group border-b border-white/10 last:border-b-0">
-                    <summary className={`${rowClass} cursor-pointer ${row.unseen ? 'bg-[#ffb35c]/10' : ''}`}>
+                    <summary className={`${rowClass} cursor-pointer ${row.unseen ? 'bg-c-accent-soft/10' : ''}`}>
                       <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${row.unseen ? 'bg-[#ffb35c]' : 'bg-white/25'}`}
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${row.unseen ? 'bg-c-accent-soft' : 'bg-white/25'}`}
                         aria-hidden="true"
                       />
                       <span className="min-w-0 flex-1">
@@ -321,7 +321,7 @@ export default function SecurityPanel() {
                 type="button"
                 onClick={() => void saveCap()}
                 disabled={busy}
-                className="rounded-full bg-[#fc7c01] px-3 py-1.5 text-[11px] font-extrabold text-[#00132e] disabled:opacity-40"
+                className="rounded-full bg-c-accent px-3 py-1.5 text-[11px] font-extrabold text-c-bg disabled:opacity-40"
               >
                 حفظ
               </button>
@@ -366,7 +366,7 @@ export default function SecurityPanel() {
                 type="button"
                 onClick={() => void saveCaptcha()}
                 disabled={busy}
-                className="rounded-full bg-[#fc7c01] px-3 py-1.5 text-[11px] font-extrabold text-[#00132e] disabled:opacity-40"
+                className="rounded-full bg-c-accent px-3 py-1.5 text-[11px] font-extrabold text-c-bg disabled:opacity-40"
               >
                 حفظ
               </button>
@@ -395,13 +395,13 @@ export default function SecurityPanel() {
               {twoStep === 'on' ? 'مفعّل: الدخول بيطلب كود من تطبيق المصادقة' : twoStep === 'off' ? 'مقفول: كلمة المرور لوحدها كفاية' : 'جارِ التحميل'}
             </p>
           </div>
-          <Link to="/account/security" className="shrink-0 rounded-full border border-[#fc7c01]/40 px-3 py-1.5 text-[11px] font-bold text-[#fc7c01]">
+          <Link to="/account/security" className="shrink-0 rounded-full border border-c-accent/40 px-3 py-1.5 text-[11px] font-bold text-c-accent">
             {twoStep === 'on' ? 'إدارة' : 'فعّلها'}
           </Link>
         </div>
       </div>
 
-      {note && <p className="px-1 text-[11px] text-[#ffc06a]">{note}</p>}
+      {note && <p className="px-1 text-[11px] text-c-accent-soft">{note}</p>}
     </div>
   )
 }

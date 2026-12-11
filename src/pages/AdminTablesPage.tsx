@@ -217,7 +217,7 @@ export default function AdminTablesPage() {
     }
   }
 
-  if (checking) return <div className="min-h-screen bg-[#00132e]"><StaffNav /><p className="px-4 py-10 text-center text-sm font-bold text-white/60">جارٍ التحقق…</p></div>
+  if (checking) return <div className="min-h-screen bg-c-bg"><StaffNav /><p className="px-4 py-10 text-center text-sm font-bold text-white/60">جارٍ التحقق…</p></div>
 
   const manager = canManage
 
@@ -262,13 +262,13 @@ export default function AdminTablesPage() {
                   max={limit ?? 200}
                   value={count}
                   onChange={(event) => setCount(event.target.value)}
-                  className="h-11 w-24 rounded-xl border border-white/10 bg-[#00132e] px-3 text-center text-base font-bold text-white outline-none focus:border-brand"
+                  className="h-11 w-24 rounded-xl border border-white/10 bg-c-bg px-3 text-center text-base font-bold text-white outline-none focus:border-brand"
                 />
                 <button
                   type="button"
                   onClick={() => void handleSaveCount()}
                   disabled={busy}
-                  className="h-11 flex-1 rounded-xl bg-[#fc7c01] px-4 text-sm font-extrabold text-[#00132e] active:scale-[0.99] disabled:opacity-50"
+                  className="h-11 flex-1 rounded-xl bg-c-accent px-4 text-sm font-extrabold text-c-bg active:scale-[0.99] disabled:opacity-50"
                 >
                   حفظ العدد
                 </button>
@@ -279,7 +279,7 @@ export default function AdminTablesPage() {
                 type="button"
                 onClick={() => void handlePrint()}
                 disabled={busy || tables.length === 0}
-                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-[#fc7c01]/15 text-sm font-extrabold text-[#ffb684] active:scale-[0.99] disabled:opacity-50"
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-c-accent/15 text-sm font-extrabold text-c-accent-ink active:scale-[0.99] disabled:opacity-50"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 تحميل ورقة الطاولات PDF
@@ -289,8 +289,8 @@ export default function AdminTablesPage() {
                 ورقة A4، كل طاولة في صفحة لوحدها: اسم المحل ورقم الطاولة والكود. اطبعها والصق كل واحدة على طاولتها.
               </p>
 
-              {error && <p className="mt-3 rounded-xl bg-clay-500/15 px-3 py-2 text-[12.5px] font-bold text-[#ffb35c]">{error}</p>}
-              {notice && <p className="mt-3 rounded-xl bg-[#fc7c01]/15 px-3 py-2 text-[12.5px] font-bold text-[#ffb684]">{notice}</p>}
+              {error && <p className="mt-3 rounded-xl bg-clay-500/15 px-3 py-2 text-[12.5px] font-bold text-c-accent-soft">{error}</p>}
+              {notice && <p className="mt-3 rounded-xl bg-c-accent/15 px-3 py-2 text-[12.5px] font-bold text-c-accent-ink">{notice}</p>}
             </section>
 
             <section className="mt-4">
@@ -307,7 +307,7 @@ export default function AdminTablesPage() {
                   {tables.map((table) => {
                     const open = Boolean(table.session_id)
                     return (
-                      <div key={table.table_number} className={`rounded-2xl border px-3 py-2.5 ${open ? 'border-brand/40 bg-[#fc7c01]/15' : 'border-white/10 bg-white/[0.045]'}`}>
+                      <div key={table.table_number} className={`rounded-2xl border px-3 py-2.5 ${open ? 'border-brand/40 bg-c-accent/15' : 'border-white/10 bg-white/[0.045]'}`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-extrabold text-white">طاولة {table.table_number}</span>
                           <button
@@ -315,12 +315,12 @@ export default function AdminTablesPage() {
                             onClick={() => setConfirming({ table: table.table_number, mode: open ? 'close' : 'open' })}
                             disabled={busy}
                             aria-label={`${open ? 'إغلاق' : 'فتح'} طاولة ${table.table_number}`}
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-extrabold active:scale-95 disabled:opacity-50 ${open ? 'border-clay-500/40 text-[#ffb35c]' : 'border-brand/40 text-[#ffb684]'}`}
+                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-extrabold active:scale-95 disabled:opacity-50 ${open ? 'border-clay-500/40 text-c-accent-soft' : 'border-brand/40 text-c-accent-ink'}`}
                           >
                             {open ? 'إغلاق الطاولة' : 'فتح الطاولة'}
                           </button>
                         </div>
-                        <p className={`mt-1 text-[11px] font-bold ${open ? 'text-[#ffb684]' : 'text-white/50'}`}>
+                        <p className={`mt-1 text-[11px] font-bold ${open ? 'text-c-accent-ink' : 'text-white/50'}`}>
                           {open ? `مفتوحة · ${table.orders_count} طلب` : 'مقفولة'}
                         </p>
                       </div>

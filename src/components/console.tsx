@@ -7,11 +7,11 @@ import type { ReactNode } from 'react'
  */
 import { useEffect, useRef, useState } from 'react'
 
-/** The platform mark's own colours: the orange it is drawn in, a lighter amber for
- *  second-rank figures, and the navy the console sits on. */
-export const ACCENT = '#fc7c01'
-export const AMBER = '#ffb35c'
-export const INK = '#00132e'
+/** The console's accent, second-rank amber and navy, read from the tokens so a value used
+ *  in an inline style or a gradient follows the theme like everything else. */
+export const ACCENT = 'rgb(var(--c-accent))'
+export const AMBER = 'rgb(var(--c-accent-soft))'
+export const INK = 'rgb(var(--c-bg))'
 
 /** Latin digits everywhere in the console: the owner reads them off his shop screens,
  *  and an Arabic zero at hero size renders as a dot. Labels stay Arabic. */
@@ -87,7 +87,7 @@ export function ConsoleStyle() {
       @keyframes pf-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
       @keyframes pf-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
       @keyframes pf-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-      @keyframes pf-pulse{0%{box-shadow:0 0 0 0 rgba(142,224,53,.55)}100%{box-shadow:0 0 0 9px rgba(142,224,53,0)}}
+      @keyframes pf-pulse{0%{box-shadow:0 0 0 0 rgb(var(--c-accent) / .55)}100%{box-shadow:0 0 0 9px rgb(var(--c-accent) / 0)}}
       @keyframes pf-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
       .pf-rise{animation:pf-rise .6s cubic-bezier(.2,.8,.2,1) both}
       .pf-grow{transform-origin:bottom;animation:pf-grow .8s cubic-bezier(.2,.8,.2,1) both}
@@ -101,23 +101,23 @@ export function ConsoleStyle() {
          option list in the dark, so nothing white is left inside a panel. */
       .pf-console{color-scheme:dark}
       .pf-console input:not([type=checkbox]):not([type=radio]):not([type=file]),
-      .pf-console select,.pf-console textarea{background-color:rgba(255,255,255,.06);color:#eef3fb;border-color:rgba(255,255,255,.16)}
-      .pf-console input::placeholder,.pf-console textarea::placeholder{color:rgba(238,246,234,.38)}
+      .pf-console select,.pf-console textarea{background-color:var(--c-panel-strong);color:var(--c-ink);border-color:var(--c-line-strong)}
+      .pf-console input::placeholder,.pf-console textarea::placeholder{color:var(--c-ink-faint)}
       .pf-console input:disabled,.pf-console select:disabled,.pf-console textarea:disabled{opacity:.65}
-      .pf-console select option{background-color:#0b2116;color:#eef3fb}
+      .pf-console select option{background-color:var(--c-bg-deep);color:var(--c-ink)}
     `}</style>
   )
 }
 
-export const CONSOLE_PAGE = 'relative min-h-screen overflow-hidden bg-[#00132e] px-4 pb-10 pt-5 text-[#eef3fb]'
+export const CONSOLE_PAGE = 'relative min-h-screen overflow-hidden bg-c-bg px-4 pb-10 pt-5 text-c-ink'
 export const PANEL = 'rounded-[28px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur'
 
 /** The two soft lights behind the content, in the logo's two colours. */
 export function ConsoleGlow() {
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#fc7c01]/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-28 top-72 h-72 w-72 rounded-full bg-[#ffb35c]/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-c-accent/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-28 top-72 h-72 w-72 rounded-full bg-c-accent-soft/10 blur-3xl" />
     </>
   )
 }
@@ -146,7 +146,7 @@ export function PageHeader({
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#fc7c01]">{icon}</span>}
+        {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-c-accent">{icon}</span>}
         <h1 className="font-display text-[21px] font-bold leading-tight text-white">{title}</h1>
         {badge}
       </div>
@@ -159,8 +159,8 @@ export function PageHeader({
 /** A small pill for a count or a state that belongs in a page header. */
 export function HeaderBadge({ children, tone = 'lime' }: { children: ReactNode; tone?: 'lime' | 'orange' | 'quiet' }) {
   const tones = {
-    lime: 'bg-[#fc7c01]/15 text-[#ffb684] border-[#fc7c01]/30',
-    orange: 'bg-[#ffb35c] text-[#00132e] border-transparent',
+    lime: 'bg-c-accent/15 text-c-accent-ink border-c-accent/30',
+    orange: 'bg-c-accent-soft text-c-bg border-transparent',
     quiet: 'bg-white/10 text-white/60 border-transparent',
   }
   return (

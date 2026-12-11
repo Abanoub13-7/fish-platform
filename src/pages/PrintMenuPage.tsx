@@ -83,7 +83,7 @@ export default function PrintMenuPage() {
         <p className="mt-1 text-xs text-ink/55">صفحة A4 عرضي · {shop.name_ar}</p>
       </header>
 
-      <div className="overflow-hidden rounded-2xl border border-ink/12 bg-[#e9eee9]">
+      <div className="overflow-hidden rounded-2xl border border-ink/12 bg-c-ink">
         <iframe
           title="معاينة المنيو"
           srcDoc={html ? html.replace('</head>', '<style>body{zoom:.3}</style></head>') : ''}

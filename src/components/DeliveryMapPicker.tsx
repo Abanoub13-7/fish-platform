@@ -466,7 +466,7 @@ export default function DeliveryMapPicker({
           </p>
         </div>
       )}
-      <div ref={holder} className="relative z-0 h-[190px] w-full overflow-hidden rounded-xl bg-[#eef3fa]" />
+      <div ref={holder} className="relative z-0 h-[190px] w-full overflow-hidden rounded-xl bg-c-ink" />
       {/* Esri's credit, one small line under the map instead of a band over it. */}
       <span className="text-[10px] leading-4 text-muted-55">{MAP_CREDIT}</span>
       {value && !locked && (

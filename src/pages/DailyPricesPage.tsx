@@ -192,8 +192,8 @@ export default function DailyPricesPage() {
   if (signedIn === false) {
     return (
       <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-5 py-10">
-        <h1 className="mb-1 font-display text-2xl font-bold text-[#002044]">دخول صاحب المطعم</h1>
-        <p className="mb-6 text-sm text-[#5d6f88]">اكتب بريدك، وهنبعتلك كود تدخل بيه وتعدّل أسعار النهارده.</p>
+        <h1 className="mb-1 font-display text-2xl font-bold text-c-bg-deep">دخول صاحب المطعم</h1>
+        <p className="mb-6 text-sm text-c-ink-faint">اكتب بريدك، وهنبعتلك كود تدخل بيه وتعدّل أسعار النهارده.</p>
         {codeStep === 'email' ? (
           <form onSubmit={sendCode} className="space-y-3">
             <input
@@ -203,17 +203,17 @@ export default function DailyPricesPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="بريدك الإلكتروني"
-              className="w-full rounded-2xl border border-[#dbe4f2] bg-white px-4 py-3 text-base text-[#002044] outline-none focus:border-[#002a56]"
+              className="w-full rounded-2xl border border-c-ink-soft bg-white px-4 py-3 text-base text-c-bg-deep outline-none focus:border-c-bg-deep"
             />
             {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
-            <button type="submit" disabled={sending} className="w-full rounded-2xl bg-[#002a56] px-4 py-3 text-base font-bold !text-white disabled:opacity-60">
+            <button type="submit" disabled={sending} className="w-full rounded-2xl bg-c-bg-deep px-4 py-3 text-base font-bold !text-white disabled:opacity-60">
               {sending ? 'بيتبعت...' : 'ابعتلي كود'}
             </button>
-            <p className="text-center text-xs text-[#5d6f88]">هنبعت كود من 6 أرقام على بريدك، مفيش كلمة سر.</p>
+            <p className="text-center text-xs text-c-ink-faint">هنبعت كود من 6 أرقام على بريدك، مفيش كلمة سر.</p>
           </form>
         ) : (
           <form onSubmit={verifyCode} className="space-y-3">
-            <p className="text-sm text-[#5d6f88]">بعتنالك كود على {email}</p>
+            <p className="text-sm text-c-ink-faint">بعتنالك كود على {email}</p>
             <input
               type="text"
               inputMode="numeric"
@@ -222,13 +222,13 @@ export default function DailyPricesPage() {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               placeholder="الكود"
-              className="w-full rounded-2xl border border-[#dbe4f2] bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] text-[#002044] outline-none focus:border-[#002a56]"
+              className="w-full rounded-2xl border border-c-ink-soft bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] text-c-bg-deep outline-none focus:border-c-bg-deep"
             />
             {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
-            <button type="submit" disabled={sending || code.length < 6} className="w-full rounded-2xl bg-[#002a56] px-4 py-3 text-base font-bold !text-white disabled:opacity-60">
+            <button type="submit" disabled={sending || code.length < 6} className="w-full rounded-2xl bg-c-bg-deep px-4 py-3 text-base font-bold !text-white disabled:opacity-60">
               {sending ? 'بيتأكد...' : 'دخول'}
             </button>
-            <button type="button" onClick={() => void sendCode()} className="w-full py-2 text-sm text-[#5d6f88]">ابعت كود تاني</button>
+            <button type="button" onClick={() => void sendCode()} className="w-full py-2 text-sm text-c-ink-faint">ابعت كود تاني</button>
           </form>
         )}
       </main>
@@ -238,23 +238,23 @@ export default function DailyPricesPage() {
   if (loading) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#002a56]" aria-hidden="true" />
+        <Loader2 className="h-6 w-6 animate-spin text-c-bg-deep" aria-hidden="true" />
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f6f4]"><div className="mx-auto w-full max-w-md px-4 pb-28 pt-5">
+    <main className="min-h-screen bg-c-ink"><div className="mx-auto w-full max-w-md px-4 pb-28 pt-5">
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-bold text-[#002044]">أسعار النهارده</h1>
-          <p className="mt-1 text-xs text-[#5d6f88]">{shop.name_ar} · {date}</p>
+          <h1 className="font-display text-xl font-bold text-c-bg-deep">أسعار النهارده</h1>
+          <p className="mt-1 text-xs text-c-ink-faint">{shop.name_ar} · {date}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => void load()} aria-label="تحديث" className="rounded-xl border border-[#dbe4f2] bg-white p-2 text-[#5d6f88]">
+          <button onClick={() => void load()} aria-label="تحديث" className="rounded-xl border border-c-ink-soft bg-white p-2 text-c-ink-faint">
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button onClick={() => void signOut()} aria-label="خروج" className="rounded-xl border border-[#dbe4f2] bg-white p-2 text-[#5d6f88]">
+          <button onClick={() => void signOut()} aria-label="خروج" className="rounded-xl border border-c-ink-soft bg-white p-2 text-c-ink-faint">
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -264,25 +264,25 @@ export default function DailyPricesPage() {
 
       {groups.map((group) => (
         <section key={group.name} className="mb-5">
-          <h2 className="mb-2 text-[13px] font-bold text-[#5d6f88]">{group.name}</h2>
+          <h2 className="mb-2 text-[13px] font-bold text-c-ink-faint">{group.name}</h2>
           <div className="space-y-2">
             {group.rows.map((row) => {
               const entry = draft[row.product_id]
               if (!entry) return null
               return (
-                <div key={row.product_id} className="rounded-2xl border border-[#dbe4f2] bg-white p-3">
+                <div key={row.product_id} className="rounded-2xl border border-c-ink-soft bg-white p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[15px] font-bold text-[#002044]">{row.product_name}</p>
+                    <p className="text-[15px] font-bold text-c-bg-deep">{row.product_name}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="flex-1">
-                      <span className="mb-1 block text-[11px] text-[#5d6f88]">{row.size}</span>
+                      <span className="mb-1 block text-[11px] text-c-ink-faint">{row.size}</span>
                       <input
                         type="number"
                         inputMode="decimal"
                         value={entry.kilo}
                         onChange={(e) => change(row.product_id, 'kilo', e.target.value)}
-                        className="w-full rounded-xl border border-[#dbe4f2] bg-white px-3 py-2 text-lg font-bold tabular-nums text-[#002044] outline-none focus:border-[#002a56]"
+                        className="w-full rounded-xl border border-c-ink-soft bg-white px-3 py-2 text-lg font-bold tabular-nums text-c-bg-deep outline-none focus:border-c-bg-deep"
                       />
                     </label>
                   </div>
@@ -293,17 +293,17 @@ export default function DailyPricesPage() {
         </section>
       ))}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-[#dbe4f2] bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 border-t border-c-ink-soft bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <button
             onClick={() => void saveAll()}
             disabled={saving || dirty.size === 0}
-            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#002a56] px-4 py-3 text-base font-bold !text-white disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-c-bg-deep px-4 py-3 text-base font-bold !text-white disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
             حفظ أسعار النهارده
           </button>
-          {savedAt ? <span className="text-xs text-[#5d6f88]">اتحفظ {savedAt}</span> : null}
+          {savedAt ? <span className="text-xs text-c-ink-faint">اتحفظ {savedAt}</span> : null}
         </div>
       </div>
     </div></main>

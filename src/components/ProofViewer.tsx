@@ -18,7 +18,7 @@ export default function ProofViewer({ open, onClose }: { open: ProofToShow | nul
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="max-h-full w-full max-w-lg overflow-auto rounded-2xl border border-white/15 bg-[#00132e] p-2"
+        className="max-h-full w-full max-w-lg overflow-auto rounded-2xl border border-white/15 bg-c-bg p-2"
       >
         {open.pdf ? (
           <iframe src={open.url} title={open.label ?? 'صورة التحويل'} className="h-[70vh] w-full rounded-xl bg-white" />
@@ -28,7 +28,7 @@ export default function ProofViewer({ open, onClose }: { open: ProofToShow | nul
         <button
           type="button"
           onClick={onClose}
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/20 text-[12.5px] font-extrabold text-[#eef3fb]"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-white/20 text-[12.5px] font-extrabold text-c-ink"
         >
           اقفل
         </button>

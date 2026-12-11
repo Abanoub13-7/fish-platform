@@ -78,7 +78,7 @@ export default function DeviceAlertsButton({ className = '' }: { className?: str
         aria-label={label}
         title={label}
         className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition sm:h-9 sm:w-9 ${
-          fullyOn ? 'border-[#fc7c01]/60 text-[#ffc49b]' : 'border-white/15 text-[#cfe0f5]'
+          fullyOn ? 'border-c-accent/60 text-c-accent-ink' : 'border-white/15 text-c-ink-soft'
         } ${className}`}
       >
         {busy || push === 'checking' ? (
@@ -93,10 +93,10 @@ export default function DeviceAlertsButton({ className = '' }: { className?: str
         )}
       </button>
       {note && (
-        <div role="status" className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-[#00132e] px-3.5 py-3 text-[12.5px] font-bold leading-6 text-[#eef3fb] shadow-2xl">
+        <div role="status" className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-md rounded-2xl border border-white/15 bg-c-bg px-3.5 py-3 text-[12.5px] font-bold leading-6 text-c-ink shadow-2xl">
           <div className="flex items-start gap-2">
             <p className="flex-1">{note}</p>
-            <button type="button" onClick={() => setNote(null)} className="shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold text-[#9fb3cf]">تمام</button>
+            <button type="button" onClick={() => setNote(null)} className="shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold text-c-ink-muted">تمام</button>
           </div>
         </div>
       )}

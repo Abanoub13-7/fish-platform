@@ -39,8 +39,8 @@ const STATUS_WORD: Record<SubscriptionStatus, string> = {
 
 const STATUS_TONE: Record<SubscriptionStatus, string> = {
   active: 'bg-[#b6f36a]/15 text-[#d6ff9c] border-[#b6f36a]/30',
-  expired: 'bg-[#ffb35c]/15 text-[#ffdcb4] border-[#ffb35c]/30',
-  suspended: 'bg-[#ff6b6b]/15 text-[#ffb4b4] border-[#ff6b6b]/30',
+  expired: 'bg-c-accent-soft/15 text-c-accent-ink border-c-accent-soft/30',
+  suspended: 'bg-c-danger/15 text-c-danger-ink border-c-danger/30',
 }
 
 const REQUEST_WORD: Record<string, string> = {
@@ -234,7 +234,7 @@ export default function ShopSubscriptionPage() {
               onClick={() => void refresh()}
               disabled={loading}
               aria-label="تحديث"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-[#cfe0f5] disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-c-ink-soft disabled:opacity-40"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             </button>
@@ -242,7 +242,7 @@ export default function ShopSubscriptionPage() {
         />
 
         {error && (
-          <p className="mb-2 rounded-2xl border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 px-3.5 py-2.5 text-[12.5px] font-bold leading-relaxed text-[#ffb4b4]">{error}</p>
+          <p className="mb-2 rounded-2xl border border-c-danger/40 bg-c-danger/10 px-3.5 py-2.5 text-[12.5px] font-bold leading-relaxed text-c-danger-ink">{error}</p>
         )}
         {notice && (
           <p className="mb-2 rounded-2xl border border-[#b6f36a]/40 bg-[#b6f36a]/10 px-3.5 py-2.5 text-[12.5px] font-bold leading-relaxed text-[#d6ff9c]">{notice}</p>
@@ -256,43 +256,43 @@ export default function ShopSubscriptionPage() {
               {STATUS_WORD[data?.status ?? 'active']}
             </span>
             {typeof data?.days_left === 'number' && (
-              <span className="text-[12px] font-bold text-[#9fb3cf]">
+              <span className="text-[12px] font-bold text-c-ink-muted">
                 {data.days_left >= 0
-                  ? <>باقي <span dir="ltr" className="font-extrabold text-[#eef3fb]">{data.days_left}</span> يوم</>
-                  : <>متأخر <span dir="ltr" className="font-extrabold text-[#ffb4b4]">{Math.abs(data.days_left)}</span> يوم</>}
+                  ? <>باقي <span dir="ltr" className="font-extrabold text-c-ink">{data.days_left}</span> يوم</>
+                  : <>متأخر <span dir="ltr" className="font-extrabold text-c-danger-ink">{Math.abs(data.days_left)}</span> يوم</>}
               </span>
             )}
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-[12.5px]">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-              <dt className="text-[11px] font-bold text-[#9fb3cf]">الباقة الحالية</dt>
-              <dd className="mt-0.5 font-extrabold text-[#eef3fb]">{data?.plan ? `${data.plan.name_ar} · ${egp(data.plan.amount_egp)}` : 'مفيش باقة مسجلة'}</dd>
+              <dt className="text-[11px] font-bold text-c-ink-muted">الباقة الحالية</dt>
+              <dd className="mt-0.5 font-extrabold text-c-ink">{data?.plan ? `${data.plan.name_ar} · ${egp(data.plan.amount_egp)}` : 'مفيش باقة مسجلة'}</dd>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-              <dt className="text-[11px] font-bold text-[#9fb3cf]">آخر يوم في الباقة</dt>
-              <dd className="mt-0.5 font-extrabold text-[#eef3fb]">{day(data?.due_on)}</dd>
+              <dt className="text-[11px] font-bold text-c-ink-muted">آخر يوم في الباقة</dt>
+              <dd className="mt-0.5 font-extrabold text-c-ink">{day(data?.due_on)}</dd>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-              <dt className="text-[11px] font-bold text-[#9fb3cf]">المدة المدفوعة</dt>
-              <dd className="mt-0.5 font-extrabold text-[#eef3fb]">{data?.plan ? `${day(data.plan.period_start)} — ${day(data.plan.period_end)}` : '—'}</dd>
+              <dt className="text-[11px] font-bold text-c-ink-muted">المدة المدفوعة</dt>
+              <dd className="mt-0.5 font-extrabold text-c-ink">{data?.plan ? `${day(data.plan.period_start)} — ${day(data.plan.period_end)}` : '—'}</dd>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-              <dt className="text-[11px] font-bold text-[#9fb3cf]">فترة السماح</dt>
-              <dd className="mt-0.5 font-extrabold text-[#eef3fb]"><span dir="ltr">{data?.grace_days ?? 0}</span> يوم</dd>
+              <dt className="text-[11px] font-bold text-c-ink-muted">فترة السماح</dt>
+              <dd className="mt-0.5 font-extrabold text-c-ink"><span dir="ltr">{data?.grace_days ?? 0}</span> يوم</dd>
             </div>
           </dl>
         </div>
 
         {/* An open request: what was asked, and how to take it back. */}
         {pending && (
-          <div className={`${PANEL} mb-3 border-[#ffb35c]/35 bg-[#ffb35c]/[0.07]`}>
+          <div className={`${PANEL} mb-3 border-c-accent-soft/35 bg-c-accent-soft/[0.07]`}>
             <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ffb35c] text-[#00132e]">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-c-accent-soft text-c-bg">
                 <Clock className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-extrabold text-[#ffdcb4]">طلب {pending.plan_name_ar} مستني تأكيد المنصة</p>
-                <p className="mt-1 text-[12px] font-bold leading-relaxed text-[#ffdcb4]">
+                <p className="text-[13px] font-extrabold text-c-accent-ink">طلب {pending.plan_name_ar} مستني تأكيد المنصة</p>
+                <p className="mt-1 text-[12px] font-bold leading-relaxed text-c-accent-ink">
                   <span dir="ltr">{egp(pending.amount_egp)}</span> · اتبعت {day(pending.requested_at)}
                   {pending.reference ? <> · رقم العملية <span dir="ltr">{pending.reference}</span></> : null}
                 </p>
@@ -300,7 +300,7 @@ export default function ShopSubscriptionPage() {
                   <button
                     type="button"
                     onClick={() => void openProof(pending.proof_path)}
-                    className="mt-2 min-h-9 rounded-full border border-[#ffb35c]/50 px-3 text-[12px] font-bold text-[#ffdcb4]"
+                    className="mt-2 min-h-9 rounded-full border border-c-accent-soft/50 px-3 text-[12px] font-bold text-c-accent-ink"
                   >
                     شوف صورة التحويل
                   </button>
@@ -309,12 +309,12 @@ export default function ShopSubscriptionPage() {
             </div>
             {confirmingCancel ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-[12px] font-bold text-[#ffdcb4]">تلغي طلب {pending.plan_name_ar} خلاص؟</span>
+                <span className="text-[12px] font-bold text-c-accent-ink">تلغي طلب {pending.plan_name_ar} خلاص؟</span>
                 <button
                   type="button"
                   onClick={() => void withdraw()}
                   disabled={busy}
-                  className="min-h-10 rounded-xl bg-[#ff6b6b] px-3.5 text-[12.5px] font-extrabold text-[#2b0b0b] disabled:opacity-40"
+                  className="min-h-10 rounded-xl bg-c-danger px-3.5 text-[12.5px] font-extrabold text-c-bg disabled:opacity-40"
                 >
                   {busy ? 'بيلغي...' : 'أيوه، الغيه'}
                 </button>
@@ -322,7 +322,7 @@ export default function ShopSubscriptionPage() {
                   type="button"
                   onClick={() => setConfirmingCancel(false)}
                   disabled={busy}
-                  className="min-h-10 rounded-xl border border-white/20 px-3.5 text-[12.5px] font-extrabold text-[#cfe0f5] disabled:opacity-40"
+                  className="min-h-10 rounded-xl border border-white/20 px-3.5 text-[12.5px] font-extrabold text-c-ink-soft disabled:opacity-40"
                 >
                   رجوع
                 </button>
@@ -332,7 +332,7 @@ export default function ShopSubscriptionPage() {
                 type="button"
                 onClick={() => setConfirmingCancel(true)}
                 disabled={busy}
-                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#ff6b6b]/40 px-3.5 text-[12.5px] font-extrabold text-[#ffb4b4] disabled:opacity-40"
+                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-c-danger/40 px-3.5 text-[12.5px] font-extrabold text-c-danger-ink disabled:opacity-40"
               >
                 <X className="h-4 w-4" aria-hidden="true" /> الغي الطلب
               </button>
@@ -342,9 +342,9 @@ export default function ShopSubscriptionPage() {
 
         {/* Asking for a plan. Hidden while a request waits, because a second one is refused. */}
         {!ordersEnabled && (
-          <div className={`${PANEL} mb-3 border-[#fc7c01]/40`}>
-            <p className="text-[13px] font-extrabold text-[#ffd8a8]">باقتك الحالية منيو للعرض بس</p>
-            <p className="mt-1 text-[12px] leading-5 text-[#cfe0f5]">
+          <div className={`${PANEL} mb-3 border-c-accent/40`}>
+            <p className="text-[13px] font-extrabold text-c-accent-ink">باقتك الحالية منيو للعرض بس</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-soft">
               المنيو شغال والأسعار بتظهر، بس العملاء مش بيقدروا يطلبوا. اختار باقة فيها طلبات من تحت، والطلبات هتشتغل أول ما الدفعة تتأكد.
             </p>
           </div>
@@ -352,8 +352,8 @@ export default function ShopSubscriptionPage() {
 
         {!pending && (
           <div className={`${PANEL} mb-3`}>
-            <p className="text-[13.5px] font-extrabold text-[#eef3fb]">اطلب باقة</p>
-            <p className="mt-1 text-[12px] leading-5 text-[#9fb3cf]">
+            <p className="text-[13.5px] font-extrabold text-c-ink">اطلب باقة</p>
+            <p className="mt-1 text-[12px] leading-5 text-c-ink-muted">
               {data?.renewal_open
                 ? 'التجديد مفتوح. المدة الجديدة بتتحسب من آخر يوم في باقتك، مش من يوم الدفع.'
                 : data?.renewal_opens_on
@@ -371,22 +371,22 @@ export default function ShopSubscriptionPage() {
                     onClick={() => { setPlanCode(plan.code); setNotice(null) }}
                     aria-pressed={active}
                     className={`rounded-2xl border px-3.5 py-3 text-right transition ${
-                      active ? 'border-[#fc7c01] bg-[#fc7c01]/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                      active ? 'border-c-accent bg-c-accent/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <span className="text-[13.5px] font-extrabold text-[#eef3fb]">{plan.name_ar}</span>
-                      <span className="text-[13px] font-extrabold text-[#fc7c01]"><span dir="ltr">{egp(plan.price_egp)}</span></span>
+                      <span className="text-[13.5px] font-extrabold text-c-ink">{plan.name_ar}</span>
+                      <span className="text-[13px] font-extrabold text-c-accent"><span dir="ltr">{egp(plan.price_egp)}</span></span>
                     </span>
-                    <span className="mt-0.5 block text-[11.5px] font-bold text-[#9fb3cf]">
+                    <span className="mt-0.5 block text-[11.5px] font-bold text-c-ink-muted">
                       <span dir="ltr">{plan.months}</span> شهر
                       {plan.offer_note_ar ? ` · ${plan.offer_note_ar}` : ''}
                     </span>
                     {(plan.features_ar ?? []).length > 0 && (
-                      <span className="mt-1.5 block text-[11.5px] leading-5 text-[#9fb3cf]">{(plan.features_ar ?? []).join(' · ')}</span>
+                      <span className="mt-1.5 block text-[11.5px] leading-5 text-c-ink-muted">{(plan.features_ar ?? []).join(' · ')}</span>
                     )}
                     {plan.orders_enabled === false && (
-                      <span className="mt-1.5 block rounded-lg bg-[#ffb35c]/10 px-2 py-1 text-[11.5px] font-extrabold leading-5 text-[#ffb35c]">
+                      <span className="mt-1.5 block rounded-lg bg-c-accent-soft/10 px-2 py-1 text-[11.5px] font-extrabold leading-5 text-c-accent-soft">
                         منيو للعرض بس — من غير سلة ومن غير طلبات
                       </span>
                     )}
@@ -394,7 +394,7 @@ export default function ShopSubscriptionPage() {
                 )
               })}
               {(data?.plans ?? []).length === 0 && (
-                <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] font-bold text-[#9fb3cf]">
+                <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] font-bold text-c-ink-muted">
                   مفيش باقات متاحة دلوقتي. كلّم صاحب المنصة.
                 </p>
               )}
@@ -402,14 +402,14 @@ export default function ShopSubscriptionPage() {
 
             {(data?.channels ?? []).length > 0 && (
               <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
-                <p className="text-[12px] font-extrabold text-[#eef3fb]">حوّل على</p>
+                <p className="text-[12px] font-extrabold text-c-ink">حوّل على</p>
                 <ul className="mt-1.5 space-y-1.5">
                   {(data?.channels ?? []).map((channel: PaymentChannel) => (
-                    <li key={channel.method} className="text-[12.5px] leading-6 text-[#cfe0f5]">
+                    <li key={channel.method} className="text-[12.5px] leading-6 text-c-ink-soft">
                       <span className="font-extrabold">{channel.label_ar ?? channel.method}</span>
-                      {channel.account ? <> · <span dir="ltr" className="font-extrabold text-[#eef3fb]">{channel.account}</span></> : null}
+                      {channel.account ? <> · <span dir="ltr" className="font-extrabold text-c-ink">{channel.account}</span></> : null}
                       {channel.holder ? <> · {channel.holder}</> : null}
-                      {channel.note_ar ? <span className="block text-[11.5px] font-bold text-[#9fb3cf]">{channel.note_ar}</span> : null}
+                      {channel.note_ar ? <span className="block text-[11.5px] font-bold text-c-ink-muted">{channel.note_ar}</span> : null}
                     </li>
                   ))}
                 </ul>
@@ -418,40 +418,40 @@ export default function ShopSubscriptionPage() {
 
             <div className="mt-3 grid gap-2">
               <label className="block">
-                <span className="mb-1 block text-[12px] font-bold text-[#cfe0f5]">رقم عملية التحويل</span>
+                <span className="mb-1 block text-[12px] font-bold text-c-ink-soft">رقم عملية التحويل</span>
                 <input
                   value={reference}
                   onChange={(event) => { setReference(event.target.value); setNotice(null) }}
                   dir="ltr"
                   inputMode="numeric"
                   placeholder="123456789"
-                  className="min-h-11 w-full rounded-xl border border-white/15 bg-[#00132e]/60 px-3 text-[13px] font-bold text-[#eef3fb] placeholder:text-[#6f83a0]"
+                  className="min-h-11 w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 text-[13px] font-bold text-c-ink placeholder:text-c-ink-faint"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-bold text-[#cfe0f5]">صورة التحويل</span>
+                <span className="mb-1 block text-[12px] font-bold text-c-ink-soft">صورة التحويل</span>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={pickProof}
-                  className="w-full rounded-xl border border-white/15 bg-[#00132e]/60 px-3 py-2.5 text-[12px] font-bold text-[#cfe0f5] file:ml-2 file:rounded-lg file:border-0 file:bg-[#fc7c01] file:px-3 file:py-1.5 file:text-[12px] file:font-extrabold file:text-[#00132e]"
+                  className="w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 py-2.5 text-[12px] font-bold text-c-ink-soft file:ml-2 file:rounded-lg file:border-0 file:bg-c-accent file:px-3 file:py-1.5 file:text-[12px] file:font-extrabold file:text-c-bg"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-bold text-[#cfe0f5]">ملاحظة (اختياري)</span>
+                <span className="mb-1 block text-[12px] font-bold text-c-ink-soft">ملاحظة (اختياري)</span>
                 <textarea
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
                   placeholder="مثلاً: التحويل باسم أخويا"
-                  className="w-full rounded-xl border border-white/15 bg-[#00132e]/60 px-3 py-2 text-[12.5px] font-bold text-[#eef3fb] placeholder:text-[#6f83a0]"
+                  className="w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 py-2 text-[12.5px] font-bold text-c-ink placeholder:text-c-ink-faint"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => void submit()}
                 disabled={busy || !chosen || !reference.trim()}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#fc7c01] px-4 text-[13.5px] font-extrabold text-[#00132e] disabled:opacity-40"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13.5px] font-extrabold text-c-bg disabled:opacity-40"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 {busy ? 'بيبعت...' : chosen ? `ابعت طلب ${chosen.name_ar}` : 'اختار باقة'}
@@ -463,14 +463,14 @@ export default function ShopSubscriptionPage() {
         {/* What happened before, so nothing is a surprise. */}
         {(data?.requests ?? []).length > 0 && (
           <div className={`${PANEL} mb-3`}>
-            <p className="text-[13px] font-extrabold text-[#eef3fb]">طلباتك</p>
+            <p className="text-[13px] font-extrabold text-c-ink">طلباتك</p>
             <ul className="mt-2 divide-y divide-white/10">
               {(data?.requests ?? []).map((request) => (
                 <li key={request.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-                  <span className="text-[12.5px] font-bold text-[#eef3fb]">
+                  <span className="text-[12.5px] font-bold text-c-ink">
                     {request.plan_name_ar} · <span dir="ltr">{egp(request.amount_egp)}</span>
                   </span>
-                  <span className="text-[11.5px] font-bold text-[#9fb3cf]">
+                  <span className="text-[11.5px] font-bold text-c-ink-muted">
                     {REQUEST_WORD[request.status] ?? 'طلب'}
                     {request.kind ? ` · ${PLAN_ACTION_LABEL[request.kind]}` : ''}
                     {request.requested_at ? ` · ${day(request.requested_at)}` : ''}
@@ -483,15 +483,15 @@ export default function ShopSubscriptionPage() {
 
         {(data?.events ?? []).length > 0 && (
           <div className={PANEL}>
-            <p className="text-[13px] font-extrabold text-[#eef3fb]">سجل الاشتراك</p>
+            <p className="text-[13px] font-extrabold text-c-ink">سجل الاشتراك</p>
             <ul className="mt-2 divide-y divide-white/10">
               {(data?.events ?? []).map((event, index) => (
                 <li key={`${event.changed_at}-${index}`} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-                  <span className="text-[12.5px] font-bold text-[#eef3fb]">
+                  <span className="text-[12.5px] font-bold text-c-ink">
                     {STATUS_WORD[event.status]}
                     {event.plan_name_ar ? ` · ${event.plan_name_ar}` : ''}
                   </span>
-                  <span className="text-[11.5px] font-bold text-[#9fb3cf]">
+                  <span className="text-[11.5px] font-bold text-c-ink-muted">
                     {day(event.changed_at)}{event.due_on ? ` · لحد ${day(event.due_on)}` : ''}
                   </span>
                 </li>
@@ -507,7 +507,7 @@ export default function ShopSubscriptionPage() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} flex min-h-screen items-center justify-center text-center`}>
-      <p className="max-w-sm text-[13px] font-bold leading-relaxed text-[#9fb3cf]">{children}</p>
+      <p className="max-w-sm text-[13px] font-bold leading-relaxed text-c-ink-muted">{children}</p>
     </div>
   )
 }

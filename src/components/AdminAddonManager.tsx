@@ -129,29 +129,29 @@ export default function AdminAddonManager({ onNotice, sizes }: { onNotice: (mess
         </button>
       </div>
 
-      {error && <p role="alert" className="mt-2 rounded-xl bg-[#ffb35c]/15 px-3 py-2 text-xs font-bold text-[#ffb35c]">{error}</p>}
+      {error && <p role="alert" className="mt-2 rounded-xl bg-c-accent-soft/15 px-3 py-2 text-xs font-bold text-c-accent-soft">{error}</p>}
 
       {sizes.length > 1 && (
         <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[11px] font-bold text-white">بدون إضافات على المقاسات</p>
-            <p className="text-[10px] text-[#ffd7a8]">قاعدة على كل المنتجات</p>
+            <p className="text-[10px] text-c-accent-ink">قاعدة على كل المنتجات</p>
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {sizes.map((size) => {
               const off = blockedSizes.includes(size)
               return (
-                <button key={size} type="button" onClick={() => (off ? void toggleBlockedSize(size) : setConfirmSize(size))} disabled={savingId === '__sizes__'} aria-pressed={off} aria-label={off ? `رجّع الإضافات على مقاس ${size}` : `بدون إضافات على مقاس ${size}`} className={'min-h-8 rounded-full border px-2.5 text-[11px] font-bold disabled:opacity-50 ' + (off ? 'border-white/10 bg-white/5 text-white/50' : 'border-[#fc7c01] bg-white/[0.04] text-[#ffb684]')}>
+                <button key={size} type="button" onClick={() => (off ? void toggleBlockedSize(size) : setConfirmSize(size))} disabled={savingId === '__sizes__'} aria-pressed={off} aria-label={off ? `رجّع الإضافات على مقاس ${size}` : `بدون إضافات على مقاس ${size}`} className={'min-h-8 rounded-full border px-2.5 text-[11px] font-bold disabled:opacity-50 ' + (off ? 'border-white/10 bg-white/5 text-white/50' : 'border-c-accent bg-white/[0.04] text-c-accent-ink')}>
                   {off ? `${size} — موقوفة` : size}
                 </button>
               )
             })}
           </div>
           {confirmSize && (
-            <div className="mt-2 rounded-lg border border-[#ffb35c]/25 bg-[#ffb35c]/15 p-2">
+            <div className="mt-2 rounded-lg border border-c-accent-soft/25 bg-c-accent-soft/15 p-2">
               <p className="text-[11px] font-bold text-white/70">مفيش إضافات على المقاس {confirmSize} في كل المنتجات؟</p>
               <div className="mt-1.5 flex gap-1.5">
-                <button type="button" onClick={() => void toggleBlockedSize(confirmSize)} disabled={savingId === '__sizes__'} className="flex-1 rounded-lg bg-[#ffb35c] px-2 py-1.5 text-[11px] font-bold text-white disabled:opacity-50">تأكيد</button>
+                <button type="button" onClick={() => void toggleBlockedSize(confirmSize)} disabled={savingId === '__sizes__'} className="flex-1 rounded-lg bg-c-accent-soft px-2 py-1.5 text-[11px] font-bold text-white disabled:opacity-50">تأكيد</button>
                 <button type="button" onClick={() => setConfirmSize(null)} className="flex-1 rounded-lg border border-white/15 bg-white/[0.045] px-2 py-1.5 text-[11px] font-bold text-white/70">إلغاء</button>
               </div>
             </div>
@@ -186,7 +186,7 @@ export default function AdminAddonManager({ onNotice, sizes }: { onNotice: (mess
               <input type="number" min="0" step="0.01" value={newPrice} onChange={(event) => setNewPrice(event.target.value)} inputMode="decimal" className="mt-1 w-full rounded-lg border border-white/15 bg-white/[0.045] px-2.5 py-2 text-[16px] md:text-sm font-bold text-white" />
             </label>
           </div>
-          <button type="button" onClick={() => void create()} disabled={creating} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#ffb35c] px-3 text-xs font-bold text-white disabled:opacity-50 sm:w-auto sm:px-5">
+          <button type="button" onClick={() => void create()} disabled={creating} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-c-accent-soft px-3 text-xs font-bold text-white disabled:opacity-50 sm:w-auto sm:px-5">
             <Plus className="h-4 w-4" aria-hidden="true" /> {creating ? 'جارِ الإضافة...' : 'إضافة'}
           </button>
         </div>
@@ -239,7 +239,7 @@ function AddonRow({ addon, expanded, onToggle, saving, onSave, confirming, onAsk
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           <span className="rounded-lg border border-white/15 bg-white/[0.045] px-2 py-0.5 text-[11px] font-extrabold text-white">{addon.price} جنيه</span>
-          <span className={'rounded-full px-2 py-0.5 text-[10px] font-extrabold ' + (addon.is_active ? 'bg-white/[0.04] text-[#ffb684]' : 'bg-[#ffb35c]/15 text-[#ffb35c]')}>
+          <span className={'rounded-full px-2 py-0.5 text-[10px] font-extrabold ' + (addon.is_active ? 'bg-white/[0.04] text-c-accent-ink' : 'bg-c-accent-soft/15 text-c-accent-soft')}>
             {addon.is_active ? 'متاحة للزوار' : 'موقوفة'}
           </span>
           <ChevronDown className={'h-4 w-4 text-white/45 transition-transform ' + (expanded ? 'rotate-180' : '')} aria-hidden="true" />
@@ -263,23 +263,23 @@ function AddonRow({ addon, expanded, onToggle, saving, onSave, confirming, onAsk
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/70">
-            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="h-4 w-4 accent-[#001a3d]" />
+            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="h-4 w-4 accent-c-bg-deep" />
             متاحة للزوار
           </label>
           <div className="flex items-center gap-1.5">
             {!isActive && !confirming && (
-              <button type="button" onClick={onAskDelete} disabled={saving} aria-label={`حذف ${addon.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ffb35c]/30 text-[#ffb35c] disabled:opacity-50"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={onAskDelete} disabled={saving} aria-label={`حذف ${addon.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-c-accent-soft/30 text-c-accent-soft disabled:opacity-50"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
             )}
-            <button type="submit" disabled={saving} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#fc7c01] px-4 text-xs font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={saving} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-c-accent px-4 text-xs font-bold text-white disabled:opacity-50">
               <Check className="h-4 w-4" /> {saving ? 'جارِ الحفظ...' : 'حفظ'}
             </button>
           </div>
         </div>
         {confirming && (
-          <div className="mt-2 rounded-lg border border-[#ffb35c]/30 bg-[#ffb35c]/10 p-2">
-            <p className="text-[11px] font-bold text-[#ffb35c]">حذف «{addon.name}» نهائيًا؟</p>
+          <div className="mt-2 rounded-lg border border-c-accent-soft/30 bg-c-accent-soft/10 p-2">
+            <p className="text-[11px] font-bold text-c-accent-soft">حذف «{addon.name}» نهائيًا؟</p>
             <div className="mt-1.5 flex gap-1.5">
-              <button type="button" onClick={onDelete} disabled={saving} className="flex-1 rounded-lg bg-[#ffb35c] px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50">حذف نهائي</button>
+              <button type="button" onClick={onDelete} disabled={saving} className="flex-1 rounded-lg bg-c-accent-soft px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50">حذف نهائي</button>
               <button type="button" onClick={onCancelDelete} disabled={saving} className="flex-1 rounded-lg border border-white/15 bg-white/[0.045] px-2 py-1 text-[11px] font-bold text-white/70">إلغاء</button>
             </div>
           </div>

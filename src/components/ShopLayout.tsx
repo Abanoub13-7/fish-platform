@@ -6,7 +6,7 @@ import { useLanguage } from '../lib/language'
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fbfaf6] px-6 text-center text-[#0b1b33]">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-c-ink px-6 text-center text-c-bg-deep">
       {children}
     </div>
   )
@@ -17,14 +17,14 @@ export default function ShopLayout() {
   const state = useShopState()
   const { t } = useLanguage()
 
-  if (state.status === 'loading') return <Centered><p className="text-sm text-[#5b6b80]">{t('loadingShort')}</p></Centered>
+  if (state.status === 'loading') return <Centered><p className="text-sm text-c-ink-faint">{t('loadingShort')}</p></Centered>
 
   if (state.status === 'missing') {
     return (
       <Centered>
         <p className="font-display text-xl font-bold">{t('shopMissingTitle')}</p>
-        <p className="mt-2 text-sm text-[#5b6b80]">{t('shopMissingBody')}</p>
-        <a href={defaultShopPath()} className="mt-4 rounded-full bg-[#2f805e] px-4 py-2 text-sm font-bold text-white">{t('openMenu')}</a>
+        <p className="mt-2 text-sm text-c-ink-faint">{t('shopMissingBody')}</p>
+        <a href={defaultShopPath()} className="mt-4 rounded-full bg-c-success px-4 py-2 text-sm font-bold text-white">{t('openMenu')}</a>
       </Centered>
     )
   }
@@ -33,8 +33,8 @@ export default function ShopLayout() {
     return (
       <Centered>
         <p className="font-display text-xl font-bold">{t('shopLoadFailedTitle')}</p>
-        <p className="mt-2 text-sm text-[#5b6b80]">{t('shopLoadFailedBody')}</p>
-        <button type="button" onClick={state.retry} className="mt-4 rounded-full bg-[#2f805e] px-4 py-2 text-sm font-bold text-white">{t('tryAgain')}</button>
+        <p className="mt-2 text-sm text-c-ink-faint">{t('shopLoadFailedBody')}</p>
+        <button type="button" onClick={state.retry} className="mt-4 rounded-full bg-c-success px-4 py-2 text-sm font-bold text-white">{t('tryAgain')}</button>
       </Centered>
     )
   }

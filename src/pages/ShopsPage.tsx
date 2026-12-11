@@ -49,34 +49,34 @@ export default function ShopsPage() {
   }, [navigate])
 
   return (
-    <div className="min-h-screen bg-[#fbfaf6] px-4 py-8 text-[#0b1b33]">
+    <div className="min-h-screen bg-c-ink px-4 py-8 text-c-bg-deep">
       <div className="mx-auto w-full max-w-2xl lg:max-w-4xl">
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={BRAND.logo} alt="fish-menu" className="brand-lockup h-9 w-auto shrink-0" />
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold">محلاتي</h1>
-              <p className="mt-1 text-sm text-[#5b6b80]">اختار المحل اللي هتشتغل فيه</p>
+              <p className="mt-1 text-sm text-c-ink-faint">اختار المحل اللي هتشتغل فيه</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void signOutBarista().then(() => navigate('/login', { replace: true }))}
             aria-label="تسجيل الخروج"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3e6ee] text-[#66758a]"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-c-ink-soft text-c-ink-faint"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
 
-        {loading && <p className="text-sm text-[#5b6b80]">جارٍ التحميل...</p>}
-        {error && <p className="rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
+        {loading && <p className="text-sm text-c-ink-faint">جارٍ التحميل...</p>}
+        {error && <p className="rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">{error}</p>}
 
         {!loading && !error && shops.length === 0 && (
-          <div className="rounded-2xl border border-[#e4e7ef] bg-white p-6 text-center">
-            <Store className="mx-auto h-8 w-8 text-[#b7ab95]" aria-hidden="true" />
+          <div className="rounded-2xl border border-c-ink-soft bg-white p-6 text-center">
+            <Store className="mx-auto h-8 w-8 text-c-ink-faint" aria-hidden="true" />
             <p className="mt-3 font-bold">الحساب ده مش تابع لأي محل لسه</p>
-            <p className="mt-1 text-sm text-[#5b6b80]">كلّم صاحب المنصة يضيفك على المحل.</p>
+            <p className="mt-1 text-sm text-c-ink-faint">كلّم صاحب المنصة يضيفك على المحل.</p>
           </div>
         )}
 
@@ -85,18 +85,18 @@ export default function ShopsPage() {
             <li key={shop.shop_id}>
               <Link
                 to={shopPath(shop.shop_id, 'barista')}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#e4e7ef] bg-white px-4 py-4 active:scale-[0.99]"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-c-ink-soft bg-white px-4 py-4 active:scale-[0.99]"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-display text-lg font-bold">{shop.name_ar}</span>
-                  <span className="mt-0.5 block text-xs text-[#5b6b80]">
+                  <span className="mt-0.5 block text-xs text-c-ink-faint">
                     {shop.name_en ? `${shop.name_en} · ` : ''}{shop.shop_id}
                     {!shop.is_active && ' · متوقف'}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full bg-[#eef3fa] px-3 py-1 text-xs font-bold text-[#001a3d]">{ROLE_AR[shop.role] ?? shop.role}</span>
-                  <ChevronLeft className="h-4 w-4 text-[#b7ab95]" aria-hidden="true" />
+                  <span className="rounded-full bg-c-ink px-3 py-1 text-xs font-bold text-c-bg-deep">{ROLE_AR[shop.role] ?? shop.role}</span>
+                  <ChevronLeft className="h-4 w-4 text-c-ink-faint" aria-hidden="true" />
                 </span>
               </Link>
             </li>

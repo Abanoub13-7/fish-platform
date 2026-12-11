@@ -80,7 +80,7 @@ export default function LoginPage() {
         </p>
 
         {!backend.configured && (
-          <p className="mb-4 rounded-lg bg-[#fdecec] px-3 py-2 text-[12.5px] text-[#9b2c2c] text-center">قاعدة البيانات مش متوصّلة حاليًا</p>
+          <p className="mb-4 rounded-lg bg-c-ink px-3 py-2 text-[12.5px] text-c-danger text-center">قاعدة البيانات مش متوصّلة حاليًا</p>
         )}
 
         {stage === 'code' ? (
@@ -96,26 +96,26 @@ export default function LoginPage() {
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-center text-[22px] font-bold tracking-[0.3em] outline-none focus:border-[#001a3d]"
+              className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-center text-[22px] font-bold tracking-[0.3em] outline-none focus:border-c-bg-deep"
             />
           </label>
         ) : (
           <>
             <label className="block mb-3">
               <span className="login-sub block text-[12px] mb-1">البريد الإلكتروني</span>
-              <input type="email" required dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+              <input type="email" required dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
             </label>
 
             <label className="block mb-4">
               <span className="login-sub block text-[12px] mb-1">كلمة المرور</span>
-              <input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[#e3e6ee] bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]" />
+              <input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-c-ink-soft bg-white px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep" />
             </label>
           </>
         )}
 
-        {error && <p className="mb-3 text-[12.5px] text-[#9b2c2c] text-center">{error}</p>}
+        {error && <p className="mb-3 text-[12.5px] text-c-danger text-center">{error}</p>}
 
-        <button type="submit" disabled={loading || !backend.configured} className="w-full rounded-full bg-[#001a3d] py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
+        <button type="submit" disabled={loading || !backend.configured} className="w-full rounded-full bg-c-bg-deep py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
           {loading ? (stage === 'code' ? 'جارِ التحقق...' : 'جارِ الدخول...') : stage === 'code' ? 'تأكيد' : 'دخول'}
         </button>
 
@@ -127,7 +127,7 @@ export default function LoginPage() {
               setCode('')
               setError(null)
             }}
-            className="mt-3 w-full text-center text-[11.5px] font-bold text-[#001a3d]"
+            className="mt-3 w-full text-center text-[11.5px] font-bold text-c-bg-deep"
           >
             رجوع
           </button>
@@ -137,7 +137,7 @@ export default function LoginPage() {
               نسيت كلمة المرور؟ كلّم صاحب المحل أو مسؤول المنصة يعملك واحدة جديدة.
             </p>
             <p className="mt-2 text-center text-[11.5px]">
-              <Link to="/account/password" className="font-bold text-[#001a3d]">تغيير كلمة المرور</Link>
+              <Link to="/account/password" className="font-bold text-c-bg-deep">تغيير كلمة المرور</Link>
             </p>
           </>
         )}

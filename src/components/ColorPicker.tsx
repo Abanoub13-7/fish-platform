@@ -107,10 +107,10 @@ export default function ColorPicker({ open, title, value, onCancel, onConfirm }:
         aria-label={title}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-[#0b1b33]">{title}</p>
+          <p className="text-sm font-bold text-c-bg-deep">{title}</p>
           <span className="flex items-center gap-2">
-            <span className="h-6 w-9 rounded-md border border-[#e3e6ee]" style={{ backgroundColor: hex }} />
-            <span dir="ltr" className="font-mono text-[11px] text-[#5b6b80]">{hex}</span>
+            <span className="h-6 w-9 rounded-md border border-c-ink-soft" style={{ backgroundColor: hex }} />
+            <span dir="ltr" className="font-mono text-[11px] text-c-ink-faint">{hex}</span>
           </span>
         </div>
 
@@ -149,12 +149,12 @@ export default function ColorPicker({ open, title, value, onCancel, onConfirm }:
             }}
           />
         </div>
-        <p className="mt-1 text-center text-[10px] text-[#8a9187]">لف على الدايرة واختار اللون</p>
+        <p className="mt-1 text-center text-[10px] text-c-ink-faint">لف على الدايرة واختار اللون</p>
 
         {/* the run from white, through the chosen colour, to black */}
         <div
           ref={rampRef}
-          className="relative mt-3 h-11 touch-none select-none rounded-xl border border-[#e3e6ee]"
+          className="relative mt-3 h-11 touch-none select-none rounded-xl border border-c-ink-soft"
           style={{ background: `linear-gradient(90deg, #ffffff 0%, ${hslToHex(hue, 100, 50)} 50%, #000000 100%)` }}
           onPointerDown={(event) => {
             dragging.current = 'ramp'
@@ -173,7 +173,7 @@ export default function ColorPicker({ open, title, value, onCancel, onConfirm }:
           />
         </div>
         {/* dir=ltr so the labels sit under the end of the ramp they describe */}
-        <div dir="ltr" className="mt-1 flex justify-between text-[10px] text-[#8a9187]">
+        <div dir="ltr" className="mt-1 flex justify-between text-[10px] text-c-ink-faint">
           <span>أبيض</span>
           <span>اللون</span>
           <span>أسود</span>
@@ -183,14 +183,14 @@ export default function ColorPicker({ open, title, value, onCancel, onConfirm }:
           <button
             type="button"
             onClick={() => onConfirm(hex)}
-            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#2f805e] px-4 text-[12px] font-bold text-white"
+            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-c-success px-4 text-[12px] font-bold text-white"
           >
             تعيين
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-10 rounded-full border border-[#e3e6ee] px-4 text-[12px] font-bold text-[#5b6b80]"
+            className="min-h-10 rounded-full border border-c-ink-soft px-4 text-[12px] font-bold text-c-ink-faint"
           >
             إلغاء
           </button>

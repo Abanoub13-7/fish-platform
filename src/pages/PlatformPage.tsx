@@ -36,9 +36,9 @@ import ShopMark from '../components/ShopMark'
  */
 
 const CHIP: Record<Tone, string> = {
-  lime: 'border-[#fc7c01]/35 bg-[#fc7c01]/12 text-[#ffb684]',
-  orange: 'border-[#ffb35c]/40 bg-[#ffb35c]/12 text-[#ffdcb4]',
-  red: 'border-[#ff6b6b]/40 bg-[#ff6b6b]/12 text-[#ffb4b4]',
+  lime: 'border-c-accent/35 bg-c-accent/12 text-c-accent-ink',
+  orange: 'border-c-accent-soft/40 bg-c-accent-soft/12 text-c-accent-ink',
+  red: 'border-c-danger/40 bg-c-danger/12 text-c-danger-ink',
   quiet: 'border-white/15 bg-white/5 text-white/60',
 }
 
@@ -68,7 +68,7 @@ function Section({
     <section className="pf-rise mb-4" style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
         <h2 className="flex min-w-0 items-center gap-2 font-display text-[15px] font-bold text-white">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-[#fc7c01]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-c-accent">
             {icon}
           </span>
           <span className="truncate">{title}</span>
@@ -95,9 +95,9 @@ function Tile({
 }) {
   const accent =
     tone === 'orange'
-      ? 'border-[#ffb35c]/35 bg-[#ffb35c]/10'
+      ? 'border-c-accent-soft/35 bg-c-accent-soft/10'
       : tone === 'red'
-        ? 'border-[#ff6b6b]/35 bg-[#ff6b6b]/10'
+        ? 'border-c-danger/35 bg-c-danger/10'
         : 'border-white/10 bg-white/[0.045]'
   return (
     <div className={`pf-rise rounded-2xl border p-3 ${accent}`} style={{ animationDelay: `${delay}ms` }}>
@@ -140,10 +140,10 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
         {marks.map((mark) => (
           <div key={mark.day} className="flex flex-1 flex-col items-center gap-1">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${mark.active ? 'bg-[#fc7c01]' : 'bg-white/15'} ${mark.today && mark.active ? 'pf-live' : ''}`}
+              className={`h-2.5 w-2.5 rounded-full ${mark.active ? 'bg-c-accent' : 'bg-white/15'} ${mark.today && mark.active ? 'pf-live' : ''}`}
               aria-hidden="true"
             />
-            <span className={`text-[9px] leading-none ${mark.today ? 'font-extrabold text-[#fc7c01]' : 'text-white/30'}`}>
+            <span className={`text-[9px] leading-none ${mark.today ? 'font-extrabold text-c-accent' : 'text-white/30'}`}>
               {shortDay(mark.day)}
             </span>
           </div>
@@ -166,7 +166,7 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
       </div>
 
       {high.length > 0 && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#ffc06a]">
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-c-accent-soft">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {high[0].text}
           {high.length > 1 ? ` +${high.length - 1}` : ''}
@@ -262,15 +262,15 @@ export default function PlatformPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-sm text-[#9fb3cf]">جارِ التحميل...</div>
+      <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-sm text-c-ink-muted">جارِ التحميل...</div>
     )
   }
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#00132e] px-6 text-center">
-        <p className="text-sm text-[#9fb3cf]">الصفحة دي لصاحب المنصة بس</p>
-        <Link to="/shops" className="text-sm font-bold text-[#fc7c01]">كل المحلات</Link>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-c-bg px-6 text-center">
+        <p className="text-sm text-c-ink-muted">الصفحة دي لصاحب المنصة بس</p>
+        <Link to="/shops" className="text-sm font-bold text-c-accent">كل المحلات</Link>
       </div>
     )
   }
@@ -295,7 +295,7 @@ export default function PlatformPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={BRAND.badge} alt="fish-menu" className="brand-badge h-12 w-12 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10.5px] font-bold tracking-wide text-[#fc7c01]">fish-menu</p>
+              <p className="text-[10.5px] font-bold tracking-wide text-c-accent">fish-menu</p>
               <h1 className="font-display text-[21px] font-extrabold leading-tight text-white">لوحة المنصة</h1>
             </div>
           </div>
@@ -305,7 +305,7 @@ export default function PlatformPage() {
               type="button"
               onClick={() => void load()}
               aria-label="تحديث"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#cfe0f5] active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-c-ink-soft active:scale-95"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -313,29 +313,29 @@ export default function PlatformPage() {
               type="button"
               onClick={() => void signOutBarista().then(() => navigate('/login', { replace: true }))}
               aria-label="تسجيل الخروج"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#cfe0f5] active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-c-ink-soft active:scale-95"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
 
-        {error && <p className="mb-3 rounded-2xl bg-[#3b1616] px-4 py-3 text-sm text-[#ffb4b4]">{error}</p>}
+        {error && <p className="mb-3 rounded-2xl bg-c-bg px-4 py-3 text-sm text-c-danger-ink">{error}</p>}
 
         {/* 1. The shops, and what they are doing with the platform. */}
         <section
-          className="pf-rise relative mb-3 overflow-hidden rounded-[26px] border border-[#fc7c01]/25 bg-gradient-to-br from-[#001a3d] via-[#0d2b18] to-[#0a2013] p-4"
+          className="pf-rise relative mb-3 overflow-hidden rounded-[26px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-4"
           style={{ animationDelay: '40ms' }}
         >
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11.5px] text-[#9fb3cf]">محلات على المنصة</p>
+              <p className="text-[11.5px] text-c-ink-muted">محلات على المنصة</p>
               <p className="mt-1 font-display text-[46px] font-extrabold leading-none text-white">
                 <Num value={totals?.shops ?? shops.length} format={count} />
               </p>
             </div>
-            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[10px] text-[#cfe0f5]">
-              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-[#fc7c01]' : 'bg-[#6b7d70]'}`} aria-hidden="true" />
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[10px] text-c-ink-soft">
+              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-c-accent' : 'bg-c-success'}`} aria-hidden="true" />
               {live ? 'بيتحدّث لوحده' : 'التحديث التلقائي مش شغال'}
             </span>
           </div>
@@ -347,7 +347,7 @@ export default function PlatformPage() {
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-black/25 px-1 py-2">
                 <p className="font-display text-[16px] font-extrabold leading-none text-white">{count(item.value)}</p>
-                <p className="mt-1 text-[9.5px] leading-3 text-[#9fb3cf]">{item.label}</p>
+                <p className="mt-1 text-[9.5px] leading-3 text-c-ink-muted">{item.label}</p>
               </div>
             ))}
           </div>
@@ -416,7 +416,7 @@ export default function PlatformPage() {
             <span>الباقات وقنوات الدفع بتتظبط من صفحة الاشتراكات. اللي مستني دفع بيظهر فوق.</span>
             <Link
               to="/platform/subscriptions"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg"
             >
               الباقات
               <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
@@ -440,7 +440,7 @@ export default function PlatformPage() {
                 <div key={shop.id} className="rounded-[20px] border border-white/10 bg-white/[0.045] p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
-                    <Link to={`/platform/shop/${shop.id}`} className="shrink-0 text-[11px] font-bold text-[#fc7c01]">
+                    <Link to={`/platform/shop/${shop.id}`} className="shrink-0 text-[11px] font-bold text-c-accent">
                       افتح المحل
                     </Link>
                   </div>
@@ -448,7 +448,7 @@ export default function PlatformPage() {
                     {issues.map((issue) => (
                       <li key={issue.key} className="flex items-start gap-2 text-[12px] leading-5 text-white/70">
                         <span
-                          className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${issue.level === 'high' ? 'bg-[#ffb35c]' : 'bg-white/30'}`}
+                          className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${issue.level === 'high' ? 'bg-c-accent-soft' : 'bg-white/30'}`}
                           aria-hidden="true"
                         />
                         <span>{issue.text}</span>
@@ -459,7 +459,7 @@ export default function PlatformPage() {
               )
             })}
             {healthyShops.length > 0 && (
-              <p className="flex items-center gap-2 rounded-[20px] border border-[#fc7c01]/25 bg-[#fc7c01]/10 px-3.5 py-3 text-[12.5px] text-[#ffb684]">
+              <p className="flex items-center gap-2 rounded-[20px] border border-c-accent/25 bg-c-accent/10 px-3.5 py-3 text-[12.5px] text-c-accent-ink">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {count(healthyShops.length)} محل مفيش عليه أي ملاحظة: منيو وبيانات وطاولات وإشعارات تمام.
               </p>
@@ -515,7 +515,7 @@ export default function PlatformPage() {
               type="button"
               disabled={resetting === me}
               onClick={() => void newPassword(me)}
-              className="rounded-full border border-[#fc7c01]/40 px-3 py-1.5 text-[11px] font-bold text-[#fc7c01] disabled:opacity-50"
+              className="rounded-full border border-c-accent/40 px-3 py-1.5 text-[11px] font-bold text-c-accent disabled:opacity-50"
             >
               كلمة مرور جديدة
             </button>
@@ -523,7 +523,7 @@ export default function PlatformPage() {
         )}
 
         {reset && (
-          <div className="mb-4 rounded-2xl border border-[#fc7c01]/30 bg-[#001a3d] px-4 py-3">
+          <div className="mb-4 rounded-2xl border border-c-accent/30 bg-c-bg-deep px-4 py-3">
             <p className="mb-1 text-xs font-bold text-white">كلمة المرور الجديدة لـ {reset.email}</p>
             <div className="flex items-center gap-2">
               <code dir="ltr" className="min-w-0 flex-1 truncate rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-xs text-white/90">
@@ -532,15 +532,15 @@ export default function PlatformPage() {
               <button
                 type="button"
                 onClick={() => void copy(reset.password, 'new-pass')}
-                className="flex items-center gap-1 rounded-lg border border-[#fc7c01]/40 px-2 py-1.5 text-[11px] font-bold text-[#fc7c01]"
+                className="flex items-center gap-1 rounded-lg border border-c-accent/40 px-2 py-1.5 text-[11px] font-bold text-c-accent"
               >
                 <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
                 {copied === 'new-pass' ? 'اتنسخ' : 'انسخ'}
               </button>
             </div>
             <p className="mt-2 text-[11px] text-white/50">{reset.password_notice}</p>
-            {reset.sessions_warning && <p className="mt-1 text-[11px] text-[#ffb4b4]">{reset.sessions_warning}</p>}
-            <button type="button" onClick={() => setReset(null)} className="mt-2 text-[11px] font-bold text-[#fc7c01]">
+            {reset.sessions_warning && <p className="mt-1 text-[11px] text-c-danger-ink">{reset.sessions_warning}</p>}
+            <button type="button" onClick={() => setReset(null)} className="mt-2 text-[11px] font-bold text-c-accent">
               تمام، قفلتها
             </button>
           </div>
@@ -549,7 +549,7 @@ export default function PlatformPage() {
         <div className="mt-5 flex flex-wrap gap-2 pb-2">
           <Link
             to="/shops/new"
-            className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-[#00132e] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-c-bg active:scale-95"
             style={{ background: 'linear-gradient(135deg,#fc7c01,#ffb35c)' }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -557,7 +557,7 @@ export default function PlatformPage() {
           </Link>
           <Link
             to="/platform/billing"
-            className="inline-flex items-center gap-2 rounded-full border border-[#fc7c01]/50 px-5 py-3 text-sm font-extrabold text-[#ffc49b] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full border border-c-accent/50 px-5 py-3 text-sm font-extrabold text-c-accent-ink active:scale-95"
           >
             الباقات والدفع
           </Link>

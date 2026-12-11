@@ -64,32 +64,32 @@ export default function OwnerDashboardPage() {
   if (loading) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#002a56]" aria-hidden="true" />
+        <Loader2 className="h-6 w-6 animate-spin text-c-bg-deep" aria-hidden="true" />
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f6f4]"><div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
-      <h1 className="font-display text-xl font-bold text-[#002044]">{shop.name_ar}</h1>
-      <p className="mt-1 text-xs text-[#5d6f88]">
+    <main className="min-h-screen bg-c-ink"><div className="mx-auto w-full max-w-md px-4 pb-16 pt-5">
+      <h1 className="font-display text-xl font-bold text-c-bg-deep">{shop.name_ar}</h1>
+      <p className="mt-1 text-xs text-c-ink-faint">
         النهارده <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })}</span>
       </p>
       {error ? <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
 
       {stats ? (
         <section className="mt-4 grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-[#dbe4f2] bg-white p-3 text-center">
-            <p className="text-2xl font-extrabold tabular-nums text-[#002044]">{stats.dishes}</p>
-            <p className="mt-1 text-[11px] text-[#5d6f88]">طبق</p>
+          <div className="rounded-2xl border border-c-ink-soft bg-white p-3 text-center">
+            <p className="text-2xl font-extrabold tabular-nums text-c-bg-deep">{stats.dishes}</p>
+            <p className="mt-1 text-[11px] text-c-ink-faint">طبق</p>
           </div>
-          <div className="rounded-2xl border border-[#dbe4f2] bg-white p-3 text-center">
-            <p className="text-2xl font-extrabold tabular-nums text-[#002044]">{stats.priced}</p>
-            <p className="mt-1 text-[11px] text-[#5d6f88]">بسعر النهارده</p>
+          <div className="rounded-2xl border border-c-ink-soft bg-white p-3 text-center">
+            <p className="text-2xl font-extrabold tabular-nums text-c-bg-deep">{stats.priced}</p>
+            <p className="mt-1 text-[11px] text-c-ink-faint">بسعر النهارده</p>
           </div>
-          <div className="rounded-2xl border border-[#dbe4f2] bg-white p-3 text-center">
-            <p className="text-2xl font-extrabold tabular-nums text-[#002044]">{stats.categories}</p>
-            <p className="mt-1 text-[11px] text-[#5d6f88]">قسم</p>
+          <div className="rounded-2xl border border-c-ink-soft bg-white p-3 text-center">
+            <p className="text-2xl font-extrabold tabular-nums text-c-bg-deep">{stats.categories}</p>
+            <p className="mt-1 text-[11px] text-c-ink-faint">قسم</p>
           </div>
         </section>
       ) : null}
@@ -97,7 +97,7 @@ export default function OwnerDashboardPage() {
       <div className="mt-4 space-y-2">
         <Link
           to={p('admin/prices')}
-          className="flex items-center justify-between rounded-2xl bg-[#002a56] px-4 py-4 !text-white"
+          className="flex items-center justify-between rounded-2xl bg-c-bg-deep px-4 py-4 !text-white"
         >
           <span className="flex items-center gap-2 text-base font-bold">
             <Tags className="h-5 w-5" aria-hidden="true" />
@@ -107,26 +107,26 @@ export default function OwnerDashboardPage() {
         </Link>
         <Link
           to={p('admin/print')}
-          className="flex items-center justify-between rounded-2xl border border-[#dbe4f2] bg-white px-4 py-4 text-[#002044]"
+          className="flex items-center justify-between rounded-2xl border border-c-ink-soft bg-white px-4 py-4 text-c-bg-deep"
         >
           <span className="flex items-center gap-2 text-base font-bold">
             <Printer className="h-5 w-5" aria-hidden="true" />
             منيو للطباعة
           </span>
-          <span className="text-xs text-[#5d6f88]">A4 جاهز للطبع</span>
+          <span className="text-xs text-c-ink-faint">A4 جاهز للطبع</span>
         </Link>
         <Link
           to={p('')}
-          className="flex items-center justify-between rounded-2xl border border-[#dbe4f2] bg-white px-4 py-4 text-[#002044]"
+          className="flex items-center justify-between rounded-2xl border border-c-ink-soft bg-white px-4 py-4 text-c-bg-deep"
         >
           <span className="text-base font-bold">شوف المنيو</span>
-          <span className="text-xs text-[#5d6f88]">افتح</span>
+          <span className="text-xs text-c-ink-faint">افتح</span>
         </Link>
       </div>
 
-      <section className="mt-4 rounded-2xl border border-[#dbe4f2] bg-white p-4">
-        <p className="text-[13px] font-bold text-[#002044]">آخر تحديث للأسعار</p>
-        <p className="mt-1 text-sm text-[#5d6f88]">
+      <section className="mt-4 rounded-2xl border border-c-ink-soft bg-white p-4">
+        <p className="text-[13px] font-bold text-c-bg-deep">آخر تحديث للأسعار</p>
+        <p className="mt-1 text-sm text-c-ink-faint">
           {lastSaved ? `اتحفظت الساعة ${lastSaved}` : 'لسه مفيش أسعار محفوظة النهارده'}
         </p>
       </section>

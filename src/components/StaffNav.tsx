@@ -146,21 +146,21 @@ export default function StaffNav({ admin, role }: Props) {
   }, [updateEdges])
 
   return (
-    <header className="border-b border-white/10 bg-[#00132e]">
+    <header className="border-b border-white/10 bg-c-bg">
       {/* Row one is who you are, and the two things that are not navigation. */}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 pt-3 sm:px-6 sm:pt-4">
         <Link
           to={p('barista')}
           title="الطلبات — الصفحة الرئيسية للمحل"
-          className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fc7c01]"
+          className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-c-accent"
         >
           <ShopMark src={logoBroken ? null : logo} name={storeConfig.nameAr} size="h-8 w-8 sm:h-9 sm:w-9" initialClassName="text-[14px] sm:text-[16px]" />
           <span className="min-w-0">
             {/* On a narrow phone the name wraps rather than ends in an ellipsis: the
                 shop's own name is the one thing in the header that must read whole. */}
-            <span className="block font-display text-[13.5px] font-bold leading-tight text-[#eef3fb] sm:truncate sm:text-[17px]">{storeConfig.nameAr}</span>
+            <span className="block font-display text-[13.5px] font-bold leading-tight text-c-ink sm:truncate sm:text-[17px]">{storeConfig.nameAr}</span>
             {storeConfig.nameEn && storeConfig.nameEn !== storeConfig.nameAr && (
-              <span dir="ltr" className="hidden truncate text-[10.5px] font-normal leading-tight text-[#7f93b0] sm:block">{storeConfig.nameEn}</span>
+              <span dir="ltr" className="hidden truncate text-[10.5px] font-normal leading-tight text-c-ink-faint sm:block">{storeConfig.nameEn}</span>
             )}
           </span>
         </Link>
@@ -170,7 +170,7 @@ export default function StaffNav({ admin, role }: Props) {
               to="/platform"
               aria-label="لوحة المنصة"
               title="لوحة المنصة"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-[#cfe0f5] sm:h-9 sm:px-2.5 sm:text-[11.5px]"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11.5px]"
             >
               <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">المنصة</span>
@@ -180,7 +180,7 @@ export default function StaffNav({ admin, role }: Props) {
             to={p('')}
             aria-label="منيو المحل للزوار"
             title="منيو المحل للزوار"
-            className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-[#cfe0f5] sm:h-9 sm:px-2.5 sm:text-[11.5px]"
+            className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2 text-[11px] font-bold text-c-ink-soft sm:h-9 sm:px-2.5 sm:text-[11.5px]"
           >
             <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">المنيو</span>
@@ -192,7 +192,7 @@ export default function StaffNav({ admin, role }: Props) {
             onClick={() => void signOutBarista()}
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-[#cfe0f5] sm:h-9 sm:w-9"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-c-ink-soft sm:h-9 sm:w-9"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -221,7 +221,7 @@ export default function StaffNav({ admin, role }: Props) {
                 ref={active ? activeRef : undefined}
                 aria-current={active ? 'page' : undefined}
                 className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-[12.5px] font-bold transition sm:gap-1.5 sm:px-3 ${
-                  active ? 'bg-[#fc7c01] text-[#00132e]' : 'text-[#9fb3cf] hover:bg-white/[0.06]'
+                  active ? 'bg-c-accent text-c-bg' : 'text-c-ink-muted hover:bg-white/[0.06]'
                 }`}
               >
                 {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />} {section.label}
@@ -231,36 +231,36 @@ export default function StaffNav({ admin, role }: Props) {
         </nav>
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#00132e] to-transparent transition-opacity ${edges.start ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-c-bg to-transparent transition-opacity ${edges.start ? 'opacity-100' : 'opacity-0'}`}
         />
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[#00132e] to-transparent transition-opacity ${edges.end ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-c-bg to-transparent transition-opacity ${edges.end ? 'opacity-100' : 'opacity-0'}`}
         />
       </div>
       {warning && !noticeRead && (
-        <div dir="rtl" className="border-t-2 border-[#ffb35c]/50 bg-[#ffb35c]/10">
+        <div dir="rtl" className="border-t-2 border-c-accent-soft/50 bg-c-accent-soft/10">
           <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ffb35c] text-[#00132e]">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-c-accent-soft text-c-bg">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-[13px] font-bold text-[#ffdcb4]">{warningTitle}</p>
-                <p className="mt-0.5 text-[12px] font-bold leading-relaxed text-[#ffdcb4]">{warning}</p>
+                <p className="text-[13px] font-bold text-c-accent-ink">{warningTitle}</p>
+                <p className="mt-0.5 text-[12px] font-bold leading-relaxed text-c-accent-ink">{warning}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 to={p('admin/subscription')}
-                className="flex min-h-9 items-center rounded-full border border-[#ffb35c]/60 px-3 text-[12px] font-bold text-[#ffdcb4]"
+                className="flex min-h-9 items-center rounded-full border border-c-accent-soft/60 px-3 text-[12px] font-bold text-c-accent-ink"
               >
                 تفاصيل الاشتراك
               </Link>
               <button
                 type="button"
                 onClick={dismissNotice}
-                className="min-h-9 shrink-0 rounded-full bg-[#ffb35c] px-4 text-[12px] font-bold text-[#00132e]"
+                className="min-h-9 shrink-0 rounded-full bg-c-accent-soft px-4 text-[12px] font-bold text-c-bg"
               >
                 فهمت، كمّل
               </button>
@@ -269,12 +269,12 @@ export default function StaffNav({ admin, role }: Props) {
         </div>
       )}
       {warning && noticeRead && (
-        <div dir="rtl" className="border-t border-[#ffb35c]/30 bg-[#ffb35c]/10 px-3 py-2 text-center text-[12px] font-bold leading-relaxed text-[#ffdcb4]">
+        <div dir="rtl" className="border-t border-c-accent-soft/30 bg-c-accent-soft/10 px-3 py-2 text-center text-[12px] font-bold leading-relaxed text-c-accent-ink">
           {warning}
         </div>
       )}
       {suspended && (
-        <div dir="rtl" className="border-t border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-center text-[12px] font-bold leading-relaxed text-[#ffb4b4]">
+        <div dir="rtl" className="border-t border-c-danger/30 bg-c-danger/10 px-3 py-2 text-center text-[12px] font-bold leading-relaxed text-c-danger-ink">
           اشتراك المحل موقوف مؤقتًا: الطلبات الجديدة متوقفة، والمنيو مش ظاهر للعملاء. كل بياناتك ومكانها زي ما هي.
         </div>
       )}

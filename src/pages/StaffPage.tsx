@@ -128,13 +128,13 @@ export default function StaffPage() {
     }
   }
 
-  if (checking) return <div className="min-h-[60vh] bg-[#00132e] px-4 py-10 text-sm text-[rgba(238,246,234,0.6)]">جارٍ التحميل...</div>
+  if (checking) return <div className="min-h-[60vh] bg-c-bg px-4 py-10 text-sm text-[rgba(238,246,234,0.6)]">جارٍ التحميل...</div>
 
   if (!canManage) {
     return (
-      <div className="min-h-[60vh] bg-[#00132e] px-4 py-10 text-center text-[#eef3fb]">
+      <div className="min-h-[60vh] bg-c-bg px-4 py-10 text-center text-c-ink">
         <p className="font-display text-xl font-bold">الصفحة دي لصاحب المحل أو المدير</p>
-        <Link to={`/s/${shop.id}/barista`} className="mt-4 inline-block rounded-full bg-[#fc7c01] px-4 py-2 text-sm font-bold text-white">رجوع للطلبات</Link>
+        <Link to={`/s/${shop.id}/barista`} className="mt-4 inline-block rounded-full bg-c-accent px-4 py-2 text-sm font-bold text-white">رجوع للطلبات</Link>
       </div>
     )
   }
@@ -175,12 +175,12 @@ export default function StaffPage() {
         صاحب المحل الوحيد في المحل مينفعش يتشال — ضيف صاحب محل تاني الأول.
       </p>
 
-      {error && <p className="mb-3 rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
-      {notice && <p className="mb-3 rounded-xl bg-[rgba(255,255,255,0.06)] px-4 py-3 text-sm text-[#fc7c01]">{notice}</p>}
+      {error && <p className="mb-3 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">{error}</p>}
+      {notice && <p className="mb-3 rounded-xl bg-[rgba(255,255,255,0.06)] px-4 py-3 text-sm text-c-accent">{notice}</p>}
 
       <ul className="grid gap-2 lg:grid-cols-2">
         {members.map((member) => (
-          <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e4e7ef] bg-white/[0.045] px-4 py-3">
+          <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-c-ink-soft bg-white/[0.045] px-4 py-3">
             <div className="min-w-0">
               <p dir="ltr" className="truncate text-sm font-bold">{member.email ?? member.user_id}</p>
               {!canChange && <p className="mt-0.5 text-xs text-[rgba(238,246,234,0.6)]">{ROLE_AR[member.role] ?? member.role}</p>}
@@ -197,20 +197,20 @@ export default function StaffPage() {
                   <option value="admin">مدير</option>
                   <option value="barista">باريستا</option>
                 </select>
-                <button type="button" onClick={() => void handleRemove(member)} aria-label="مسح من المحل" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f3d6d6] text-[#9b2c2c]">
+                <button type="button" onClick={() => void handleRemove(member)} aria-label="مسح من المحل" className="flex h-9 w-9 items-center justify-center rounded-full border border-c-ink-soft text-c-danger">
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ) : (
-              <span className="rounded-full bg-[#f6f2ea] px-3 py-1 text-xs font-bold text-[rgba(238,246,234,0.6)]">{ROLE_AR[member.role] ?? member.role}</span>
+              <span className="rounded-full bg-c-ink px-3 py-1 text-xs font-bold text-[rgba(238,246,234,0.6)]">{ROLE_AR[member.role] ?? member.role}</span>
             )}
           </li>
         ))}
-        {!loading && members.length === 0 && <li className="rounded-2xl border border-[#e4e7ef] bg-white/[0.045] px-4 py-6 text-center text-sm text-[rgba(238,246,234,0.6)]">مفيش موظفين لسه.</li>}
+        {!loading && members.length === 0 && <li className="rounded-2xl border border-c-ink-soft bg-white/[0.045] px-4 py-6 text-center text-sm text-[rgba(238,246,234,0.6)]">مفيش موظفين لسه.</li>}
       </ul>
 
       {canChange && (
-        <form onSubmit={handleAdd} className="mt-6 rounded-2xl border border-[#e4e7ef] bg-white/[0.045] p-4">
+        <form onSubmit={handleAdd} className="mt-6 rounded-2xl border border-c-ink-soft bg-white/[0.045] p-4">
           <p className="flex items-center gap-2 font-bold"><UserPlus className="h-4 w-4" aria-hidden="true" /> إضافة شخص</p>
           <p className="mt-1 text-xs text-[rgba(238,246,234,0.6)]">الحساب لازم يكون موجود على المنصة الأول (بإيميل مؤكد).</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -221,14 +221,14 @@ export default function StaffPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="person@example.com"
-              className="min-w-0 flex-1 rounded-lg border border-[rgba(255,255,255,0.15)] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#fc7c01]"
+              className="min-w-0 flex-1 rounded-lg border border-[rgba(255,255,255,0.15)] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-accent"
             />
             <select value={newRole} onChange={(e) => setNewRole(e.target.value as ShopRole)} className="rounded-lg border border-[rgba(255,255,255,0.15)] bg-white/[0.045] px-3 py-2.5 text-[16px] md:text-sm" aria-label="الدور">
               <option value="barista">باريستا</option>
               <option value="admin">مدير</option>
               <option value="owner">صاحب المحل</option>
             </select>
-            <button type="submit" disabled={busy} className="rounded-full bg-[#fc7c01] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-40">
+            <button type="submit" disabled={busy} className="rounded-full bg-c-accent px-5 py-2.5 text-sm font-bold text-white disabled:opacity-40">
               {busy ? '...' : 'إضافة'}
             </button>
           </div>

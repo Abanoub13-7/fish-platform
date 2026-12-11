@@ -229,10 +229,10 @@ export default function AdminDashboardPage() {
     : ''
 
   if (!backend.configured) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-center text-white/60">لوحة التحكم غير متاحة — لم يتم ربط قاعدة البيانات بعد</div>
+    return <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-center text-white/60">لوحة التحكم غير متاحة — لم يتم ربط قاعدة البيانات بعد</div>
   }
   if (checking) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-center text-white/60">جارِ التحقق من الدخول...</div>
+    return <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-center text-white/60">جارِ التحقق من الدخول...</div>
   }
 
   const manager = canManage
@@ -267,7 +267,7 @@ export default function AdminDashboardPage() {
         )}
 
         {manager && error && (
-          <p className="mt-5 rounded-2xl border border-[#ffb35c]/30 bg-white/[0.045] px-4 py-3 text-sm font-bold text-[#ffb35c]">{error}</p>
+          <p className="mt-5 rounded-2xl border border-c-accent-soft/30 bg-white/[0.045] px-4 py-3 text-sm font-bold text-c-accent-soft">{error}</p>
         )}
 
         {manager && loading && days.length === 0 && (
@@ -294,18 +294,18 @@ export default function AdminDashboardPage() {
 
             {/* Where today's orders stand, and where they came from, in one strip. */}
             <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3.5">
-              <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-white"><ClipboardList className="h-4 w-4 text-[#ffb684]" aria-hidden="true" /> حالة طلبات النهارده</h2>
+              <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-white"><ClipboardList className="h-4 w-4 text-c-accent-ink" aria-hidden="true" /> حالة طلبات النهارده</h2>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {statuses.map((row) => (
-                  <span key={row.status} className="rounded-full bg-[#fc7c01]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#ffb684]">
+                  <span key={row.status} className="rounded-full bg-c-accent/15 px-2.5 py-1 text-[11px] font-extrabold text-c-accent-ink">
                     {ORDER_STATUS_LABELS_AR[row.status]} {count(row.count)}
                   </span>
                 ))}
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
                 <span className="me-0.5 text-[11px] font-extrabold text-white/50">مصدر الطلب</span>
-                <span className="rounded-full bg-[#fc7c01]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#ffb684]">على الطاولة {count(channels.onTable)}</span>
-                <span className="rounded-full bg-[#00132e] px-2.5 py-1 text-[11px] font-extrabold text-white/50">من المنيو مباشرة {count(channels.fromMenu)}</span>
+                <span className="rounded-full bg-c-accent/15 px-2.5 py-1 text-[11px] font-extrabold text-c-accent-ink">على الطاولة {count(channels.onTable)}</span>
+                <span className="rounded-full bg-c-bg px-2.5 py-1 text-[11px] font-extrabold text-white/50">من المنيو مباشرة {count(channels.fromMenu)}</span>
               </div>
             </section>
 
@@ -335,7 +335,7 @@ export default function AdminDashboardPage() {
             {/* When the shop is busy: staffing, not vanity. */}
             <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
               <div className="flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-[#ffb684]" aria-hidden="true" />
+                <Clock className="h-4 w-4 text-c-accent-ink" aria-hidden="true" />
                 <h2 className="text-sm font-extrabold text-white">أوقات الزحمة</h2>
               </div>
               {hours.busiest.length === 0 ? (
@@ -373,14 +373,14 @@ export default function AdminDashboardPage() {
                   {products.map((product) => (
                     <li key={`${product.name}-${product.size}`} className="flex items-center justify-between gap-2 text-[12px]">
                       <span className="min-w-0 truncate font-bold text-white">{product.name} <span className="text-white/50">({product.size})</span></span>
-                      <span className="shrink-0 font-extrabold text-[#ffb684]">{count(product.quantity)} · {money(product.revenue)}</span>
+                      <span className="shrink-0 font-extrabold text-c-accent-ink">{count(product.quantity)} · {money(product.revenue)}</span>
                     </li>
                   ))}
                 </ol>
               )}
             </section>
 
-            <Link to={p('admin/day')} className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-[12px] font-extrabold text-[#ffb684]">
+            <Link to={p('admin/day')} className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 text-[12px] font-extrabold text-c-accent-ink">
               طلبات النهارده والمنتجات اللي خرجت
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -395,9 +395,9 @@ function Stat({ icon, label, value, note, to }: { icon: React.ReactNode; label: 
   const body = (
     <>
       <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/50">
-        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#fc7c01]/15 text-[#ffb684]">{icon}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-c-accent/15 text-c-accent-ink">{icon}</span>
         {label}
-        {to && <ChevronLeft className="ms-auto h-3.5 w-3.5 shrink-0 text-[#ffb684]" aria-hidden="true" />}
+        {to && <ChevronLeft className="ms-auto h-3.5 w-3.5 shrink-0 text-c-accent-ink" aria-hidden="true" />}
       </div>
       <p className="mt-1.5 font-display text-xl font-bold text-white">{value}</p>
       <p className="mt-0.5 truncate text-[10px] font-bold text-white/50">{note}</p>
@@ -407,10 +407,10 @@ function Stat({ icon, label, value, note, to }: { icon: React.ReactNode; label: 
   // number does not, so nothing on the screen promises a tap that does nothing.
   if (to) {
     return (
-      <Link to={to} className="rounded-2xl border border-brand-strong/25 bg-white/[0.045] p-3 transition-colors active:bg-[#fc7c01]/15">
+      <Link to={to} className="rounded-2xl border border-brand-strong/25 bg-white/[0.045] p-3 transition-colors active:bg-c-accent/15">
         {body}
       </Link>
     )
   }
-  return <div className="rounded-2xl border border-white/10 bg-[#00132e]-97 p-3">{body}</div>
+  return <div className="rounded-2xl border border-white/10 bg-c-bg-97 p-3">{body}</div>
 }

@@ -394,11 +394,11 @@ export default function QrPosterEditor({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#f7f4ec]">
-      <div className="flex items-center justify-between gap-2 border-b border-[#e3e6ee] bg-white px-3 py-2.5">
+    <div className="fixed inset-0 z-50 flex flex-col bg-c-ink">
+      <div className="flex items-center justify-between gap-2 border-b border-c-ink-soft bg-white px-3 py-2.5">
         <div>
-          <p className="font-display text-sm font-bold text-[#0b1b33]">بوستر الـ QR</p>
-          <p className="text-[10px] text-[#8a9187]">دوس على أي حاجة في البوستر وحرّكها بصبعك</p>
+          <p className="font-display text-sm font-bold text-c-bg-deep">بوستر الـ QR</p>
+          <p className="text-[10px] text-c-ink-faint">دوس على أي حاجة في البوستر وحرّكها بصبعك</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -406,7 +406,7 @@ export default function QrPosterEditor({
             onClick={undo}
             disabled={!past.length}
             aria-label="تراجع"
-            className="rounded-full border border-[#e3e6ee] p-2 text-[#001a3d] disabled:opacity-30"
+            className="rounded-full border border-c-ink-soft p-2 text-c-bg-deep disabled:opacity-30"
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -415,11 +415,11 @@ export default function QrPosterEditor({
             onClick={redo}
             disabled={!future.length}
             aria-label="إعادة"
-            className="rounded-full border border-[#e3e6ee] p-2 text-[#001a3d] disabled:opacity-30"
+            className="rounded-full border border-c-ink-soft p-2 text-c-bg-deep disabled:opacity-30"
           >
             <Redo2 className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button type="button" onClick={onClose} className="rounded-full border border-[#e3e6ee] p-2 text-[#5b6b80]">
+          <button type="button" onClick={onClose} className="rounded-full border border-c-ink-soft p-2 text-c-ink-faint">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -434,7 +434,7 @@ export default function QrPosterEditor({
               onPointerMove={onPointerMove}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
-              className="block w-full touch-none select-none rounded-2xl border border-[#e3e6ee] bg-white shadow-sm"
+              className="block w-full touch-none select-none rounded-2xl border border-c-ink-soft bg-white shadow-sm"
             />
             <canvas
               ref={guideRef}
@@ -450,7 +450,7 @@ export default function QrPosterEditor({
                 type="button"
                 onClick={() => setSelected(element.key)}
                 className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${
-                  selected === element.key ? 'bg-[#001a3d] text-white' : 'border border-[#e3e6ee] bg-white text-[#5b6b80]'
+                  selected === element.key ? 'bg-c-bg-deep text-white' : 'border border-c-ink-soft bg-white text-c-ink-faint'
                 }`}
               >
                 {element.label}
@@ -459,17 +459,17 @@ export default function QrPosterEditor({
             <button
               type="button"
               onClick={swapNames}
-              className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d6] bg-[#f1f7f3] px-3 py-1.5 text-[11px] font-bold text-[#001a3d]"
+              className="inline-flex items-center gap-1 rounded-full border border-c-ink-soft bg-c-ink px-3 py-1.5 text-[11px] font-bold text-c-bg-deep"
             >
               <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
               بدّل الاسمين
             </button>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-[#e3e6ee] bg-white px-3 py-2.5">
+          <div className="mt-3 rounded-2xl border border-c-ink-soft bg-white px-3 py-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#5b6b80]">الحجم</span>
-              <span className="text-[11px] font-bold text-[#0b1b33]">{Math.round(item.size)}</span>
+              <span className="text-[11px] font-bold text-c-ink-faint">الحجم</span>
+              <span className="text-[11px] font-bold text-c-bg-deep">{Math.round(item.size)}</span>
             </div>
             <input
               type="range"
@@ -478,18 +478,18 @@ export default function QrPosterEditor({
               max={sizes.max}
               value={item.size}
               onChange={(event) => setSize(Number(event.target.value))}
-              className="mt-1 w-full accent-[#001a3d]"
+              className="mt-1 w-full accent-c-bg-deep"
             />
 
             {nameItem && (
-              <div className="mt-2 border-t border-[#f0ebe1] pt-2">
+              <div className="mt-2 border-t border-c-ink pt-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-[#5b6b80]">نصف دائري</span>
+                  <span className="text-[11px] font-bold text-c-ink-faint">نصف دائري</span>
                   <button
                     type="button"
                     onClick={toggleArc}
                     className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                      nameItem.arc ? 'bg-[#001a3d] text-white' : 'border border-[#e3e6ee] text-[#5b6b80]'
+                      nameItem.arc ? 'bg-c-bg-deep text-white' : 'border border-c-ink-soft text-c-ink-faint'
                     }`}
                   >
                     {nameItem.arc ? 'مفعّل' : 'مقفول'}
@@ -498,8 +498,8 @@ export default function QrPosterEditor({
                 {nameItem.arc && (
                   <>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-[#5b6b80]">درجة الدوران</span>
-                      <span className="text-[11px] font-bold text-[#0b1b33]">{Math.round(nameItem.curvature)}°</span>
+                      <span className="text-[11px] font-bold text-c-ink-faint">درجة الدوران</span>
+                      <span className="text-[11px] font-bold text-c-bg-deep">{Math.round(nameItem.curvature)}°</span>
                     </div>
                     <input
                       type="range"
@@ -508,20 +508,20 @@ export default function QrPosterEditor({
                       max={85}
                       value={nameItem.curvature}
                       onChange={(event) => setCurvature(Number(event.target.value))}
-                      className="mt-1 w-full accent-[#001a3d]"
+                      className="mt-1 w-full accent-c-bg-deep"
                     />
                   </>
                 )}
               </div>
             )}
 
-            <div className="mt-2 flex items-center justify-between border-t border-[#f0ebe1] pt-2">
-              <span className="text-[11px] font-bold text-[#5b6b80]">ظاهر في البوستر</span>
+            <div className="mt-2 flex items-center justify-between border-t border-c-ink pt-2">
+              <span className="text-[11px] font-bold text-c-ink-faint">ظاهر في البوستر</span>
               <button
                 type="button"
                 onClick={toggleShown}
                 className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                  item.show ? 'bg-[#001a3d] text-white' : 'border border-[#e3e6ee] text-[#5b6b80]'
+                  item.show ? 'bg-c-bg-deep text-white' : 'border border-c-ink-soft text-c-ink-faint'
                 }`}
               >
                 {item.show ? 'ظاهر' : 'مخفي'}
@@ -529,20 +529,20 @@ export default function QrPosterEditor({
             </div>
           </div>
 
-          <p className="mt-2 rounded-xl bg-white px-3 py-2 text-[10px] leading-relaxed text-[#8a9187]">
+          <p className="mt-2 rounded-xl bg-white px-3 py-2 text-[10px] leading-relaxed text-c-ink-faint">
             الخط الوردي بيظهر وانت بتحرك لما العنصر يبقى في نص الصفحة، أو على نفس خط اللوجو، أو تحته بالظبط.
           </p>
 
-          {error && <p className="mt-2 rounded-xl bg-[#fdecec] px-3 py-2 text-[11px] text-[#9b2c2c]">{error}</p>}
+          {error && <p className="mt-2 rounded-xl bg-c-ink px-3 py-2 text-[11px] text-c-danger">{error}</p>}
         </div>
       </div>
 
-      <div className="border-t border-[#e3e6ee] bg-white px-3 py-2.5">
+      <div className="border-t border-c-ink-soft bg-white px-3 py-2.5">
         <div className="mx-auto flex w-full max-w-[430px] items-center gap-2">
           <button
             type="button"
             onClick={() => commit(defaultPosterLayout())}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#e3e6ee] px-3 text-[11px] font-bold text-[#5b6b80]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-c-ink-soft px-3 text-[11px] font-bold text-c-ink-faint"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             رجّع الأصلي
@@ -552,7 +552,7 @@ export default function QrPosterEditor({
             onClick={() => void saveLayout()}
             disabled={saving || (!dirty && saved)}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold disabled:opacity-60 ${
-              dirty ? 'border-[#001a3d] text-[#001a3d]' : 'border-[#e3e6ee] text-[#5b6b80]'
+              dirty ? 'border-c-bg-deep text-c-bg-deep' : 'border-c-ink-soft text-c-ink-faint'
             }`}
           >
             {saved && !dirty ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -562,7 +562,7 @@ export default function QrPosterEditor({
             type="button"
             onClick={() => void exportPdf()}
             disabled={exporting}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#001a3d] px-4 text-xs font-bold text-white disabled:opacity-50"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-c-bg-deep px-4 text-xs font-bold text-white disabled:opacity-50"
           >
             {done ? <Check className="h-4 w-4" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
             {exporting ? 'بيتجهز...' : done ? 'اتنزل' : 'تنزيل PDF'}

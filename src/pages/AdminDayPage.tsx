@@ -209,10 +209,10 @@ export default function AdminDayPage() {
   }, [orders])
 
   if (!backend.configured) {
-    return <div className="flex min-h-screen items-center justify-center bg-white/[0.06] px-6 text-center text-[#9fb3cf]">الشاشة غير متاحة — لم يتم ربط قاعدة البيانات بعد</div>
+    return <div className="flex min-h-screen items-center justify-center bg-white/[0.06] px-6 text-center text-c-ink-muted">الشاشة غير متاحة — لم يتم ربط قاعدة البيانات بعد</div>
   }
   if (checking) {
-    return <div className="flex min-h-screen items-center justify-center bg-white/[0.06] px-6 text-center text-[#9fb3cf]">جارِ التحقق من الدخول...</div>
+    return <div className="flex min-h-screen items-center justify-center bg-white/[0.06] px-6 text-center text-c-ink-muted">جارِ التحقق من الدخول...</div>
   }
 
   const manager = canManage
@@ -222,7 +222,7 @@ export default function AdminDayPage() {
   const periodLabel = from === to ? dayLabel(from) : `${dayLabel(from)} لـ ${dayLabel(to)}`
 
   const chip = (active: boolean) =>
-    `min-h-9 rounded-full px-3 text-[12px] font-extrabold ${active ? 'bg-[#fc7c01] text-[#00132e]' : 'bg-white/[0.05] text-[#9fb3cf] border border-white/10'}`
+    `min-h-9 rounded-full px-3 text-[12px] font-extrabold ${active ? 'bg-c-accent text-c-bg' : 'bg-white/[0.05] text-c-ink-muted border border-white/10'}`
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
@@ -251,7 +251,7 @@ export default function AdminDayPage() {
         <ConsoleSectionNav current="day" />
 
         {!manager && (
-          <p className="mt-5 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm font-bold text-[#9fb3cf]">الشاشة دي لصاحب المحل أو المدير.</p>
+          <p className="mt-5 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm font-bold text-c-ink-muted">الشاشة دي لصاحب المحل أو المدير.</p>
         )}
 
         {manager && (
@@ -268,7 +268,7 @@ export default function AdminDayPage() {
 
               {picking === 'day' && (
                 <label className="mt-3 flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+                  <CalendarDays className="h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
                   <input
                     type="date"
                     value={from === to ? from : today}
@@ -277,7 +277,7 @@ export default function AdminDayPage() {
                       const value = event.target.value
                       if (isValidDateString(value)) applyPeriod(value, value)
                     }}
-                    className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-3 text-[16px] md:text-[13px] font-bold text-[#eef3fb]"
+                    className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-3 text-[16px] md:text-[13px] font-bold text-c-ink"
                   />
                 </label>
               )}
@@ -285,7 +285,7 @@ export default function AdminDayPage() {
               {picking === 'range' && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="block text-[11px] font-bold text-[#9fb3cf]">من</span>
+                    <span className="block text-[11px] font-bold text-c-ink-muted">من</span>
                     <input
                       type="date"
                       value={from}
@@ -294,11 +294,11 @@ export default function AdminDayPage() {
                         const value = event.target.value
                         if (isValidDateString(value)) applyPeriod(value, to)
                       }}
-                      className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-2 text-[16px] md:text-[13px] font-bold text-[#eef3fb]"
+                      className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-2 text-[16px] md:text-[13px] font-bold text-c-ink"
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-[11px] font-bold text-[#9fb3cf]">لـ</span>
+                    <span className="block text-[11px] font-bold text-c-ink-muted">لـ</span>
                     <input
                       type="date"
                       value={to}
@@ -308,13 +308,13 @@ export default function AdminDayPage() {
                         const value = event.target.value
                         if (isValidDateString(value)) applyPeriod(from, value)
                       }}
-                      className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-2 text-[16px] md:text-[13px] font-bold text-[#eef3fb]"
+                      className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-2 text-[16px] md:text-[13px] font-bold text-c-ink"
                     />
                   </label>
                 </div>
               )}
 
-              <p className="mt-2 text-[11px] font-bold text-[#9fb3cf]">
+              <p className="mt-2 text-[11px] font-bold text-c-ink-muted">
                 {from && to
                   ? from === to
                     ? `بتشوف يوم ${periodLabel}`
@@ -324,46 +324,46 @@ export default function AdminDayPage() {
             </div>
 
             {error && (
-              <p className="mt-3 rounded-2xl border border-[#ff6b6b]/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-[#ffb4b4]">{error}</p>
+              <p className="mt-3 rounded-2xl border border-c-danger/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-c-danger-ink">{error}</p>
             )}
 
             {loading && (
-              <p className="mt-8 text-center text-sm font-bold text-[#9fb3cf]">بنجهّز الطلبات...</p>
+              <p className="mt-8 text-center text-sm font-bold text-c-ink-muted">بنجهّز الطلبات...</p>
             )}
 
             {!loading && (
               <>
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-center">
-                    <p className="text-[10px] font-bold text-[#9fb3cf]">طلبات</p>
-                    <p className="mt-1 font-display text-lg font-bold text-[#eef3fb]">{count(summary.orders)}</p>
-                    <p className="text-[10px] font-bold text-[#9fb3cf]">
+                    <p className="text-[10px] font-bold text-c-ink-muted">طلبات</p>
+                    <p className="mt-1 font-display text-lg font-bold text-c-ink">{count(summary.orders)}</p>
+                    <p className="text-[10px] font-bold text-c-ink-muted">
                       {count(summary.completed)} مكتمل{summary.live > 0 ? ` · ${count(summary.live)} شغّال` : ''}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-center">
-                    <p className="text-[10px] font-bold text-[#9fb3cf]">وحدات</p>
-                    <p className="mt-1 font-display text-lg font-bold text-[#eef3fb]">{count(summary.units)}</p>
+                    <p className="text-[10px] font-bold text-c-ink-muted">وحدات</p>
+                    <p className="mt-1 font-display text-lg font-bold text-c-ink">{count(summary.units)}</p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-center">
-                    <p className="text-[10px] font-bold text-[#9fb3cf]">إيراد مكتمل</p>
-                    <p className="mt-1 font-display text-lg font-bold text-[#eef3fb]">{money(summary.revenue)}</p>
+                    <p className="text-[10px] font-bold text-c-ink-muted">إيراد مكتمل</p>
+                    <p className="mt-1 font-display text-lg font-bold text-c-ink">{money(summary.revenue)}</p>
                   </div>
                 </div>
 
                 {cancelled.length > 0 && (
-                  <details className="mt-3 rounded-2xl border border-[#ffb35c]/25 bg-[#ffb35c]/10 p-4">
-                    <summary className="cursor-pointer text-sm font-extrabold text-[#ffd7a8]">
+                  <details className="mt-3 rounded-2xl border border-c-accent-soft/25 bg-c-accent-soft/10 p-4">
+                    <summary className="cursor-pointer text-sm font-extrabold text-c-accent-ink">
                       ملغي ({count(cancelled.length)}) — مش داخل في الإيراد
                     </summary>
                     <div className="mt-2 space-y-2">
                       {cancelled.map(({ order }) => (
                         <div key={order.id} className="rounded-xl bg-black/25 px-3 py-2">
-                          <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#eef3fb]">
+                          <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-c-ink">
                             <span dir="ltr">{order.display_code}</span>
                             <span>{formatOrderTime(order.created_at)} · {money(order.total_amount)}</span>
                           </div>
-                          <p className="mt-1 text-[11.5px] font-bold text-[#ffd7a8]">{order.cancel_reason || 'من غير سبب مسجل'}</p>
+                          <p className="mt-1 text-[11.5px] font-bold text-c-accent-ink">{order.cancel_reason || 'من غير سبب مسجل'}</p>
                         </div>
                       ))}
                     </div>
@@ -372,32 +372,32 @@ export default function AdminDayPage() {
 
                 {/* The stock record: what the shop writes down at closing. */}
                 <section className="mt-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4">
-                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#eef3fb]">
-                    <Package className="h-4 w-4 text-[#fc7c01]" aria-hidden="true" /> المنتجات المطلوبة
+                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-c-ink">
+                    <Package className="h-4 w-4 text-c-accent" aria-hidden="true" /> المنتجات المطلوبة
                   </h2>
-                  <p className="mt-0.5 text-[11px] font-bold text-[#9fb3cf]">
+                  <p className="mt-0.5 text-[11px] font-bold text-c-ink-muted">
                     كل منتج بالكمية اللي خرجت {from === to ? 'في اليوم ده' : 'في الفترة دي'}.
                   </p>
                   {products.length === 0 ? (
-                    <p className="mt-3 text-[12px] font-bold text-[#9fb3cf]">مفيش طلبات في الفترة دي.</p>
+                    <p className="mt-3 text-[12px] font-bold text-c-ink-muted">مفيش طلبات في الفترة دي.</p>
                   ) : (
                     <>
                       <ul className="mt-3 divide-y divide-white/10">
                         {products.map((product) => (
                           <li key={`${product.name}-${product.size}`} className="flex items-center justify-between gap-2 py-2">
                             <span className="min-w-0">
-                              <span className="block truncate text-[13px] font-bold text-[#eef3fb]">{product.name}</span>
-                              <span className="block text-[11px] font-bold text-[#9fb3cf]">
+                              <span className="block truncate text-[13px] font-bold text-c-ink">{product.name}</span>
+                              <span className="block text-[11px] font-bold text-c-ink-muted">
                                 {product.size} · {count(product.orders)} سطر · {money(product.revenue)}
                               </span>
                             </span>
-                            <span className="shrink-0 rounded-xl bg-[#fc7c01]/12 px-3 py-1 font-display text-base font-bold text-[#fc7c01]">
+                            <span className="shrink-0 rounded-xl bg-c-accent/12 px-3 py-1 font-display text-base font-bold text-c-accent">
                               {count(product.quantity)}
                             </span>
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-2 border-t border-white/10 pt-2 text-[12px] font-extrabold text-[#eef3fb]">
+                      <p className="mt-2 border-t border-white/10 pt-2 text-[12px] font-extrabold text-c-ink">
                         إجمالي الوحدات {count(summary.units)} · {count(products.length)} منتج
                       </p>
                     </>
@@ -406,17 +406,17 @@ export default function AdminDayPage() {
 
                 {/* The orders themselves, day by day, in the order they came in. */}
                 <section className="mt-3">
-                  <h2 className="px-1 text-sm font-extrabold text-[#eef3fb]">الطلبات</h2>
+                  <h2 className="px-1 text-sm font-extrabold text-c-ink">الطلبات</h2>
                   {summary.orders === 0 ? (
-                    <p className="mt-2 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[12px] font-bold text-[#9fb3cf]">مفيش طلبات في الفترة دي.</p>
+                    <p className="mt-2 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[12px] font-bold text-c-ink-muted">مفيش طلبات في الفترة دي.</p>
                   ) : (
                     <div className="mt-2 space-y-3">
                       {groups.filter((group) => group.orders.length > 0).map((group) => (
                         <div key={group.date}>
                           {groups.length > 1 && (
                             <div className="mb-1.5 flex items-center justify-between px-1">
-                              <span className="text-[11px] font-extrabold text-[#9fb3cf]">{dayLabel(group.date)}</span>
-                              <span className="text-[11px] font-bold text-[#9fb3cf]">
+                              <span className="text-[11px] font-extrabold text-c-ink-muted">{dayLabel(group.date)}</span>
+                              <span className="text-[11px] font-bold text-c-ink-muted">
                                 {count(group.orders.filter((order) => isOrderSettled(order)).length)} طلب · {money(group.orders.filter((order) => isOrderSettled(order)).reduce((sum, order) => sum + Number(order.total_amount || 0), 0))} مؤكد
                               </span>
                             </div>
@@ -426,14 +426,14 @@ export default function AdminDayPage() {
                               <article key={order.id} className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="flex items-center gap-1.5">
-                                    <span className="font-display text-[15px] font-bold text-[#eef3fb]">{formatOrderTime(order.created_at)}</span>
-                                    <span className="text-[11px] font-bold text-[#9fb3cf]">
+                                    <span className="font-display text-[15px] font-bold text-c-ink">{formatOrderTime(order.created_at)}</span>
+                                    <span className="text-[11px] font-bold text-c-ink-muted">
                                       {order.table_number != null ? `طاولة ${count(order.table_number)}` : order.channel === 'delivery' ? 'توصيل' : 'من المنيو'}
                                     </span>
                                   </span>
                                   <span className="flex items-center gap-1.5">
-                                    <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-extrabold text-[#9fb3cf]" dir="ltr">{order.display_code}</span>
-                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${order.status === 'completed' ? 'bg-white/[0.06] text-[#9fb3cf]' : 'bg-[#fc7c01]/12 text-[#fc7c01]'}`}>
+                                    <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-extrabold text-c-ink-muted" dir="ltr">{order.display_code}</span>
+                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${order.status === 'completed' ? 'bg-white/[0.06] text-c-ink-muted' : 'bg-c-accent/12 text-c-accent'}`}>
                                       {ORDER_STATUS_LABELS_AR[order.status]}
                                     </span>
                                   </span>
@@ -441,16 +441,16 @@ export default function AdminDayPage() {
                                 <ul className="mt-2 space-y-1">
                                   {order.items.map((item) => (
                                     <li key={item.id} className="flex items-baseline justify-between gap-2 text-[12px]">
-                                      <span className="min-w-0 truncate font-bold text-[#eef3fb]">
+                                      <span className="min-w-0 truncate font-bold text-c-ink">
                                         {/* The same line the kitchen board prints: kilos, cooking, add-ons. */}
                                         <OrderItemDetail item={item} />
-                                        {item.notes ? <span className="text-[#9fb3cf]"> · {item.notes}</span> : null}
+                                        {item.notes ? <span className="text-c-ink-muted"> · {item.notes}</span> : null}
                                       </span>
-                                      <span className="shrink-0 font-extrabold text-[#9fb3cf]">× {count(item.quantity)} · {money(item.subtotal)}</span>
+                                      <span className="shrink-0 font-extrabold text-c-ink-muted">× {count(item.quantity)} · {money(item.subtotal)}</span>
                                     </li>
                                   ))}
                                 </ul>
-                                <p className="mt-2 border-t border-white/10 pt-2 text-[12px] font-extrabold text-[#eef3fb]">الإجمالي {money(order.total_amount)}</p>
+                                <p className="mt-2 border-t border-white/10 pt-2 text-[12px] font-extrabold text-c-ink">الإجمالي {money(order.total_amount)}</p>
                               </article>
                             ))}
                           </div>

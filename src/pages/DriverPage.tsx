@@ -107,7 +107,7 @@ export default function DriverPage() {
         <ConsoleStyle />
         <ConsoleGlow />
         <div className="relative mx-auto flex min-h-[70vh] max-w-md items-center justify-center">
-          <RefreshCw className="h-6 w-6 animate-spin text-[#fc7c01]" aria-hidden="true" />
+          <RefreshCw className="h-6 w-6 animate-spin text-c-accent" aria-hidden="true" />
         </div>
       </div>
     )
@@ -119,7 +119,7 @@ export default function DriverPage() {
         <ConsoleStyle />
         <ConsoleGlow />
         <div className="relative mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center text-center">
-          <AlertTriangle className="h-10 w-10 text-[#ffb35c]" aria-hidden="true" />
+          <AlertTriangle className="h-10 w-10 text-c-accent-soft" aria-hidden="true" />
           <h1 className="mt-3 font-display text-xl font-extrabold">
             {refusal === 'throttled' ? 'محاولات كتير على اللينك' : refusal === 'offline' ? 'مفيش نت، جرّب تاني' : 'اللينك ده مش شغال'}
           </h1>
@@ -131,7 +131,7 @@ export default function DriverPage() {
                 : 'اللينك ممكن يكون انتهى، أو الطلب اتسلّم، أو المحل لغاه. كلّمه يبعتلك لينك جديد.'}
           </p>
           {refusal === 'offline' && (
-            <button type="button" onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#fc7c01] px-5 py-2.5 text-sm font-extrabold text-[#00132e]">
+            <button type="button" onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-c-accent px-5 py-2.5 text-sm font-extrabold text-c-bg">
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               جرّب تاني
             </button>
@@ -159,18 +159,18 @@ export default function DriverPage() {
         <header className="mb-4 flex items-center gap-3">
           <ShopMark src={order.shop_logo} name={order.shop_name} size="h-14 w-14" initialClassName="text-[24px]" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold tracking-wide text-[#fc7c01]">توصيل طلب</p>
+            <p className="text-[11px] font-bold tracking-wide text-c-accent">توصيل طلب</p>
             <h1 className="break-words font-display text-lg font-extrabold leading-tight">{order.shop_name}</h1>
           </div>
-          <span dir="ltr" className="shrink-0 rounded-full border border-[#fc7c01]/30 bg-[#fc7c01]/15 px-2.5 py-1 font-mono text-[12px] font-bold text-[#ffc49b]">
+          <span dir="ltr" className="shrink-0 rounded-full border border-c-accent/30 bg-c-accent/15 px-2.5 py-1 font-mono text-[12px] font-bold text-c-accent-ink">
             {order.display_code}
           </span>
         </header>
 
         {done && (
-          <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#fc7c01]/40 bg-[#fc7c01]/15 px-4 py-3">
-            <CheckCircle2 className="h-5 w-5 text-[#ffc49b]" aria-hidden="true" />
-            <p className="text-[13px] font-bold text-[#ffc49b]">
+          <div className="mb-3 flex items-center gap-2 rounded-2xl border border-c-accent/40 bg-c-accent/15 px-4 py-3">
+            <CheckCircle2 className="h-5 w-5 text-c-accent-ink" aria-hidden="true" />
+            <p className="text-[13px] font-bold text-c-accent-ink">
               تم التسليم{deliveredAt ? ` الساعة ${new Date(deliveredAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}` : ''}. شكرًا.
             </p>
           </div>
@@ -182,7 +182,7 @@ export default function DriverPage() {
           {order.customer_phone && (
             <a
               href={`tel:${order.customer_phone}`}
-              className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#fc7c01] text-[15px] font-extrabold text-[#00132e] active:scale-[0.99]"
+              className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-c-accent text-[15px] font-extrabold text-c-bg active:scale-[0.99]"
               dir="ltr"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
@@ -196,7 +196,7 @@ export default function DriverPage() {
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
             المطلوب تحصيله
           </p>
-          <p className="mt-1 font-display text-3xl font-extrabold text-[#ffd7a8]">
+          <p className="mt-1 font-display text-3xl font-extrabold text-c-accent-ink">
             {collect > 0 ? money(collect) : '٠ جنيه'}
           </p>
           <p className="mt-1 text-[12px] text-white/60">{paymentText}</p>
@@ -218,7 +218,7 @@ export default function DriverPage() {
               href={mapHref}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#fc7c01]/40 bg-[#fc7c01]/15 text-[13px] font-bold text-[#ffc49b]"
+              className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-c-accent/40 bg-c-accent/15 text-[13px] font-bold text-c-accent-ink"
             >
               <MapPin className="h-4 w-4" aria-hidden="true" />
               افتح اللوكيشن
@@ -236,7 +236,7 @@ export default function DriverPage() {
                   <p className="text-[11.5px] text-white/50">
                     {item.size ? `${item.size} · ` : ''}× {item.quantity}
                   </p>
-                  {item.notes && <p className="mt-0.5 text-[11.5px] text-[#ffd7a8]">{item.notes}</p>}
+                  {item.notes && <p className="mt-0.5 text-[11.5px] text-c-accent-ink">{item.notes}</p>}
                 </div>
                 <span className="shrink-0 font-display text-[13px] text-white/70">{money(Number(item.subtotal ?? 0))}</span>
               </li>
@@ -244,18 +244,18 @@ export default function DriverPage() {
           </ul>
         </section>
 
-        {note && <p className="mt-3 rounded-xl bg-[#3b1616] px-3 py-2 text-[12px] font-bold text-[#ffb4b4]">{note}</p>}
+        {note && <p className="mt-3 rounded-xl bg-c-bg px-3 py-2 text-[12px] font-bold text-c-danger-ink">{note}</p>}
       </div>
 
       {!done && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-[#00132e]/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-c-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto max-w-md">
             {order.status === 'ready' && (
               <button
                 type="button"
                 onClick={() => void start()}
                 disabled={busy}
-                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#fc7c01] text-base font-extrabold text-[#00132e] active:scale-[0.99] disabled:opacity-50"
+                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-c-accent text-base font-extrabold text-c-bg active:scale-[0.99] disabled:opacity-50"
               >
                 <Bike className="h-5 w-5" aria-hidden="true" />
                 بدأت التوصيل
@@ -266,14 +266,14 @@ export default function DriverPage() {
                 type="button"
                 onClick={() => void deliver()}
                 disabled={busy}
-                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#fc7c01] text-base font-extrabold text-[#00132e] active:scale-[0.99] disabled:opacity-50"
+                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-c-accent text-base font-extrabold text-c-bg active:scale-[0.99] disabled:opacity-50"
               >
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 تم التسليم
               </button>
             )}
             {(order.status === 'new' || order.status === 'preparing') && (
-              <p className="rounded-2xl border border-[#ffb35c]/30 bg-[#ffb35c]/10 px-4 py-3 text-center text-[13px] font-bold text-[#ffdcb4]">
+              <p className="rounded-2xl border border-c-accent-soft/30 bg-c-accent-soft/10 px-4 py-3 text-center text-[13px] font-bold text-c-accent-ink">
                 الطلب لسه بيتحضر في المحل. استنى لما يبقى جاهز.
               </p>
             )}

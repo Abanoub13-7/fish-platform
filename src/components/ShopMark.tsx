@@ -39,7 +39,7 @@ export default function ShopMark({
           decoding="async"
         />
       ) : (
-        <span aria-hidden="true" className={`font-display font-extrabold leading-none text-[#5c6b60] ${initialClassName}`}>
+        <span aria-hidden="true" className={`font-display font-extrabold leading-none text-c-success ${initialClassName}`}>
           {initial}
         </span>
       )}

@@ -248,14 +248,14 @@ export default function PlatformBillingPage() {
   }
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-sm text-[#9fb3cf]">جارِ التحميل...</div>
+    return <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-sm text-c-ink-muted">جارِ التحميل...</div>
   }
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#00132e] px-6 text-center">
-        <p className="text-sm text-[#9fb3cf]">الصفحة دي لصاحب المنصة بس</p>
-        <Link to="/shops" className="text-sm font-bold text-[#fc7c01]">كل المحلات</Link>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-c-bg px-6 text-center">
+        <p className="text-sm text-c-ink-muted">الصفحة دي لصاحب المنصة بس</p>
+        <Link to="/shops" className="text-sm font-bold text-c-accent">كل المحلات</Link>
       </div>
     )
   }
@@ -266,14 +266,14 @@ export default function PlatformBillingPage() {
       <ConsoleGlow />
       <div className="relative mx-auto w-full max-w-3xl lg:max-w-4xl">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-[#fc7c01]">
+          <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-c-accent">
             ← لوحة المنصة
           </Link>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void load()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2.5 text-[11.5px] font-bold text-[#cfe0f5]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-2.5 text-[11.5px] font-bold text-c-ink-soft"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               تحديث
@@ -288,32 +288,32 @@ export default function PlatformBillingPage() {
         />
 
         {error && (
-          <p className="mb-3 rounded-2xl border border-[#ff6b6b]/35 bg-[#ff6b6b]/10 px-3.5 py-2.5 text-[12.5px] font-bold text-[#ffb4b4]">{error}</p>
+          <p className="mb-3 rounded-2xl border border-c-danger/35 bg-c-danger/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-danger-ink">{error}</p>
         )}
         {notice && (
-          <p className="mb-3 rounded-2xl border border-[#fc7c01]/35 bg-[#fc7c01]/10 px-3.5 py-2.5 text-[12.5px] font-bold text-[#ffc49b]">{notice}</p>
+          <p className="mb-3 rounded-2xl border border-c-accent/35 bg-c-accent/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-accent-ink">{notice}</p>
         )}
 
         <section className={`${PANEL} mb-3`}>
-          <p className="mb-2 text-[13px] font-bold text-[#eef3fb]">
+          <p className="mb-2 text-[13px] font-bold text-c-ink">
             دفعات مستنية التأكيد {pending.length > 0 ? `· ${pending.length}` : ''}
           </p>
           {pending.length === 0 && (
-            <p className="text-[11.5px] text-[#9fb3cf]">مفيش دفعات مستنية. أول ما محل يبعت طلب تجديد هيظهر هنا.</p>
+            <p className="text-[11.5px] text-c-ink-muted">مفيش دفعات مستنية. أول ما محل يبعت طلب تجديد هيظهر هنا.</p>
           )}
           <ul className="space-y-2">
             {pending.map((payment) => (
               <li key={payment.payment_id} className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link to={`/platform/shop/${payment.shop_id}`} className="text-[13px] font-bold text-[#eef3fb] underline">
+                  <Link to={`/platform/shop/${payment.shop_id}`} className="text-[13px] font-bold text-c-ink underline">
                     {payment.shop_name}
                   </Link>
-                  <span className="text-[12.5px] font-extrabold text-[#ffc49b]">
+                  <span className="text-[12.5px] font-extrabold text-c-accent-ink">
                     {payment.kind ? `${PLAN_ACTION_LABEL[payment.kind]} · ` : ''}
                     {payment.plan_name_ar} · {planPrice(payment.amount_egp)} جنيه
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#9fb3cf]">
+                <p className="mt-1 text-[11px] leading-relaxed text-c-ink-muted">
                   اتبعت {new Date(payment.requested_at).toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' })}
                   {payment.method ? ` · عن طريق ${channels.find((c) => c.method === payment.method)?.label_ar || payment.method}` : ''}
                   {payment.reference ? ` · رقم العملية ${payment.reference}` : ''}
@@ -321,7 +321,7 @@ export default function PlatformBillingPage() {
                   {payment.note ? ` · ${payment.note}` : ''}
                 </p>
                 {payment.period_end && (
-                  <p className="mt-0.5 text-[11px] font-bold text-[#cfe0f5]">
+                  <p className="mt-0.5 text-[11px] font-bold text-c-ink-soft">
                     المدة: من {dayMonth(payment.period_start ?? payment.requested_at.slice(0, 10))} لحد{' '}
                     {dayMonth(payment.period_end)}
                     {payment.carried_days
@@ -334,7 +334,7 @@ export default function PlatformBillingPage() {
                     <button
                       type="button"
                       onClick={() => void openProof(payment.proof_path as string)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 text-[11.5px] font-bold text-[#cfe0f5]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 text-[11.5px] font-bold text-c-ink-soft"
                     >
                       صورة التحويل
                     </button>
@@ -343,7 +343,7 @@ export default function PlatformBillingPage() {
                     type="button"
                     disabled={busyId === `pay-${payment.payment_id}`}
                     onClick={() => void confirm(payment)}
-                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#fc7c01] px-3 text-[11.5px] font-bold text-[#00132e] disabled:opacity-50"
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-c-accent px-3 text-[11.5px] font-bold text-c-bg disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     تأكيد الدفع
@@ -352,7 +352,7 @@ export default function PlatformBillingPage() {
                     type="button"
                     disabled={busyId === `pay-${payment.payment_id}`}
                     onClick={() => void reject(payment)}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-[#ff6b6b]/45 px-3 text-[11.5px] font-bold text-[#ffb4b4] disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-c-danger/45 px-3 text-[11.5px] font-bold text-c-danger-ink disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     رفض
@@ -364,12 +364,12 @@ export default function PlatformBillingPage() {
         </section>
 
         <section className={`${PANEL} mb-3`}>
-          <p className="mb-1 text-[13px] font-bold text-[#eef3fb]">إعدادات التجديد</p>
-          <p className="mb-2 text-[11px] leading-relaxed text-[#9fb3cf]">
+          <p className="mb-1 text-[13px] font-bold text-c-ink">إعدادات التجديد</p>
+          <p className="mb-2 text-[11px] leading-relaxed text-c-ink-muted">
             المحل بيقدر يجدّد قبل ما باقته تخلص بالأيام دي. قبل كده بتظهرله الباقة الحالية من غير زرار تجديد.
           </p>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block text-[11.5px] font-bold text-[#9fb3cf]">
+            <label className="block text-[11.5px] font-bold text-c-ink-muted">
               التجديد بيفتح قبل الانتهاء بـ (يوم)
               <input
                 type="number"
@@ -377,24 +377,24 @@ export default function PlatformBillingPage() {
                 max={365}
                 value={windowDays}
                 onChange={(event) => setWindowDays(event.target.value)}
-                className="mt-1 min-h-10 w-28 rounded-xl border border-white/15 bg-white/[0.04] px-2.5 text-[12.5px] font-bold text-[#eef3fb]"
+                className="mt-1 min-h-10 w-28 rounded-xl border border-white/15 bg-white/[0.04] px-2.5 text-[12.5px] font-bold text-c-ink"
               />
             </label>
             <button
               type="button"
               disabled={busyId === 'window' || windowDays === savedWindowDays}
               onClick={() => void saveWindow()}
-              className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#fc7c01] px-4 text-[11.5px] font-extrabold text-[#00132e] disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-c-accent px-4 text-[11.5px] font-extrabold text-c-bg disabled:opacity-50"
             >
               حفظ
             </button>
-            <span className="text-[11px] text-[#7f93b0]">دلوقتي: {savedWindowDays} يوم</span>
+            <span className="text-[11px] text-c-ink-faint">دلوقتي: {savedWindowDays} يوم</span>
           </div>
         </section>
 
         <section className={`${PANEL} mb-3`}>
-          <p className="mb-1 text-[13px] font-bold text-[#eef3fb]">الباقات</p>
-          <p className="mb-2 text-[11px] leading-relaxed text-[#9fb3cf]">
+          <p className="mb-1 text-[13px] font-bold text-c-ink">الباقات</p>
+          <p className="mb-2 text-[11px] leading-relaxed text-c-ink-muted">
             السعر القديم بيظهر مشطوب جانب السعر الجديد. أي تعديل هنا بيظهر للمحلات على طول، من غير نشر جديد.
           </p>
           <div className="space-y-2">
@@ -408,9 +408,9 @@ export default function PlatformBillingPage() {
                       next[index] = { ...draft, name_ar: event.target.value }
                       setPlans(next)
                     }}
-                    className="min-w-0 flex-1 rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-bold text-[#eef3fb]"
+                    className="min-w-0 flex-1 rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-bold text-c-ink"
                   />
-                  <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold text-[#9fb3cf]">
+                  <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold text-c-ink-muted">
                     <input
                       type="checkbox"
                       checked={draft.is_active}
@@ -424,7 +424,7 @@ export default function PlatformBillingPage() {
                   </label>
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  <label className="block text-[10.5px] font-bold text-[#7f93b0]">
+                  <label className="block text-[10.5px] font-bold text-c-ink-faint">
                     السعر
                     <input
                       value={draft.price_egp}
@@ -435,10 +435,10 @@ export default function PlatformBillingPage() {
                       }}
                       inputMode="decimal"
                       dir="ltr"
-                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-[#eef3fb]"
+                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-c-ink"
                     />
                   </label>
-                  <label className="block text-[10.5px] font-bold text-[#7f93b0]">
+                  <label className="block text-[10.5px] font-bold text-c-ink-faint">
                     السعر القديم
                     <input
                       value={draft.list_price_egp}
@@ -449,10 +449,10 @@ export default function PlatformBillingPage() {
                       }}
                       inputMode="decimal"
                       dir="ltr"
-                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-[#eef3fb]"
+                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-c-ink"
                     />
                   </label>
-                  <label className="block text-[10.5px] font-bold text-[#7f93b0]">
+                  <label className="block text-[10.5px] font-bold text-c-ink-faint">
                     عدد الشهور
                     <input
                       value={draft.months}
@@ -463,7 +463,7 @@ export default function PlatformBillingPage() {
                       }}
                       inputMode="numeric"
                       dir="ltr"
-                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-[#eef3fb]"
+                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] font-bold text-c-ink"
                     />
                   </label>
                 </div>
@@ -475,9 +475,9 @@ export default function PlatformBillingPage() {
                     setPlans(next)
                   }}
                   placeholder="سطر العرض اللي يظهر للمحل"
-                  className="mt-2 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] text-[#cfe0f5] placeholder:text-[#5f7a6a]"
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] text-c-ink-soft placeholder:text-c-success"
                 />
-                <label className="mt-2 block text-[10.5px] font-bold text-[#7f93b0]">
+                <label className="mt-2 block text-[10.5px] font-bold text-c-ink-faint">
                   اللي داخل في الباقة (سطر لكل حاجة)
                   <textarea
                     value={draft.features}
@@ -487,14 +487,14 @@ export default function PlatformBillingPage() {
                       setPlans(next)
                     }}
                     rows={4}
-                    className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] leading-relaxed text-[#cfe0f5]"
+                    className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] leading-relaxed text-c-ink-soft"
                   />
                 </label>
                 <button
                   type="button"
                   disabled={busyId === `plan-${draft.code}`}
                   onClick={() => void savePlan(draft)}
-                  className="mt-2 inline-flex min-h-9 w-full items-center justify-center rounded-full border border-[#fc7c01]/50 px-3 text-[11.5px] font-bold text-[#ffc49b] disabled:opacity-50"
+                  className="mt-2 inline-flex min-h-9 w-full items-center justify-center rounded-full border border-c-accent/50 px-3 text-[11.5px] font-bold text-c-accent-ink disabled:opacity-50"
                 >
                   {busyId === `plan-${draft.code}` ? 'بيتحفظ...' : 'حفظ الباقة'}
                 </button>
@@ -504,16 +504,16 @@ export default function PlatformBillingPage() {
         </section>
 
         <section className={PANEL}>
-          <p className="mb-1 text-[13px] font-bold text-[#eef3fb]">طرق الدفع</p>
-          <p className="mb-2 text-[11px] leading-relaxed text-[#9fb3cf]">
+          <p className="mb-1 text-[13px] font-bold text-c-ink">طرق الدفع</p>
+          <p className="mb-2 text-[11px] leading-relaxed text-c-ink-muted">
             الرقم اللي بيظهر لصاحب المحل. طريقة من غير رقم متظهرش ليه، فمش ممكن حد يحوّل على حاجة فاضية.
           </p>
           <div className="space-y-2">
             {channels.map((draft, index) => (
               <div key={draft.method} className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-bold text-[#eef3fb]">
-                    <Wallet className="h-3.5 w-3.5 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+                  <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-bold text-c-ink">
+                    <Wallet className="h-3.5 w-3.5 shrink-0 text-c-accent" aria-hidden="true" />
                     <input
                       value={draft.label_ar}
                       onChange={(event) => {
@@ -521,10 +521,10 @@ export default function PlatformBillingPage() {
                         next[index] = { ...draft, label_ar: event.target.value }
                         setChannels(next)
                       }}
-                      className="min-w-0 rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-bold text-[#eef3fb]"
+                      className="min-w-0 rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-bold text-c-ink"
                     />
                   </span>
-                  <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold text-[#9fb3cf]">
+                  <label className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold text-c-ink-muted">
                     <input
                       type="checkbox"
                       checked={draft.is_active}
@@ -538,7 +538,7 @@ export default function PlatformBillingPage() {
                   </label>
                 </div>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <label className="block text-[10.5px] font-bold text-[#7f93b0]">
+                  <label className="block text-[10.5px] font-bold text-c-ink-faint">
                     الرقم أو الحساب
                     <input
                       value={draft.account}
@@ -549,10 +549,10 @@ export default function PlatformBillingPage() {
                       }}
                       inputMode="numeric"
                       dir="ltr"
-                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-extrabold tracking-wide text-[#ffc49b]"
+                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12.5px] font-extrabold tracking-wide text-c-accent-ink"
                     />
                   </label>
-                  <label className="block text-[10.5px] font-bold text-[#7f93b0]">
+                  <label className="block text-[10.5px] font-bold text-c-ink-faint">
                     الاسم على الحساب
                     <input
                       value={draft.holder}
@@ -561,7 +561,7 @@ export default function PlatformBillingPage() {
                         next[index] = { ...draft, holder: event.target.value }
                         setChannels(next)
                       }}
-                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] text-[#eef3fb]"
+                      className="mt-0.5 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[12px] text-c-ink"
                     />
                   </label>
                 </div>
@@ -573,13 +573,13 @@ export default function PlatformBillingPage() {
                     setChannels(next)
                   }}
                   placeholder="سطر توضيحي يظهر تحت الرقم"
-                  className="mt-2 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] text-[#cfe0f5] placeholder:text-[#5f7a6a]"
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-transparent px-2 py-1.5 text-[11.5px] text-c-ink-soft placeholder:text-c-success"
                 />
                 <button
                   type="button"
                   disabled={busyId === `channel-${draft.method}`}
                   onClick={() => void saveChannel(draft)}
-                  className="mt-2 inline-flex min-h-9 w-full items-center justify-center rounded-full border border-[#fc7c01]/50 px-3 text-[11.5px] font-bold text-[#ffc49b] disabled:opacity-50"
+                  className="mt-2 inline-flex min-h-9 w-full items-center justify-center rounded-full border border-c-accent/50 px-3 text-[11.5px] font-bold text-c-accent-ink disabled:opacity-50"
                 >
                   {busyId === `channel-${draft.method}` ? 'بيتحفظ...' : 'حفظ طريقة الدفع'}
                 </button>
@@ -590,7 +590,7 @@ export default function PlatformBillingPage() {
       </div>
       {/* The same three pages the shop owner reads before he transfers, here for the
           platform side, in the same quiet one-line row. */}
-      <p className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 text-[11px] font-bold text-[#7f93b0]">
+      <p className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 text-[11px] font-bold text-c-ink-faint">
         <Link to="/terms" className="underline decoration-white/20 underline-offset-4">الشروط والأحكام</Link>
         <span aria-hidden="true">·</span>
         <Link to="/privacy" className="underline decoration-white/20 underline-offset-4">الخصوصية</Link>

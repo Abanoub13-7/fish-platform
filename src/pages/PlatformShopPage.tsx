@@ -114,11 +114,11 @@ function Accordion({
         className="flex w-full items-center gap-3 px-4 py-3.5 text-right active:bg-white/[0.08]"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-[15px] font-bold leading-tight text-[#eef3fb]">{title}</span>
-          {summary && !open && <span className="mt-1 block truncate text-[11px] leading-tight text-[#7f93b0]">{summary}</span>}
+          <span className="block font-display text-[15px] font-bold leading-tight text-c-ink">{title}</span>
+          {summary && !open && <span className="mt-1 block truncate text-[11px] leading-tight text-c-ink-faint">{summary}</span>}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#7f93b0] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-c-ink-faint transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -186,10 +186,10 @@ function PlatformTablesCard({ shopId }: { shopId: string }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[12px] font-bold text-[#cfe0f5]">
+        <p className="text-[12px] font-bold text-c-ink-soft">
           الطاولات الحالية: {current === null ? '...' : count(current)}
         </p>
-        <span className="text-[10.5px] text-[#9fb3cf]">
+        <span className="text-[10.5px] text-c-ink-muted">
           الحد الأقصى الحالي: {limit === null ? 'مش محدد' : `${tablePhrase(limit)}${defaultLimit ? ' (افتراضي)' : ''}`}
         </span>
       </div>
@@ -203,22 +203,22 @@ function PlatformTablesCard({ shopId }: { shopId: string }) {
           onChange={(event) => setLimitInput(event.target.value)}
           aria-label="الحد الأقصى للطاولات"
           placeholder="الحد الأقصى"
-          className="h-11 w-24 rounded-xl border border-white/10 bg-[#00132e] px-3 text-center text-base font-bold text-white outline-none focus:border-[#fc7c01]"
+          className="h-11 w-24 rounded-xl border border-white/10 bg-c-bg px-3 text-center text-base font-bold text-white outline-none focus:border-c-accent"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={busy}
-          className="h-11 flex-1 rounded-xl bg-[#fc7c01] px-4 text-sm font-extrabold text-[#00132e] active:scale-[0.99] disabled:opacity-50"
+          className="h-11 flex-1 rounded-xl bg-c-accent px-4 text-sm font-extrabold text-c-bg active:scale-[0.99] disabled:opacity-50"
         >
           {busy ? 'بيتحفظ...' : 'حفظ الحد الأقصى'}
         </button>
       </div>
-      <p className="mt-2 text-[11px] leading-5 text-[#9fb3cf]">
+      <p className="mt-2 text-[11px] leading-5 text-c-ink-muted">
         صاحب المحل أو المدير بيحدد عدد الطاولات اللي بيستخدمها، من 0 لـ الحد الأقصى ده. لو طلب أكتر منه بيترفض ومش بيتحفظ. ولو نزّلت الحد تحت العدد المستخدم، الطاولات اللي فيها ناس دلوقتي مش بتتحذف. لو المحل ما حددش حد، الافتراضي 10 طاولات.
       </p>
-      {note && <p className="mt-1.5 text-[11px] font-bold text-[#ffb684]">{note}</p>}
-      {problem && <p className="mt-1.5 text-[11px] font-bold text-[#ffb4b4]">{problem}</p>}
+      {note && <p className="mt-1.5 text-[11px] font-bold text-c-accent-ink">{note}</p>}
+      {problem && <p className="mt-1.5 text-[11px] font-bold text-c-danger-ink">{problem}</p>}
     </div>
   )
 }
@@ -468,15 +468,15 @@ export default function PlatformShopPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-sm text-[#9fb3cf]">جارِ التحميل...</div>
+      <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-sm text-c-ink-muted">جارِ التحميل...</div>
     )
   }
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#00132e] px-6 text-center">
-        <p className="text-sm text-[#9fb3cf]">الصفحة دي لصاحب المنصة بس</p>
-        <Link to="/shops" className="text-sm font-bold text-[#fc7c01]">كل المحلات</Link>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-c-bg px-6 text-center">
+        <p className="text-sm text-c-ink-muted">الصفحة دي لصاحب المنصة بس</p>
+        <Link to="/shops" className="text-sm font-bold text-c-accent">كل المحلات</Link>
       </div>
     )
   }
@@ -488,8 +488,8 @@ export default function PlatformShopPage() {
       <div dir="rtl" className={CONSOLE_PAGE}>
         <ConsoleStyle />
         <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl">
-          <Link to="/platform" className="text-[12px] font-bold text-[#fc7c01]">← كل المحلات</Link>
-          <p className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.045] px-4 py-6 text-center text-sm text-[#9fb3cf]">
+          <Link to="/platform" className="text-[12px] font-bold text-c-accent">← كل المحلات</Link>
+          <p className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.045] px-4 py-6 text-center text-sm text-c-ink-muted">
             {deleted ?? 'المحل ده مش موجود'}
           </p>
         </div>
@@ -626,7 +626,7 @@ export default function PlatformShopPage() {
 
       <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-[#fc7c01]">
+          <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-c-accent">
             ← كل المحلات
           </Link>
           <ThemeToggle className="h-9 w-9" />
@@ -636,18 +636,18 @@ export default function PlatformShopPage() {
           <ShopMark src={theme?.logo_url} name={row.name_ar} size="h-14 w-14" initialClassName="text-[24px]" />
           <div className="min-w-0 flex-1">
             <h1 className="break-words font-display text-xl font-extrabold leading-tight">{row.name_ar}</h1>
-            <p dir="ltr" className="truncate text-right text-[11px] text-[#7f93b0]">{row.name_en} · {row.shop_id}</p>
+            <p dir="ltr" className="truncate text-right text-[11px] text-c-ink-faint">{row.name_en} · {row.shop_id}</p>
           </div>
           {subsReady && (
             <span
               className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                 suspended
-                  ? 'border-[#ff6b6b]/40 bg-[#ff6b6b]/15 text-[#ffb4b4]'
+                  ? 'border-c-danger/40 bg-c-danger/15 text-c-danger-ink'
                   : expired
-                    ? 'border-[#ffb35c]/45 bg-[#ffb35c]/15 text-[#ffdcb4]'
+                    ? 'border-c-accent-soft/45 bg-c-accent-soft/15 text-c-accent-ink'
                     : late
-                      ? 'border-[#ffb35c]/40 bg-[#ffb35c]/15 text-[#ffdcb4]'
-                      : 'border-[#fc7c01]/40 bg-[#fc7c01]/15 text-[#ffc49b]'
+                      ? 'border-c-accent-soft/40 bg-c-accent-soft/15 text-c-accent-ink'
+                      : 'border-c-accent/40 bg-c-accent/15 text-c-accent-ink'
               }`}
             >
               {suspended ? 'موقوف' : expired ? 'منتهي' : late ? 'متأخر' : 'نشط'}
@@ -656,42 +656,42 @@ export default function PlatformShopPage() {
         </header>
 
         {deleted && (
-          <div className="mb-4 rounded-2xl border border-[#fc7c01]/30 bg-[#fc7c01]/10 px-4 py-3">
+          <div className="mb-4 rounded-2xl border border-c-accent/30 bg-c-accent/10 px-4 py-3">
             <p className="text-sm font-bold">{deleted}</p>
-            <Link to="/platform" className="mt-1 inline-block text-[11px] font-bold text-[#fc7c01]">رجوع للمحلات</Link>
+            <Link to="/platform" className="mt-1 inline-block text-[11px] font-bold text-c-accent">رجوع للمحلات</Link>
           </div>
         )}
-        {error && <p className="mb-4 rounded-2xl bg-[#3b1616] px-4 py-3 text-sm text-[#ffb4b4]">{error}</p>}
+        {error && <p className="mb-4 rounded-2xl bg-c-bg px-4 py-3 text-sm text-c-danger-ink">{error}</p>}
 
         {/* 1. What the shop is doing right now: the tables, the orders, the last one, who is there. */}
         <section className="pf-rise mb-3" style={{ animationDelay: '40ms' }}>
           <div className="mb-2 flex items-center justify-between gap-3 px-1">
             <h2 className="flex items-center gap-1.5 font-display text-base font-bold">
-              <Activity className="h-4 w-4 text-[#fc7c01]" aria-hidden="true" />
+              <Activity className="h-4 w-4 text-c-accent" aria-hidden="true" />
               المحل دلوقتي
             </h2>
-            <span className="flex items-center gap-1.5 text-[10px] text-[#9fb3cf]">
-              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-[#fc7c01]' : 'bg-[#6b7d70]'}`} aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-[10px] text-c-ink-muted">
+              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-c-accent' : 'bg-c-success'}`} aria-hidden="true" />
               {live ? 'بيتحدّث مع كل طلب' : 'التحديث التلقائي مش شغال'}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className={`rounded-2xl border px-3 py-3 ${(liveTables?.open ?? 0) > 0 ? 'border-[#fc7c01]/35 bg-[#fc7c01]/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-[#9fb3cf]">طاولات مفتوحة</p>
+            <div className={`rounded-2xl border px-3 py-3 ${(liveTables?.open ?? 0) > 0 ? 'border-c-accent/35 bg-c-accent/10' : 'border-white/10 bg-white/[0.05]'}`}>
+              <p className="text-[10.5px] text-c-ink-muted">طاولات مفتوحة</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={liveTables?.open ?? 0} format={count} />
-                <span className="text-[11px] font-bold text-[#7f93b0]"> من {count(liveTables?.total ?? 0)}</span>
+                <span className="text-[11px] font-bold text-c-ink-faint"> من {count(liveTables?.total ?? 0)}</span>
               </p>
-              <p className="mt-1 truncate text-[10px] text-[#7f93b0]">{openTableLine}</p>
+              <p className="mt-1 truncate text-[10px] text-c-ink-faint">{openTableLine}</p>
             </div>
 
-            <div className={`rounded-2xl border px-3 py-3 ${(liveOrders?.in_flight ?? 0) > 0 ? 'border-[#ffb35c]/35 bg-[#ffb35c]/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-[#9fb3cf]">طلبات شغالة</p>
+            <div className={`rounded-2xl border px-3 py-3 ${(liveOrders?.in_flight ?? 0) > 0 ? 'border-c-accent-soft/35 bg-c-accent-soft/10' : 'border-white/10 bg-white/[0.05]'}`}>
+              <p className="text-[10.5px] text-c-ink-muted">طلبات شغالة</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={liveOrders?.in_flight ?? 0} format={count} />
               </p>
-              <p className="mt-1 truncate text-[10px] text-[#7f93b0]">
+              <p className="mt-1 truncate text-[10px] text-c-ink-faint">
                 {(liveOrders?.in_flight ?? 0) === 0
                   ? 'مفيش طلب في النص'
                   : `${count(liveOrders?.new ?? 0)} مستني · ${count(liveOrders?.preparing ?? 0)} بيتجهّز · ${count(liveOrders?.ready ?? 0)} جاهز`}
@@ -699,20 +699,20 @@ export default function PlatformShopPage() {
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-3">
-              <p className="text-[10.5px] text-[#9fb3cf]">آخر طلب</p>
+              <p className="text-[10.5px] text-c-ink-muted">آخر طلب</p>
               <p className="mt-1 font-display text-[15px] font-extrabold leading-tight text-white">{lastOrder.text}</p>
-              <p className="mt-1 truncate text-[10px] text-[#7f93b0]">
+              <p className="mt-1 truncate text-[10px] text-c-ink-faint">
                 {lastOrder.quiet ?? `${count(liveOrders?.today ?? row.orders_today)} طلب النهارده · ${count(liveOrders?.settled_7d ?? 0)} في آخر 7 أيام`}
               </p>
             </div>
 
-            <div className={`rounded-2xl border px-3 py-3 ${activeStaff.length > 0 ? 'border-[#fc7c01]/30 bg-[#fc7c01]/10' : 'border-white/10 bg-white/[0.05]'}`}>
-              <p className="text-[10.5px] text-[#9fb3cf]">مين شغال</p>
+            <div className={`rounded-2xl border px-3 py-3 ${activeStaff.length > 0 ? 'border-c-accent/30 bg-c-accent/10' : 'border-white/10 bg-white/[0.05]'}`}>
+              <p className="text-[10.5px] text-c-ink-muted">مين شغال</p>
               <p className="mt-1 font-display text-2xl font-extrabold leading-none text-white">
                 <Num value={activeStaff.length} format={count} />
-                <span className="text-[11px] font-bold text-[#7f93b0]"> من {count(staffRows.length)}</span>
+                <span className="text-[11px] font-bold text-c-ink-faint"> من {count(staffRows.length)}</span>
               </p>
-              <p className="mt-1 truncate text-[10px] text-[#7f93b0]">
+              <p className="mt-1 truncate text-[10px] text-c-ink-faint">
                 {activeStaff.length > 0 ? 'فيه جهاز مفتوح على المحل دلوقتي' : 'مفيش جهاز مفتوح دلوقتي'}
               </p>
             </div>
@@ -725,7 +725,7 @@ export default function PlatformShopPage() {
                   const onNow = Boolean(person.last_seen && Date.parse(person.last_seen) >= hourAgo)
                   return (
                     <li key={person.email} className="flex items-center gap-2 border-b border-white/10 px-3.5 py-2.5 last:border-b-0">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${onNow ? 'bg-[#fc7c01]' : 'bg-white/25'}`} aria-hidden="true" />
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${onNow ? 'bg-c-accent' : 'bg-white/25'}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span dir="ltr" className="block truncate text-left text-[11.5px] font-bold text-white/85">{person.email}</span>
                         <span className="block truncate text-[10px] text-white/40">
@@ -748,7 +748,7 @@ export default function PlatformShopPage() {
         <section className="pf-rise mb-3" style={{ animationDelay: '70ms' }}>
           <div className="mb-2 flex items-center gap-1.5 px-1">
             <h2 className="flex items-center gap-1.5 font-display text-base font-bold">
-              <Wallet className="h-4 w-4 text-[#fc7c01]" aria-hidden="true" />
+              <Wallet className="h-4 w-4 text-c-accent" aria-hidden="true" />
               الاشتراك
             </h2>
           </div>
@@ -762,10 +762,10 @@ export default function PlatformShopPage() {
         <section className="pf-rise mb-3" style={{ animationDelay: '95ms' }}>
           <div className="mb-2 flex items-center justify-between gap-3 px-1">
             <h2 className="flex items-center gap-1.5 font-display text-base font-bold">
-              <Link2 className="h-4 w-4 text-[#fc7c01]" aria-hidden="true" />
+              <Link2 className="h-4 w-4 text-c-accent" aria-hidden="true" />
               لينك التسجيل
             </h2>
-            <span className="truncate text-[10px] text-[#7f93b0]">{accountSummary}</span>
+            <span className="truncate text-[10px] text-c-ink-faint">{accountSummary}</span>
           </div>
 
           <div className={`${PANEL} !rounded-[20px]`}>
@@ -774,13 +774,13 @@ export default function PlatformShopPage() {
                 <QRCodeSVG value={signupUrl} size={84} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] leading-5 text-[#9fb3cf]">ابعته للمحل مع الإيميل وكلمة المرور، وهو يسجّل ويدخل من هنا</p>
-                <p dir="ltr" className="mt-1 truncate rounded-lg border border-white/15 bg-black/25 px-2 py-1.5 text-[11px] text-[#cfe0f5]">{signupUrl}</p>
+                <p className="text-[11px] leading-5 text-c-ink-muted">ابعته للمحل مع الإيميل وكلمة المرور، وهو يسجّل ويدخل من هنا</p>
+                <p dir="ltr" className="mt-1 truncate rounded-lg border border-white/15 bg-black/25 px-2 py-1.5 text-[11px] text-c-ink-soft">{signupUrl}</p>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => void copy(signupUrl, 'signup')}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-[#fc7c01] px-2 text-[11px] font-extrabold text-[#00132e]"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-c-accent px-2 text-[11px] font-extrabold text-c-bg"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     {copied === 'signup' ? 'اتنسخ' : 'انسخ اللينك'}
@@ -788,7 +788,7 @@ export default function PlatformShopPage() {
                   <button
                     type="button"
                     onClick={() => void share(signupUrl, row.name_ar)}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[11px] font-bold text-[#cfe0f5]"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[11px] font-bold text-c-ink-soft"
                   >
                     <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                     إرسال
@@ -798,16 +798,16 @@ export default function PlatformShopPage() {
             </div>
 
             <div className="mt-2.5 border-t border-white/10 pt-2.5">
-              <p className="text-[11px] text-[#9fb3cf]">إيميل صاحب المحل</p>
+              <p className="text-[11px] text-c-ink-muted">إيميل صاحب المحل</p>
               <div className="mt-1 flex items-center gap-2">
-                <span dir="ltr" className="min-w-0 flex-1 truncate rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] text-[#cfe0f5]">
+                <span dir="ltr" className="min-w-0 flex-1 truncate rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] text-c-ink-soft">
                   {row.owner_emails ?? 'مفيش صاحب محل مسجّل'}
                 </span>
                 {row.owner_emails && (
                   <button
                     type="button"
                     onClick={() => void copy(row.owner_emails as string, 'mail')}
-                    className="shrink-0 rounded-lg border border-white/15 px-2 py-1.5 text-[11px] font-bold text-[#fc7c01]"
+                    className="shrink-0 rounded-lg border border-white/15 px-2 py-1.5 text-[11px] font-bold text-c-accent"
                   >
                     {copied === 'mail' ? 'اتنسخ' : 'نسخ'}
                   </button>
@@ -821,7 +821,7 @@ export default function PlatformShopPage() {
                       type="button"
                       disabled={resetting === email}
                       onClick={() => void newPassword(email)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-[#fc7c01] disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-c-accent disabled:opacity-50"
                     >
                       <KeyRound className="h-3 w-3" aria-hidden="true" />
                       كلمة مرور جديدة
@@ -830,7 +830,7 @@ export default function PlatformShopPage() {
                 </div>
               )}
               {reset && (
-                <div className="mt-2 rounded-xl border border-[#fc7c01]/30 bg-[#001a3d] px-2.5 py-2">
+                <div className="mt-2 rounded-xl border border-c-accent/30 bg-c-bg-deep px-2.5 py-2">
                   <p className="mb-1 text-[11px] font-bold">كلمة المرور الجديدة لـ {reset.email}</p>
                   <div className="flex items-center gap-2">
                     <code dir="ltr" className="min-w-0 flex-1 truncate rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-[11px]">
@@ -839,14 +839,14 @@ export default function PlatformShopPage() {
                     <button
                       type="button"
                       onClick={() => void copy(reset.password, 'new-pass')}
-                      className="rounded-lg border border-[#fc7c01]/40 px-2 py-1.5 text-[10.5px] font-bold text-[#fc7c01]"
+                      className="rounded-lg border border-c-accent/40 px-2 py-1.5 text-[10.5px] font-bold text-c-accent"
                     >
                       {copied === 'new-pass' ? 'اتنسخ' : 'انسخ'}
                     </button>
                   </div>
-                  <p className="mt-1.5 text-[10px] leading-5 text-[#9fb3cf]">{reset.password_notice}</p>
-                  {reset.sessions_warning && <p className="mt-1 text-[10px] text-[#ffb4b4]">{reset.sessions_warning}</p>}
-                  <button type="button" onClick={() => setReset(null)} className="mt-1.5 text-[10px] font-bold text-[#fc7c01]">
+                  <p className="mt-1.5 text-[10px] leading-5 text-c-ink-muted">{reset.password_notice}</p>
+                  {reset.sessions_warning && <p className="mt-1 text-[10px] text-c-danger-ink">{reset.sessions_warning}</p>}
+                  <button type="button" onClick={() => setReset(null)} className="mt-1.5 text-[10px] font-bold text-c-accent">
                     تمام، قفلتها
                   </button>
                 </div>
@@ -857,7 +857,7 @@ export default function PlatformShopPage() {
               <button
                 type="button"
                 onClick={() => void copy(menuUrl, 'link')}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-[#cfe0f5]"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
                 {copied === 'link' ? 'اتنسخ' : 'نسخ رابط المنيو'}
@@ -865,7 +865,7 @@ export default function PlatformShopPage() {
               <button
                 type="button"
                 onClick={() => void copy(loginUrl, 'login')}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-[#cfe0f5]"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
               >
                 <KeyRound className="h-3 w-3" aria-hidden="true" />
                 {copied === 'login' ? 'اتنسخ' : 'نسخ رابط الموظفين'}
@@ -874,14 +874,14 @@ export default function PlatformShopPage() {
                 href={menuUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-[#cfe0f5]"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
               >
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 افتح المنيو
               </a>
               <Link
                 to={`/s/${row.shop_id}/barista`}
-                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-[#cfe0f5]"
+                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[10.5px] font-bold text-c-ink-soft"
               >
                 <LogIn className="h-3 w-3" aria-hidden="true" />
                 افتح المحل
@@ -895,19 +895,19 @@ export default function PlatformShopPage() {
           <div className="mb-2 flex items-center justify-between gap-3 px-1">
             <h2 className="flex items-center gap-1.5 font-display text-base font-bold">
               <AlertTriangle
-                className={`h-4 w-4 ${redFaults > 0 ? 'text-[#ff6b6b]' : faults.length > 0 ? 'text-[#ffb35c]' : 'text-[#fc7c01]'}`}
+                className={`h-4 w-4 ${redFaults > 0 ? 'text-c-danger' : faults.length > 0 ? 'text-c-accent-soft' : 'text-c-accent'}`}
                 aria-hidden="true"
               />
               مشاكل ومحتاجة نظرة
             </h2>
             {faults.length > 0 && (
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#cfe0f5]">{count(faults.length)}</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-c-ink-soft">{count(faults.length)}</span>
             )}
           </div>
 
           {faults.length === 0 ? (
-            <p className={`${PANEL} !rounded-[20px] flex items-start gap-2 text-[11.5px] leading-6 text-[#9fb3cf]`}>
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+            <p className={`${PANEL} !rounded-[20px] flex items-start gap-2 text-[11.5px] leading-6 text-c-ink-muted`}>
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
               مفيش حاجة بايظة دلوقتي: المنيو موجود، والتوصيل شغال، والإشعارات واصلة.
             </p>
           ) : (
@@ -915,7 +915,7 @@ export default function PlatformShopPage() {
               {faults.map((fault) => (
                 <li key={fault.key} className="flex items-start gap-2 border-b border-white/10 px-3.5 py-2.5 last:border-b-0">
                   <span
-                    className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${fault.tone === 'red' ? 'bg-[#ff6b6b]' : 'bg-[#ffb35c]'}`}
+                    className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${fault.tone === 'red' ? 'bg-c-danger' : 'bg-c-accent-soft'}`}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1">
@@ -931,30 +931,30 @@ export default function PlatformShopPage() {
         {/* 5. The numbers he did not ask for, folded away: revenue, averages, the best sellers. */}
         <Accordion title="الأرقام والتحليلات" summary="الإيراد والمتوسط والأكثر طلبًا وآخر 14 يوم">
         <section
-          className="pf-rise relative mb-4 overflow-hidden rounded-[32px] border border-[#fc7c01]/25 bg-gradient-to-br from-[#001a3d] via-[#0d2b18] to-[#0a2013] p-5"
+          className="pf-rise relative mb-4 overflow-hidden rounded-[32px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-5"
           style={{ animationDelay: '60ms' }}
         >
-          <div aria-hidden="true" className="absolute -left-10 -top-10 h-40 w-40 rounded-full border-[14px] border-[#ffb35c]/20" />
+          <div aria-hidden="true" className="absolute -left-10 -top-10 h-40 w-40 rounded-full border-[14px] border-c-accent-soft/20" />
           <div className="relative flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-bold text-[#cfe0f5]">النهارده</h2>
-            <span className="flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[10px] text-[#cfe0f5]">
-              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-[#fc7c01]' : 'bg-[#6b7d70]'}`} aria-hidden="true" />
+            <h2 className="font-display text-sm font-bold text-c-ink-soft">النهارده</h2>
+            <span className="flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[10px] text-c-ink-soft">
+              <span className={`h-2 w-2 rounded-full ${live ? 'pf-live bg-c-accent' : 'bg-c-success'}`} aria-hidden="true" />
               {live ? 'بيتحدّث لوحده مع كل طلب جديد' : 'التحديث التلقائي مش شغال'}
             </span>
           </div>
 
           <div className="relative mt-4 flex items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] text-[#9fb3cf]">طلبات النهارده</p>
+              <p className="text-[11px] text-c-ink-muted">طلبات النهارده</p>
               <p className="font-display text-6xl font-extrabold leading-none text-white"><Num value={row.orders_today} format={count} /></p>
             </div>
-            <div className="shrink-0 rounded-2xl border border-[#ffb35c]/30 bg-[#ffb35c]/10 px-3 py-2 text-left">
-              <p className="text-[11px] text-[#e9c79a]">إيراد النهارده</p>
+            <div className="shrink-0 rounded-2xl border border-c-accent-soft/30 bg-c-accent-soft/10 px-3 py-2 text-left">
+              <p className="text-[11px] text-c-accent-ink">إيراد النهارده</p>
               <p className="font-display text-2xl font-extrabold leading-tight" style={{ color: AMBER }}><Num value={row.revenue_today} format={money} /></p>
             </div>
           </div>
 
-          <div className="relative mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-[#9fb3cf]">
+          <div className="relative mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-c-ink-muted">
             <span>{count(row.staff_count)} حساب · {count(row.catalog_count)} صف منيو</span>
             <span className="rounded-full bg-black/25 px-2 py-0.5">
               أول طلب {stats?.first_order_at ? shortDate(stats.first_order_at) : '—'}
@@ -962,14 +962,14 @@ export default function PlatformShopPage() {
             <span className="rounded-full bg-black/25 px-2 py-0.5">من 6 الصبح بتوقيت القاهرة</span>
           </div>
 
-          {lastOrder.quiet && <p className="relative mt-2 text-[11px] font-bold text-[#ffdcb4]">{lastOrder.quiet}</p>}
+          {lastOrder.quiet && <p className="relative mt-2 text-[11px] font-bold text-c-accent-ink">{lastOrder.quiet}</p>}
         </section>
 
         {window14.length > 0 && (
           <section className={`${PANEL} pf-rise mb-4`} style={{ animationDelay: '120ms' }}>
             <div className="mb-4 flex items-baseline justify-between gap-3">
               <h2 className="font-display text-base font-bold">آخر 14 يوم</h2>
-              <span className="text-[11px] text-[#9fb3cf]">
+              <span className="text-[11px] text-c-ink-muted">
                 {count(windowOrders)} طلب · {money(windowRevenue)} في 14 يوم
               </span>
             </div>
@@ -990,7 +990,7 @@ export default function PlatformShopPage() {
                       style={{ height: 164 }}
                       title={`${point.day}: ${point.orders}`}
                     >
-                      <span className="text-[10px] font-bold text-[#cfe0f5] sm:text-[11px]">{point.orders > 0 ? count(point.orders) : ''}</span>
+                      <span className="text-[10px] font-bold text-c-ink-soft sm:text-[11px]">{point.orders > 0 ? count(point.orders) : ''}</span>
                       <div
                         className="pf-grow w-full rounded-t-lg"
                         style={{
@@ -998,10 +998,10 @@ export default function PlatformShopPage() {
                           animationDelay: `${index * 45}ms`,
                           background: point.orders === 0
                             ? 'rgba(255,255,255,.12)'
-                            : isToday ? `linear-gradient(${AMBER},#ffdcb4)` : `linear-gradient(${ACCENT},#b4530a)`,
+                            : isToday ? `linear-gradient(${AMBER},rgb(var(--c-accent-ink)))` : `linear-gradient(${ACCENT},rgb(var(--c-accent-soft)))`,
                         }}
                       />
-                      <span className={`text-[10px] sm:text-[11px] ${isToday ? 'font-extrabold text-[#ffc06a]' : 'font-bold text-[#a9c3b2]'}`}>{point.day.slice(8)}</span>
+                      <span className={`text-[10px] sm:text-[11px] ${isToday ? 'font-extrabold text-c-accent-soft' : 'font-bold text-c-ink-muted'}`}>{point.day.slice(8)}</span>
                     </div>
                   )
                 })}
@@ -1013,7 +1013,7 @@ export default function PlatformShopPage() {
         <section className="pf-rise mb-4" style={{ animationDelay: '180ms' }}>
           <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
             <h2 className="font-display text-base font-bold">المحل من أول يوم</h2>
-            <span className="text-[11px] text-[#9fb3cf]">{stats ? `${count(stats.orders_total)} طلب` : 'مش متاح'}</span>
+            <span className="text-[11px] text-c-ink-muted">{stats ? `${count(stats.orders_total)} طلب` : 'مش متاح'}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {([
@@ -1025,10 +1025,10 @@ export default function PlatformShopPage() {
               <div
                 key={label}
                 className={`relative overflow-hidden rounded-2xl border px-3 py-3 ${
-                  lead ? 'border-[#fc7c01]/35 bg-[#fc7c01]/10' : 'border-white/10 bg-white/[0.05]'
+                  lead ? 'border-c-accent/35 bg-c-accent/10' : 'border-white/10 bg-white/[0.05]'
                 }`}
               >
-                <p className="text-[10px] text-[#9fb3cf]">{label}</p>
+                <p className="text-[10px] text-c-ink-muted">{label}</p>
                 <p className="mt-1 font-display text-lg font-extrabold leading-tight">{value}</p>
               </div>
             ))}
@@ -1036,9 +1036,9 @@ export default function PlatformShopPage() {
 
           {statusItems.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
-              <span className="text-[10px] text-[#7f93b0]">كل الطلبات:</span>
+              <span className="text-[10px] text-c-ink-faint">كل الطلبات:</span>
               {statusItems.map(([label, value, color]) => (
-                <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] text-[#cfe0f5]">
+                <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] text-c-ink-soft">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} aria-hidden="true" />
                   {label} · {count(value)}
                 </span>
@@ -1047,7 +1047,7 @@ export default function PlatformShopPage() {
           )}
 
           {busiest.length > 0 && (
-            <p className="mt-3 px-1 text-[11px] text-[#9fb3cf]">
+            <p className="mt-3 px-1 text-[11px] text-c-ink-muted">
               أزحم وقت في 30 يوم: {busiest.map((slot) => `${String(slot.hour).padStart(2, '0')}:00 (${count(slot.orders)})`).join(' · ')}
             </p>
           )}
@@ -1057,15 +1057,15 @@ export default function PlatformShopPage() {
           <section className={`${PANEL} pf-rise mb-4`} style={{ animationDelay: '210ms' }}>
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 className="font-display text-base font-bold">الأكثر طلبًا</h2>
-              <span className="text-[11px] text-[#9fb3cf]">آخر 30 يوم</span>
+              <span className="text-[11px] text-c-ink-muted">آخر 30 يوم</span>
             </div>
             <ul className="space-y-2">
               {stats.top_products.slice(0, 5).map((product, index) => (
                 <li key={product.product_id} className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[10px] font-bold text-[#cfe0f5]">{index + 1}</span>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[10px] font-bold text-c-ink-soft">{index + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-[12px]">{product.name}</span>
-                  <span className="shrink-0 text-[11px] font-bold text-[#cfe0f5]">{count(product.quantity)}</span>
-                  <span className="shrink-0 text-[11px] text-[#7f93b0]">{money(product.revenue)}</span>
+                  <span className="shrink-0 text-[11px] font-bold text-c-ink-soft">{count(product.quantity)}</span>
+                  <span className="shrink-0 text-[11px] text-c-ink-faint">{money(product.revenue)}</span>
                 </li>
               ))}
             </ul>
@@ -1073,7 +1073,7 @@ export default function PlatformShopPage() {
         )}
 
         {!stats && (
-          <p className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-[11px] leading-relaxed text-[#9fb3cf]">
+          <p className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-[11px] leading-relaxed text-c-ink-muted">
             الأرقام التفصيلية (الإجمالي، آخر 30 يوم، الأكثر طلبًا) بتظهر أول ما دالة الإحصائيات تتطبق على قاعدة البيانات.
           </p>
         )}
@@ -1095,29 +1095,29 @@ export default function PlatformShopPage() {
             disabled={menuBusy}
             className="mb-1 flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-right active:bg-white/10 disabled:opacity-50"
           >
-            <Printer className="h-4 w-4 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+            <Printer className="h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-bold">منيو المحل PDF</span>
-              <span className="mt-0.5 block text-[10px] text-[#7f93b0]">مقاس A3، من أقسام وأسعار المحل ده</span>
+              <span className="mt-0.5 block text-[10px] text-c-ink-faint">مقاس A3، من أقسام وأسعار المحل ده</span>
             </span>
-            <span className="shrink-0 text-[10px] font-bold text-[#fc7c01]">{menuBusy ? 'بيتجهز، استنى لحد نص دقيقة...' : 'صدّر'}</span>
+            <span className="shrink-0 text-[10px] font-bold text-c-accent">{menuBusy ? 'بيتجهز، استنى لحد نص دقيقة...' : 'صدّر'}</span>
           </button>
-          <p className="mb-2.5 text-[10px] leading-relaxed text-[#7f93b0]">
+          <p className="mb-2.5 text-[10px] leading-relaxed text-c-ink-faint">
             بيجهّز المنيو ويعرضه عليك الأول، وبعدها زرار واحد ينزّل نفس الملف على جهازك، من غير شاشة طباعة.
           </p>
-          {menuNote && <p className="mb-2.5 rounded-lg bg-[#fc7c01]/10 px-2.5 py-2 text-[10px] text-[#fc7c01]">{menuNote}</p>}
+          {menuNote && <p className="mb-2.5 rounded-lg bg-c-accent/10 px-2.5 py-2 text-[10px] text-c-accent">{menuNote}</p>}
           <button
             type="button"
             onClick={() => void openQr()}
             disabled={exporting}
             className="mb-2.5 flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-right active:bg-white/10 disabled:opacity-50"
           >
-            <FileDown className="h-4 w-4 shrink-0 text-[#fc7c01]" aria-hidden="true" />
+            <FileDown className="h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-bold">بوستر الـ QR</span>
-              <span className="mt-0.5 block text-[10px] text-[#7f93b0]">رتّب اللوجو والاسم والكود ونزّل PDF</span>
+              <span className="mt-0.5 block text-[10px] text-c-ink-faint">رتّب اللوجو والاسم والكود ونزّل PDF</span>
             </span>
-            <span className="shrink-0 text-[10px] font-bold text-[#fc7c01]">{exporting ? 'بيتجهز...' : 'افتح'}</span>
+            <span className="shrink-0 text-[10px] font-bold text-c-accent">{exporting ? 'بيتجهز...' : 'افتح'}</span>
           </button>
           <ShopThemePanel
             shopId={row.shop_id}
@@ -1131,7 +1131,7 @@ export default function PlatformShopPage() {
           <button
             type="button"
             onClick={() => setDeleteOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#ff6b6b]/40 px-3 py-1.5 text-[11px] font-bold text-[#ffb4b4]"
+            className="inline-flex items-center gap-1 rounded-full border border-c-danger/40 px-3 py-1.5 text-[11px] font-bold text-c-danger-ink"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             حذف المحل

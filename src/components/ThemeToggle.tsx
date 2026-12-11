@@ -19,7 +19,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       onClick={() => setThemeChoice(NEXT[choice])}
       aria-label={LABEL[choice]}
       title={LABEL[choice]}
-      className={`flex shrink-0 items-center justify-center rounded-full border border-white/15 text-[#cfe0f5] active:scale-95 ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full border border-white/15 text-c-ink-soft active:scale-95 ${className}`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
     </button>

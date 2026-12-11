@@ -113,7 +113,7 @@ export default function DriverLinkButton({ orderId, status }: { orderId: string;
           <button
             type="button"
             onClick={() => void copy()}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-[#fc7c01] px-2.5 text-[12px] font-bold text-[#00132e]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-c-accent px-2.5 text-[12px] font-bold text-c-bg"
           >
             {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             {copied ? 'اتنسخ' : 'انسخ'}
@@ -126,7 +126,7 @@ export default function DriverLinkButton({ orderId, status }: { orderId: string;
           type="button"
           onClick={() => void mint()}
           disabled={busy}
-          className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-[#fc7c01]/40 bg-[#fc7c01]/15 text-[12px] font-bold text-[#ffc49b] disabled:opacity-50"
+          className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-c-accent/40 bg-c-accent/15 text-[12px] font-bold text-c-accent-ink disabled:opacity-50"
         >
           {state?.active ? 'لينك جديد' : 'اعمل لينك للسواق'}
         </button>
@@ -135,7 +135,7 @@ export default function DriverLinkButton({ orderId, status }: { orderId: string;
             type="button"
             onClick={() => void revoke()}
             disabled={busy}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-[#ff6b6b]/40 bg-[#ff6b6b]/10 px-2.5 text-[12px] font-bold text-[#ffb4b4] disabled:opacity-50"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-c-danger/40 bg-c-danger/10 px-2.5 text-[12px] font-bold text-c-danger-ink disabled:opacity-50"
           >
             <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
             إلغاء
@@ -148,7 +148,7 @@ export default function DriverLinkButton({ orderId, status }: { orderId: string;
           اللينك الشغال اتولّد قبل كده، والتوكن مش محفوظ عندنا. اعمل لينك جديد لو محتاج تبعتُه تاني، والقديم هيتقفل.
         </p>
       )}
-      {error && <p className="mt-1.5 text-[11px] font-bold text-[#ffb4b4]">{error}</p>}
+      {error && <p className="mt-1.5 text-[11px] font-bold text-c-danger-ink">{error}</p>}
     </div>
   )
 }

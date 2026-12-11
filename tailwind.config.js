@@ -16,6 +16,20 @@ export default {
   theme: {
     extend: {
       colors: {
+        /* the console's own palette, from src/tokens.css */
+        'c-bg': v('c-bg'),
+        'c-bg-deep': v('c-bg-deep'),
+        'c-ink': v('c-ink'),
+        'c-ink-soft': v('c-ink-soft'),
+        'c-ink-muted': v('c-ink-muted'),
+        'c-ink-faint': v('c-ink-faint'),
+        'c-accent': v('c-accent'),
+        'c-accent-soft': v('c-accent-soft'),
+        'c-accent-ink': v('c-accent-ink'),
+        'c-on-accent': v('c-on-accent'),
+        'c-danger': v('c-danger'),
+        'c-danger-ink': v('c-danger-ink'),
+        'c-success': v('c-success'),
         'accent': v('accent'),
         'accent-51': v('accent-51'),
         'accent-67': v('accent-67'),

@@ -9,38 +9,35 @@
  *  - The console (owner board, barista board, platform pages) gets the calm set below.
  *    Before this file it had two: a green one (#07170f / #8ee035 / #eef6ea) and the navy
  *    one the components actually use (#00132e / #fc7c01 / #eef3fb). The light theme was a
- *    stylesheet generated from the green one, matched against exact hex class names, so
- *    the two palettes met on the same screen.
+ *    stylesheet generated from the green one and matched against exact hex class names,
+ *    so the two palettes met on the same screen.
  *
- * Everything is a variable, in both themes. A component asks for `--c-ink`, not a hex, and
- * the theme decides what that is. That is what makes light mode honest instead of a list of
- * overrides that has to name every class.
+ * Colours are stored as `R G B` triples, not hex, because tailwind.config.js wraps them as
+ * `rgb(var(--c-ink) / <alpha-value>)`: that is what lets a component write `bg-c-panel/15`
+ * and get a real 15% tint in either theme. A component asks for a token name, never a hex.
  */
 
 :root {
-  /* ---- console: surfaces ---- */
-  --c-bg: #00132e;
-  --c-bg-deep: #001a3d;
+  --c-bg: 0 19 46;
+  --c-bg-deep: 0 26 61;
+  --c-ink: 238 243 251;
+  --c-ink-soft: 207 224 245;
+  --c-ink-muted: 159 179 207;
+  --c-ink-faint: 127 147 176;
+  --c-accent: 252 124 1;
+  --c-accent-soft: 255 179 92;
+  --c-accent-ink: 255 196 155;
+  --c-on-accent: 0 19 46;
+  --c-danger: 255 107 107;
+  --c-danger-ink: 255 180 180;
+  --c-success: 47 128 94;
+
+  /* ---- console: surfaces that sit on the page, and lines. These are whole colours
+     (not triples) because they are read from raw CSS, where a 4.5% white panel and a
+     16% white line are the point. ---- */
   --c-panel: rgba(255, 255, 255, 0.045);
   --c-panel-hover: rgba(255, 255, 255, 0.075);
   --c-panel-strong: rgba(255, 255, 255, 0.09);
-
-  /* ---- console: text ---- */
-  --c-ink: #eef3fb;
-  --c-ink-soft: #cfe0f5;
-  --c-ink-muted: #9fb3cf;
-  --c-ink-faint: #7f93b0;
-
-  /* ---- console: accent and state ---- */
-  --c-accent: #fc7c01;
-  --c-accent-soft: #ffb35c;
-  --c-accent-ink: #ffc49b;
-  --c-on-accent: #00132e;
-  --c-danger: #ff6b6b;
-  --c-danger-ink: #ffb4b4;
-  --c-success: #2f805e;
-
-  /* ---- console: lines ---- */
   --c-line: rgba(255, 255, 255, 0.1);
   --c-line-strong: rgba(255, 255, 255, 0.16);
 
@@ -75,30 +72,26 @@
   --t-3xl: 28px;
 }
 
-/* Light console. The same names, so no component has to know which theme it is in. */
+/* Light console: the same names, so no component has to know which theme it is in. */
 html[data-console-theme='light'] {
-  --c-bg: #f3f6fc;
-  --c-bg-deep: #e8eefa;
+  --c-bg: 243 246 252;
+  --c-bg-deep: 232 238 250;
+  --c-ink: 0 26 61;
+  --c-ink-soft: 11 27 51;
+  --c-ink-muted: 91 107 128;
+  --c-ink-faint: 107 124 147;
+  --c-accent: 200 95 0;
+  --c-accent-soft: 155 74 0;
+  --c-accent-ink: 143 74 0;
+  --c-on-accent: 255 255 255;
+  --c-danger: 179 38 30;
+  --c-danger-ink: 140 29 24;
+  --c-success: 31 107 74;
   --c-panel: #ffffff;
   --c-panel-hover: #f7f9fe;
   --c-panel-strong: #eef3fb;
-
-  --c-ink: #001a3d;
-  --c-ink-soft: #0b1b33;
-  --c-ink-muted: #5b6b80;
-  --c-ink-faint: #7f93b0;
-
-  --c-accent: #c85f00;
-  --c-accent-soft: #9b4a00;
-  --c-accent-ink: #8f4a00;
-  --c-on-accent: #ffffff;
-  --c-danger: #b3261e;
-  --c-danger-ink: #8c1d18;
-  --c-success: #1f6b4a;
-
   --c-line: rgba(11, 27, 51, 0.14);
   --c-line-strong: rgba(11, 27, 51, 0.22);
-
   --sh-1: 0 1px 2px rgba(11, 27, 51, 0.08);
   --sh-2: 0 8px 24px rgba(11, 27, 51, 0.12);
 }

@@ -363,7 +363,7 @@ export default function AdminAllOrdersPage() {
   if (checking) return <Centered>جارِ التحقق من الدخول...</Centered>
   if (!allowed) return <Centered>الشاشة دي لصاحب المحل أو المدير.</Centered>
 
-  const field = 'min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-3 text-[16px] md:text-[13px] font-bold text-[#eef3fb]'
+  const field = 'min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.06] px-3 text-[16px] md:text-[13px] font-bold text-c-ink'
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
@@ -393,15 +393,15 @@ export default function AdminAllOrdersPage() {
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.05] p-3">
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="block text-[11px] font-bold text-[#9fb3cf]">من يوم</span>
+              <span className="block text-[11px] font-bold text-c-ink-muted">من يوم</span>
               <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className={`mt-1 ${field}`} />
             </label>
             <label className="block">
-              <span className="block text-[11px] font-bold text-[#9fb3cf]">لـ يوم</span>
+              <span className="block text-[11px] font-bold text-c-ink-muted">لـ يوم</span>
               <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className={`mt-1 ${field}`} />
             </label>
             <label className="block">
-              <span className="block text-[11px] font-bold text-[#9fb3cf]">الحالة</span>
+              <span className="block text-[11px] font-bold text-c-ink-muted">الحالة</span>
               <select value={status} onChange={(event) => setStatus(event.target.value as '' | OrderStatus)} className={`mt-1 ${field}`}>
                 <option value="">كل الحالات</option>
                 {STATUSES.map((value) => (
@@ -410,7 +410,7 @@ export default function AdminAllOrdersPage() {
               </select>
             </label>
             <label className="block">
-              <span className="block text-[11px] font-bold text-[#9fb3cf]">القناة</span>
+              <span className="block text-[11px] font-bold text-c-ink-muted">القناة</span>
               <select value={channel} onChange={(event) => setChannel(event.target.value as '' | 'dine-in' | 'menu' | 'delivery')} className={`mt-1 ${field}`}>
                 <option value="">الكل</option>
                 <option value="dine-in">صالة</option>
@@ -420,9 +420,9 @@ export default function AdminAllOrdersPage() {
             </label>
           </div>
           <label className="mt-2 block">
-            <span className="block text-[11px] font-bold text-[#9fb3cf]">كود الطلب أو رقم الموبايل</span>
+            <span className="block text-[11px] font-bold text-c-ink-muted">كود الطلب أو رقم الموبايل</span>
             <span className="relative mt-1 block">
-              <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9fb3cf]" aria-hidden="true" />
+              <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-c-ink-muted" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
@@ -434,19 +434,19 @@ export default function AdminAllOrdersPage() {
             </span>
           </label>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={applyFilters} className="min-h-11 flex-1 rounded-xl bg-[#fc7c01] px-3 text-[13px] font-extrabold text-[#00132e]">اعرض</button>
-            <button type="button" onClick={resetFilters} className="min-h-11 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-[#9fb3cf]">مسح الفلتر</button>
+            <button type="button" onClick={applyFilters} className="min-h-11 flex-1 rounded-xl bg-c-accent px-3 text-[13px] font-extrabold text-c-bg">اعرض</button>
+            <button type="button" onClick={resetFilters} className="min-h-11 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-c-ink-muted">مسح الفلتر</button>
           </div>
         </div>
 
         {error && (
-          <p className="mt-3 rounded-2xl border border-[#ff6b6b]/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-[#ffb4b4]">{error}</p>
+          <p className="mt-3 rounded-2xl border border-c-danger/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-c-danger-ink">{error}</p>
         )}
         {notice && (
-          <p className="mt-3 rounded-2xl border border-[#fc7c01]/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-[#ffc49b]">{notice}</p>
+          <p className="mt-3 rounded-2xl border border-c-accent/35 bg-white/[0.05] px-4 py-3 text-sm font-bold text-c-accent-ink">{notice}</p>
         )}
 
-        <div className="mt-3 flex items-center justify-between text-[12px] font-bold text-[#9fb3cf]">
+        <div className="mt-3 flex items-center justify-between text-[12px] font-bold text-c-ink-muted">
           <span>{loading ? 'بنجهّز الطلبات...' : `${count(total)} طلب`}</span>
           <span>صفحة {count(page + 1)} من {count(pages)}</span>
         </div>
@@ -454,7 +454,7 @@ export default function AdminAllOrdersPage() {
         {/* One row per order. On a phone the row is two lines; on a wide screen the
             same six cells line up as a table without any sideways scrolling. */}
         <div className="mt-2 overflow-hidden rounded-2xl border border-white/10">
-          <div className="hidden bg-white/[0.06] px-3 py-2 text-[11px] font-bold text-[#9fb3cf] sm:grid sm:grid-cols-[7.5rem_5rem_3.5rem_1fr_6rem_6rem] sm:gap-2">
+          <div className="hidden bg-white/[0.06] px-3 py-2 text-[11px] font-bold text-c-ink-muted sm:grid sm:grid-cols-[7.5rem_5rem_3.5rem_1fr_6rem_6rem] sm:gap-2">
             <span>الكود والوقت</span>
             <span>القناة</span>
             <span>الطاولة</span>
@@ -463,36 +463,36 @@ export default function AdminAllOrdersPage() {
             <span>الحالة / مين تعامل</span>
           </div>
           {!loading && rows.length === 0 && (
-            <p className="px-3 py-8 text-center text-[12px] font-bold text-[#9fb3cf]">مفيش طلبات في الفلتر ده</p>
+            <p className="px-3 py-8 text-center text-[12px] font-bold text-c-ink-muted">مفيش طلبات في الفلتر ده</p>
           )}
           {rows.map((row) => (
             <div key={row.id} className="border-t border-white/5 px-3 py-2.5 sm:grid sm:grid-cols-[7.5rem_5rem_3.5rem_1fr_6rem_6rem] sm:items-center sm:gap-2">
               <div className="flex items-baseline justify-between gap-2 sm:block">
-                <span className="text-[13px] font-extrabold text-[#eef3fb]">{row.display_code}</span>
-                <span className="block text-[11px] font-bold leading-4 text-[#9fb3cf]">
+                <span className="text-[13px] font-extrabold text-c-ink">{row.display_code}</span>
+                <span className="block text-[11px] font-bold leading-4 text-c-ink-muted">
                   <span dir="ltr" className="block tabular-nums">{shortDay(row.created_at)}</span>
                   <span className="block">{formatOrderTime(row.created_at)}</span>
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-[#cfe0f5] sm:mt-0 sm:block">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-c-ink-soft sm:mt-0 sm:block">
                 <span>{channelLabel(row.channel)}</span>
-                <span className="text-[#9fb3cf] sm:hidden">{row.table_number ? `طاولة ${count(row.table_number)}` : ''}</span>
+                <span className="text-c-ink-muted sm:hidden">{row.table_number ? `طاولة ${count(row.table_number)}` : ''}</span>
                 <span className="sm:hidden">{row.customer_name || 'بدون اسم'}</span>
-                <span className="ms-auto text-[#eef3fb] sm:hidden">{money(row.total_amount)}</span>
+                <span className="ms-auto text-c-ink sm:hidden">{money(row.total_amount)}</span>
                 <span className="sm:hidden">{ORDER_STATUS_LABELS_AR[row.status] ?? row.status}</span>
               </div>
-              <span className="hidden text-[12px] font-bold text-[#cfe0f5] sm:block">{row.table_number ? count(row.table_number) : '—'}</span>
-              <span className="hidden truncate text-[12px] font-bold text-[#cfe0f5] sm:block">
+              <span className="hidden text-[12px] font-bold text-c-ink-soft sm:block">{row.table_number ? count(row.table_number) : '—'}</span>
+              <span className="hidden truncate text-[12px] font-bold text-c-ink-soft sm:block">
                 {row.customer_name || '—'}
-                {row.customer_phone && <span dir="ltr" className="ms-1 text-[11px] font-normal text-[#9fb3cf]">{row.customer_phone}</span>}
+                {row.customer_phone && <span dir="ltr" className="ms-1 text-[11px] font-normal text-c-ink-muted">{row.customer_phone}</span>}
               </span>
-              <span className="hidden text-[12px] font-extrabold text-[#eef3fb] sm:block">{money(row.total_amount)}</span>
+              <span className="hidden text-[12px] font-extrabold text-c-ink sm:block">{money(row.total_amount)}</span>
               <span className="hidden text-[11px] font-bold sm:block">
-                <span className="block text-[#cfe0f5]">{ORDER_STATUS_LABELS_AR[row.status] ?? row.status}</span>
-                <span className="block text-[#9fb3cf]">{row.handled_by || '—'}</span>
+                <span className="block text-c-ink-soft">{ORDER_STATUS_LABELS_AR[row.status] ?? row.status}</span>
+                <span className="block text-c-ink-muted">{row.handled_by || '—'}</span>
               </span>
               {row.handled_by && (
-                <span className="mt-1 block text-[11px] font-bold text-[#9fb3cf] sm:hidden">مين تعامل: {row.handled_by}</span>
+                <span className="mt-1 block text-[11px] font-bold text-c-ink-muted sm:hidden">مين تعامل: {row.handled_by}</span>
               )}
             </div>
           ))}
@@ -503,7 +503,7 @@ export default function AdminAllOrdersPage() {
             type="button"
             disabled={page === 0 || loading}
             onClick={() => setPage((value) => Math.max(0, value - 1))}
-            className="min-h-11 flex-1 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-[#cfe0f5] disabled:opacity-35"
+            className="min-h-11 flex-1 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-c-ink-soft disabled:opacity-35"
           >
             السابق
           </button>
@@ -511,7 +511,7 @@ export default function AdminAllOrdersPage() {
             type="button"
             disabled={page + 1 >= pages || loading}
             onClick={() => setPage((value) => value + 1)}
-            className="min-h-11 flex-1 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-[#cfe0f5] disabled:opacity-35"
+            className="min-h-11 flex-1 rounded-xl border border-white/10 px-3 text-[13px] font-bold text-c-ink-soft disabled:opacity-35"
           >
             التالي
           </button>
@@ -519,18 +519,18 @@ export default function AdminAllOrdersPage() {
 
         {/* The cleanup. Its file and its delete are the same window, by construction. */}
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-          <h2 className="text-[13px] font-extrabold text-[#eef3fb]">تنزيل السجل وتنظيف القديم</h2>
-          <p className="mt-1 text-[12px] leading-6 text-[#9fb3cf]">
+          <h2 className="text-[13px] font-extrabold text-c-ink">تنزيل السجل وتنظيف القديم</h2>
+          <p className="mt-1 text-[12px] leading-6 text-c-ink-muted">
             الحذف بيمسح الطلبات المكتملة الأقدم من {windowLabel} بس. عشان يفتح، نزّل ملف بنفس الطلبات دي بالظبط،
             والفلتر اللي فوق مش بيفتحه.
           </p>
-          <p className="mt-1 text-[11.5px] leading-6 text-[#ffd7a8]">
+          <p className="mt-1 text-[11.5px] leading-6 text-c-accent-ink">
             الملف ده ملخص: فيه كود كل طلب ووقته وإجماليه وحالته. مش فيه أصناف الطلب ولا سجل السواق، والاتنين بيتحذفوا مع
             الطلب ومش بيرجعوا من الملف.
           </p>
 
           <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-            <p className="text-[12px] font-bold text-[#eef3fb]">
+            <p className="text-[12px] font-bold text-c-ink">
               {purgeCount === null
                 ? 'بنحسب الطلبات القديمة...'
                 : purgeCount === 0
@@ -538,7 +538,7 @@ export default function AdminAllOrdersPage() {
                   : `${count(purgeCount)} طلب خلص (اتسلّم أو اتقفل) وأقدم من ${windowLabel} جاهزين للتنظيف.`}
             </p>
             {purgeExported !== null && (
-              <p className="mt-1 text-[11.5px] font-bold text-[#9fb3cf]">
+              <p className="mt-1 text-[11.5px] font-bold text-c-ink-muted">
                 الملف اللي نزّلته فيه {count(purgeExported)} طلب
                 {purgeCount !== null && purgeExported !== purgeCount ? ' — العدد مش مطابق، نزّله تاني.' : '.'}
               </p>
@@ -549,7 +549,7 @@ export default function AdminAllOrdersPage() {
             type="button"
             onClick={() => void exportPurgeWindow()}
             disabled={purgeExporting || purgeCount === null || purgeCount === 0}
-            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-[13px] font-extrabold text-[#ffc49b] disabled:opacity-40"
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-[13px] font-extrabold text-c-accent-ink disabled:opacity-40"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             {purgeExporting ? 'بننزّل الملف...' : 'تنزيل ملف الطلبات القديمة'}
@@ -559,13 +559,13 @@ export default function AdminAllOrdersPage() {
             type="button"
             onClick={() => void exportCsv()}
             disabled={exporting}
-            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-3 text-[12px] font-bold text-[#9fb3cf] disabled:opacity-50"
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-3 text-[12px] font-bold text-c-ink-muted disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             {exporting ? 'بننزّل الملف...' : 'تنزيل CSV للفلتر الحالي (مش بيفتح الحذف)'}
           </button>
           {filteredExport > 0 && (
-            <p className="mt-2 text-[11px] font-bold text-[#9fb3cf]">اتنزّل {count(filteredExport)} طلب في ملف الفلتر.</p>
+            <p className="mt-2 text-[11px] font-bold text-c-ink-muted">اتنزّل {count(filteredExport)} طلب في ملف الفلتر.</p>
           )}
 
           {canDelete && (
@@ -573,14 +573,14 @@ export default function AdminAllOrdersPage() {
               type="button"
               onClick={() => setConfirming(true)}
               disabled={!purgeReady}
-              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#ff6b6b]/40 px-3 text-[13px] font-extrabold text-[#ffb4b4] disabled:opacity-35"
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-c-danger/40 px-3 text-[13px] font-extrabold text-c-danger-ink disabled:opacity-35"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               حذف اللي خلص وأقدم من {windowLabel}
             </button>
           )}
           {canDelete && !purgeReady && purgeCount !== null && purgeCount > 0 && (
-            <p className="mt-2 text-[11px] font-bold text-[#9fb3cf]">
+            <p className="mt-2 text-[11px] font-bold text-c-ink-muted">
               الحذف مقفول لحد ما ملف الطلبات القديمة ينزل ويطابق العدد ({count(purgeCount)} طلب). الحذف بيمسح الطلبات اللي في الملف بس.
             </p>
           )}
@@ -589,19 +589,19 @@ export default function AdminAllOrdersPage() {
 
       {confirming && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-white/10 bg-[#00132e] p-4 shadow-2xl">
-            <h2 className="text-[15px] font-extrabold text-[#eef3fb]">حذف الطلبات اللي خلصت والأقدم من {windowLabel}</h2>
-            <p className="mt-2 text-[12.5px] leading-6 text-[#cfe0f5]">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-white/10 bg-c-bg p-4 shadow-2xl">
+            <h2 className="text-[15px] font-extrabold text-c-ink">حذف الطلبات اللي خلصت والأقدم من {windowLabel}</h2>
+            <p className="mt-2 text-[12.5px] leading-6 text-c-ink-soft">
               ده بيمسح نهائي طلبات مكتملة قديمة من قاعدة البيانات، ومش ممكن الرجوع فيه.
             </p>
-            <p className="mt-2 text-[12.5px] leading-6 text-[#ffb4b4]">
+            <p className="mt-2 text-[12.5px] leading-6 text-c-danger-ink">
               الطلبات دي هي سجل الإيراد بتاع المحل: بعد الحذف تقرير اليوم والأرقام القديمة هتتغيّر.
             </p>
-            <p className="mt-2 text-[12.5px] leading-6 text-[#cfe0f5]">
+            <p className="mt-2 text-[12.5px] leading-6 text-c-ink-soft">
               الملف اللي نزّلته ملخص لكل طلب (الكود والوقت والإجمالي والحالة). أصناف الطلب وسجل السواق مش في الملف،
               وبيتحذفوا مع الطلب ومش بيرجعوا منه.
             </p>
-            <p className="mt-2 text-[12px] font-bold text-[#9fb3cf]">
+            <p className="mt-2 text-[12px] font-bold text-c-ink-muted">
               هيتحذف الطلبات اللي في الملف بالظبط{purgeCount === null ? '' : ` (${count(purgeCount)} طلب)`}، ومش أي طلب تاني.
               الطلبات اللي مش مكتملة مش هتتلمس، والحد {windowLabel} بس.
             </p>
@@ -610,7 +610,7 @@ export default function AdminAllOrdersPage() {
                 type="button"
                 onClick={() => void deleteOld()}
                 disabled={deleting}
-                className="min-h-11 flex-1 rounded-xl bg-[#ff6b6b] px-3 text-[13px] font-extrabold text-[#2a0b0b] disabled:opacity-50"
+                className="min-h-11 flex-1 rounded-xl bg-c-danger px-3 text-[13px] font-extrabold text-c-bg disabled:opacity-50"
               >
                 {deleting ? 'بنحذف...' : 'امسح نهائي'}
               </button>
@@ -618,7 +618,7 @@ export default function AdminAllOrdersPage() {
                 type="button"
                 onClick={() => setConfirming(false)}
                 disabled={deleting}
-                className="min-h-11 flex-1 rounded-xl border border-white/15 px-3 text-[13px] font-bold text-[#cfe0f5]"
+                className="min-h-11 flex-1 rounded-xl border border-white/15 px-3 text-[13px] font-bold text-c-ink-soft"
               >
                 إلغاء
               </button>
@@ -632,7 +632,7 @@ export default function AdminAllOrdersPage() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-center text-sm font-bold text-[#9fb3cf]">
+    <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-center text-sm font-bold text-c-ink-muted">
       {children}
     </div>
   )

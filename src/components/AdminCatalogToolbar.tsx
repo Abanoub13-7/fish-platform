@@ -26,7 +26,7 @@ function Chip({ active, dimmed, onClick, children }: { active: boolean; dimmed?:
       onClick={onClick}
       aria-pressed={active}
       className={`min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs font-bold ${
-        active ? 'border-[#fc7c01] bg-[#fc7c01] text-[#00132e]' : `border-white/15 bg-white/[0.045] text-white/70 ${dimmed ? 'opacity-50' : ''}`
+        active ? 'border-c-accent bg-c-accent text-c-bg' : `border-white/15 bg-white/[0.045] text-white/70 ${dimmed ? 'opacity-50' : ''}`
       }`}
     >
       {children}
@@ -50,7 +50,7 @@ export default function AdminCatalogToolbar(props: Props) {
           placeholder="ابحث عن منتج بالاسم..."
           aria-label="بحث في المنتجات"
           autoComplete="off"
-          className="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] pe-10 ps-10 text-[16px] md:text-sm font-bold outline-none focus:border-[#fc7c01] [&::-webkit-search-cancel-button]:hidden"
+          className="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] pe-10 ps-10 text-[16px] md:text-sm font-bold outline-none focus:border-c-accent [&::-webkit-search-cancel-button]:hidden"
         />
         {hasQuery && (
           <button type="button" onClick={() => onQueryChange('')} aria-label="مسح البحث" className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/60">

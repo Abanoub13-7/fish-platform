@@ -47,9 +47,9 @@ import { ChannelsManager, PlansManager } from '../components/PlatformCatalogMana
  */
 
 const CHIP: Record<Tone, string> = {
-  lime: 'border-[#fc7c01]/35 bg-[#fc7c01]/12 text-[#ffb684]',
-  orange: 'border-[#ffb35c]/40 bg-[#ffb35c]/12 text-[#ffdcb4]',
-  red: 'border-[#ff6b6b]/40 bg-[#ff6b6b]/12 text-[#ffb4b4]',
+  lime: 'border-c-accent/35 bg-c-accent/12 text-c-accent-ink',
+  orange: 'border-c-accent-soft/40 bg-c-accent-soft/12 text-c-accent-ink',
+  red: 'border-c-danger/40 bg-c-danger/12 text-c-danger-ink',
   quiet: 'border-white/15 bg-white/5 text-white/60',
 }
 
@@ -78,7 +78,7 @@ function Section({
     <section className="pf-rise mb-4" style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
         <h2 className="flex min-w-0 items-center gap-2 font-display text-[15px] font-bold text-white">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-[#fc7c01]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-c-accent">
             {icon}
           </span>
           <span className="truncate">{title}</span>
@@ -93,9 +93,9 @@ function Section({
 function Tile({ label, value, hint, tone = 'quiet' }: { label: string; value: number; hint: string; tone?: Tone }) {
   const accent =
     tone === 'orange'
-      ? 'border-[#ffb35c]/35 bg-[#ffb35c]/10'
+      ? 'border-c-accent-soft/35 bg-c-accent-soft/10'
       : tone === 'red'
-        ? 'border-[#ff6b6b]/35 bg-[#ff6b6b]/10'
+        ? 'border-c-danger/35 bg-c-danger/10'
         : 'border-white/10 bg-white/[0.045]'
   return (
     <div className={`rounded-2xl border p-3 ${accent}`}>
@@ -160,7 +160,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
             </span>
           </div>
           {shop.pending_payment_id !== null && (
-            <p className="mt-1.5 text-[11.5px] font-bold text-[#ffdcb4]">
+            <p className="mt-1.5 text-[11.5px] font-bold text-c-accent-ink">
               طلب مستني قرارك: {shop.pending_plan_name_ar ?? 'باقة'} · {price(shop.pending_amount_egp)} جنيه
               {shop.pending_requested_at ? ` · اتبعت ${stamp(shop.pending_requested_at)}` : ''}
             </p>
@@ -178,7 +178,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
           <ul className="space-y-2">
             {shop.events.map((event, index) => (
               <li key={`${event.changed_at}-${index}`} className="flex items-start gap-2">
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#fc7c01]/70" aria-hidden="true" />
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-c-accent/70" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-[12px] font-bold text-white/90">
                     {STATUS_LABEL[event.status]}
@@ -202,7 +202,7 @@ function ShopRow({ shop, windowDays }: { shop: SubShop; windowDays: number }) {
 
         <Link
           to={`/platform/shop/${shop.id}`}
-          className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#fc7c01]"
+          className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-bold text-c-accent"
         >
           افتح صفحة المحل
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -326,15 +326,15 @@ export default function PlatformSubscriptionsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#00132e] px-6 text-sm text-[#9fb3cf]">جارِ التحميل...</div>
+      <div className="flex min-h-screen items-center justify-center bg-c-bg px-6 text-sm text-c-ink-muted">جارِ التحميل...</div>
     )
   }
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#00132e] px-6 text-center">
-        <p className="text-sm text-[#9fb3cf]">الصفحة دي لصاحب المنصة بس</p>
-        <Link to="/shops" className="text-sm font-bold text-[#fc7c01]">كل المحلات</Link>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-c-bg px-6 text-center">
+        <p className="text-sm text-c-ink-muted">الصفحة دي لصاحب المنصة بس</p>
+        <Link to="/shops" className="text-sm font-bold text-c-accent">كل المحلات</Link>
       </div>
     )
   }
@@ -350,7 +350,7 @@ export default function PlatformSubscriptionsPage() {
 
       <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl">
         <div className="pf-rise mb-3 flex items-center justify-between gap-3">
-          <Link to="/platform" className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#fc7c01]">
+          <Link to="/platform" className="inline-flex items-center gap-1.5 text-[12px] font-bold text-c-accent">
             <ArrowLeft className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
             لوحة المنصة
           </Link>
@@ -360,7 +360,7 @@ export default function PlatformSubscriptionsPage() {
               type="button"
               onClick={() => void load()}
               aria-label="تحديث"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#cfe0f5] active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-c-ink-soft active:scale-95"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -375,10 +375,10 @@ export default function PlatformSubscriptionsPage() {
         </header>
 
         {error && (
-          <p className="mb-3 rounded-2xl border border-[#ff6b6b]/35 bg-[#ff6b6b]/10 px-3.5 py-2.5 text-[12.5px] font-bold text-[#ffb4b4]">{error}</p>
+          <p className="mb-3 rounded-2xl border border-c-danger/35 bg-c-danger/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-danger-ink">{error}</p>
         )}
         {notice && (
-          <p className="mb-3 rounded-2xl border border-[#fc7c01]/35 bg-[#fc7c01]/10 px-3.5 py-2.5 text-[12.5px] font-bold text-[#ffc49b]">{notice}</p>
+          <p className="mb-3 rounded-2xl border border-c-accent/35 bg-c-accent/10 px-3.5 py-2.5 text-[12.5px] font-bold text-c-accent-ink">{notice}</p>
         )}
 
         {/* The four numbers he opens the page for. */}
@@ -426,7 +426,7 @@ export default function PlatformSubscriptionsPage() {
                   type="button"
                   onClick={() => setFilter(item.key)}
                   className={`shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-bold active:scale-95 ${
-                    active ? 'border-[#fc7c01] bg-[#fc7c01] text-[#00132e]' : 'border-white/15 bg-white/5 text-white/60'
+                    active ? 'border-c-accent bg-c-accent text-c-bg' : 'border-white/15 bg-white/5 text-white/60'
                   }`}
                 >
                   {item.label} · {count(value)}
@@ -461,7 +461,7 @@ export default function PlatformSubscriptionsPage() {
           ) : (
             <div className="space-y-2.5">
               {requests.map((request) => (
-                <div key={request.payment_id} className="rounded-[20px] border border-[#ffb35c]/30 bg-[#ffb35c]/10 p-3.5">
+                <div key={request.payment_id} className="rounded-[20px] border border-c-accent-soft/30 bg-c-accent-soft/10 p-3.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-bold text-white">{request.shop_name}</p>
@@ -506,7 +506,7 @@ export default function PlatformSubscriptionsPage() {
                       type="button"
                       disabled={busy === `pay-${request.payment_id}`}
                       onClick={() => void confirm(request)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#fc7c01] px-3 py-1.5 text-[11px] font-extrabold text-[#00132e] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-c-accent px-3 py-1.5 text-[11px] font-extrabold text-c-bg disabled:opacity-40"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       تأكيد الدفعة
@@ -515,7 +515,7 @@ export default function PlatformSubscriptionsPage() {
                       type="button"
                       disabled={busy === `pay-${request.payment_id}`}
                       onClick={() => void reject(request)}
-                      className="rounded-full border border-[#ff6b6b]/40 px-3 py-1.5 text-[11px] font-bold text-[#ffb4b4] disabled:opacity-40"
+                      className="rounded-full border border-c-danger/40 px-3 py-1.5 text-[11px] font-bold text-c-danger-ink disabled:opacity-40"
                     >
                       رفض
                     </button>
@@ -566,7 +566,7 @@ export default function PlatformSubscriptionsPage() {
         <div className="mb-2 mt-5 flex flex-wrap gap-2">
           <Link
             to="/platform/billing"
-            className="inline-flex items-center gap-2 rounded-full border border-[#fc7c01]/50 px-5 py-3 text-sm font-extrabold text-[#ffc49b] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full border border-c-accent/50 px-5 py-3 text-sm font-extrabold text-c-accent-ink active:scale-95"
           >
             <CreditCard className="h-4 w-4" aria-hidden="true" />
             الباقات وأرقام الدفع

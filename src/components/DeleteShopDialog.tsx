@@ -79,18 +79,18 @@ export default function DeleteShopDialog({ shop, onClose, onDeleted }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="delete-shop-title">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white p-5 text-[#0b1b33] shadow-xl sm:rounded-[24px]">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white p-5 text-c-bg-deep shadow-xl sm:rounded-[24px]">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#9b2c2c]" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-c-danger" aria-hidden="true" />
             <h2 id="delete-shop-title" className="font-display text-lg font-bold">حذف المحل نهائيًا</h2>
           </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="إغلاق" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e3e6ee] text-[#66758a] disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} aria-label="إغلاق" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-c-ink-soft text-c-ink-faint disabled:opacity-50">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mb-3 text-sm text-[#5b6b80]">
+        <p className="mb-3 text-sm text-c-ink-faint">
           هيتشال المحل وكل اللي متسجل عليه. الحذف مفيش رجوع فيه.
         </p>
 
@@ -98,35 +98,35 @@ export default function DeleteShopDialog({ shop, onClose, onDeleted }: Props) {
           type="button"
           onClick={() => void copyName()}
           aria-label={`انسخ اسم المحل ${shop.name_ar}`}
-          className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-[#d9cfba] bg-[#fbf8f1] px-3 py-2.5 text-start active:scale-[0.99]"
+          className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-c-danger-ink bg-c-ink px-3 py-2.5 text-start active:scale-[0.99]"
         >
           <span className="min-w-0">
             <span className="block font-display text-base font-bold">{shop.name_ar}</span>
-            <span dir="ltr" className="mt-0.5 block text-xs text-[#8a9187]">{shop.shop_id}</span>
+            <span dir="ltr" className="mt-0.5 block text-xs text-c-ink-faint">{shop.shop_id}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#7a857a]">
+          <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-c-ink-faint">
             {copyState === 'done' ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             {copyState === 'done' ? 'اتنسخ' : copyState === 'failed' ? 'مش قادر ينسخ' : 'دوس يتنسخ'}
           </span>
         </button>
 
-        <p className="mb-2 text-xs font-bold text-[#5b6b80]">اللي هيتشال مع المحل</p>
+        <p className="mb-2 text-xs font-bold text-c-ink-faint">اللي هيتشال مع المحل</p>
         <dl className="mb-3 grid grid-cols-3 gap-2 text-center">
           {rows.map((row) => (
-            <div key={row.label} className="rounded-xl bg-[#f5f0e4] px-2 py-2">
-              <dt className="text-[10px] text-[#5b6b80]">{row.label}</dt>
+            <div key={row.label} className="rounded-xl bg-c-ink px-2 py-2">
+              <dt className="text-[10px] text-c-ink-faint">{row.label}</dt>
               <dd className="font-display text-base">{row.value === null ? '…' : num(row.value)}</dd>
             </div>
           ))}
         </dl>
 
-        <p className="mb-3 rounded-xl bg-[#f4f7f4] px-3 py-2 text-[11px] text-[#526157]">
+        <p className="mb-3 rounded-xl bg-c-ink px-3 py-2 text-[11px] text-c-success">
           حساب صاحب المحل نفسه مش هيتشال، بس هيخرج من المحل ده ومش هيلاقي محلات تانية على حسابه.
         </p>
 
-        {loadError && <p className="mb-3 rounded-xl bg-[#fdecec] px-3 py-2 text-xs text-[#9b2c2c]">{loadError}</p>}
+        {loadError && <p className="mb-3 rounded-xl bg-c-ink px-3 py-2 text-xs text-c-danger">{loadError}</p>}
 
-        <label className="mb-1 block text-xs font-bold text-[#5b6b80]">
+        <label className="mb-1 block text-xs font-bold text-c-ink-faint">
           اكتب اسم المحل أو الـ slug عشان تأكد
         </label>
         <input
@@ -134,27 +134,27 @@ export default function DeleteShopDialog({ shop, onClose, onDeleted }: Props) {
           onChange={(event) => setTyped(event.target.value)}
           placeholder={shop.name_ar}
           disabled={busy}
-          className="mb-3 w-full rounded-xl border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#9b2c2c] disabled:opacity-60"
+          className="mb-3 w-full rounded-xl border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-danger disabled:opacity-60"
         />
 
-        {error && <p className="mb-3 rounded-xl bg-[#fdecec] px-3 py-2 text-xs font-bold text-[#9b2c2c]">{error}</p>}
+        {error && <p className="mb-3 rounded-xl bg-c-ink px-3 py-2 text-xs font-bold text-c-danger">{error}</p>}
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => void confirmDelete()}
             disabled={!matches || busy || Boolean(loadError)}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#9b2c2c] px-4 text-sm font-bold text-white disabled:opacity-40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-c-danger px-4 text-sm font-bold text-white disabled:opacity-40"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             {busy ? 'بيتحذف...' : 'احذف المحل نهائيًا'}
           </button>
-          <button type="button" onClick={onClose} disabled={busy} className="min-h-11 rounded-full border border-[#e3e6ee] px-4 text-sm font-bold text-[#526157] disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} className="min-h-11 rounded-full border border-c-ink-soft px-4 text-sm font-bold text-c-success disabled:opacity-50">
             إلغاء
           </button>
         </div>
         {!matches && typed.trim().length > 0 && (
-          <p className="mt-2 text-[11px] text-[#9b2c2c]">الاسم مش مطابق لسه.</p>
+          <p className="mt-2 text-[11px] text-c-danger">الاسم مش مطابق لسه.</p>
         )}
       </div>
     </div>

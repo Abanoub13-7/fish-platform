@@ -20,8 +20,8 @@ import { PANEL, count } from './console'
  * attempt: dropping a menu-only shop to "no plan" would quietly switch its ordering back on.
  */
 
-const FIELD = 'min-h-10 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-[13px] text-white placeholder:text-white/35 focus:border-[#fc7c01] focus:outline-none'
-const LABEL = 'mb-1 block text-[11px] font-bold text-[#9fb3cf]'
+const FIELD = 'min-h-10 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-[13px] text-white placeholder:text-white/35 focus:border-c-accent focus:outline-none'
+const LABEL = 'mb-1 block text-[11px] font-bold text-c-ink-muted'
 const SMALL = 'inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 px-3 text-[12px] font-bold text-white/80 active:scale-95'
 
 function money(value: number) {
@@ -104,25 +104,25 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] font-bold text-[#cfe0f5]">
+        <p className="text-[12px] font-bold text-c-ink-soft">
           {plans === null ? 'بنحمّل الباقات...' : plans.length ? `${count(plans.length)} باقة` : 'مفيش باقات'}
         </p>
-        <button type="button" onClick={() => { setEditing(blank()); setNotice(null); setError(null) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e] active:scale-95">
+        <button type="button" onClick={() => { setEditing(blank()); setNotice(null); setError(null) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg active:scale-95">
           <Plus className="h-4 w-4" aria-hidden="true" />
           أضف باقة
         </button>
       </div>
 
-      {notice && <p className="rounded-xl border border-[#5cc98a]/30 bg-[#5cc98a]/10 px-3 py-2 text-[12px] font-bold text-[#a8e6bf]">{notice}</p>}
-      {error && <p className="rounded-xl border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-[12px] font-bold text-[#ffb3b3]">{error}</p>}
+      {notice && <p className="rounded-xl border border-[#5cc98a]/30 bg-[#5cc98a]/10 px-3 py-2 text-[12px] font-bold text-c-ink-muted">{notice}</p>}
+      {error && <p className="rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2 text-[12px] font-bold text-c-danger-ink">{error}</p>}
 
       {plans !== null && plans.length === 0 && !editing && (
         <div className={`${PANEL} !rounded-[20px] text-center`}>
           <p className="text-[13px] font-extrabold text-white">مفيش باقات لسه</p>
-          <p className="mt-1 text-[12px] leading-6 text-[#9fb3cf]">
+          <p className="mt-1 text-[12px] leading-6 text-c-ink-muted">
             من غير باقة، المحل بيشوف صفحة اشتراك فاضية ومش بيعرف يطلب تجديد. أضف أول باقة وحدد سعرها وهل فيها طلبات.
           </p>
-          <button type="button" onClick={() => setEditing(blank())} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]">
+          <button type="button" onClick={() => setEditing(blank())} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg">
             <Plus className="h-4 w-4" aria-hidden="true" />
             أضف أول باقة
           </button>
@@ -136,31 +136,31 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[14px] font-extrabold text-white">{plan.name_ar}</p>
-                <p className="mt-0.5 text-[11.5px] text-[#9fb3cf]">كل {period(plan.months)} · {money(plan.price_egp)}</p>
-                <p className="text-[11.5px] text-[#9fb3cf]">
+                <p className="mt-0.5 text-[11.5px] text-c-ink-muted">كل {period(plan.months)} · {money(plan.price_egp)}</p>
+                <p className="text-[11.5px] text-c-ink-muted">
                   الشهر بيطلع {money(perMonth)} · السنة {money(perMonth * 12)}
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${plan.orders_enabled === false ? 'bg-[#ffb35c]/15 text-[#ffb35c]' : 'bg-[#5cc98a]/15 text-[#a8e6bf]'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${plan.orders_enabled === false ? 'bg-c-accent-soft/15 text-c-accent-soft' : 'bg-[#5cc98a]/15 text-c-ink-muted'}`}>
                   {plan.orders_enabled === false ? 'منيو بس' : 'فيها طلبات'}
                 </span>
-                <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${plan.is_active === false ? 'bg-white/10 text-white/50' : 'bg-[#4c8dff]/15 text-[#a8c8ff]'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${plan.is_active === false ? 'bg-white/10 text-white/50' : 'bg-[#4c8dff]/15 text-c-ink-soft'}`}>
                   {plan.is_active === false ? 'موقوفة' : 'معروضة'}
                 </span>
               </div>
             </div>
             {(plan.features_ar ?? []).length > 0 && (
-              <p className="mt-1.5 text-[11.5px] leading-5 text-[#9fb3cf]">{(plan.features_ar ?? []).join(' · ')}</p>
+              <p className="mt-1.5 text-[11.5px] leading-5 text-c-ink-muted">{(plan.features_ar ?? []).join(' · ')}</p>
             )}
 
             {confirming?.code === plan.code ? (
-              <div className="mt-2 rounded-xl border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2">
-                <p className="text-[12px] font-bold text-[#ffb3b3]">
+              <div className="mt-2 rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2">
+                <p className="text-[12px] font-bold text-c-danger-ink">
                   هتشيل «{plan.name_ar}». لو فيه محلات عليها، السيرفر هيرفض الشيل ويقولك عددهم — عشان محل «منيو بس» مايتحولش لباقة فيها طلبات من غير قرارك.
                 </p>
                 <div className="mt-2 flex gap-2">
-                  <button type="button" disabled={busy} onClick={() => void remove(plan)} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#ff6b6b] px-3 text-[12px] font-extrabold text-[#2a0b0b]">
+                  <button type="button" disabled={busy} onClick={() => void remove(plan)} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-danger px-3 text-[12px] font-extrabold text-c-bg">
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     اشيلها
                   </button>
@@ -217,15 +217,15 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
             <textarea className={`${FIELD} min-h-[72px] py-2`} value={editing.features} onChange={(e) => setEditing({ ...editing, features: e.target.value })} />
           </label>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => setEditing({ ...editing, orders: !editing.orders })} className={`min-h-10 rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.orders ? 'border-[#5cc98a]/40 bg-[#5cc98a]/10 text-[#a8e6bf]' : 'border-[#ffb35c]/40 bg-[#ffb35c]/10 text-[#ffb35c]'}`}>
+            <button type="button" onClick={() => setEditing({ ...editing, orders: !editing.orders })} className={`min-h-10 rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.orders ? 'border-[#5cc98a]/40 bg-[#5cc98a]/10 text-c-ink-muted' : 'border-c-accent-soft/40 bg-c-accent-soft/10 text-c-accent-soft'}`}>
               {editing.orders ? 'الباقة فيها طلبات (السلة والطلب شغالين)' : 'منيو بس (مفيش سلة ولا طلبات)'}
             </button>
-            <button type="button" onClick={() => setEditing({ ...editing, offered: !editing.offered })} className={`min-h-10 rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.offered ? 'border-[#4c8dff]/40 bg-[#4c8dff]/10 text-[#a8c8ff]' : 'border-white/15 bg-white/[0.04] text-white/60'}`}>
+            <button type="button" onClick={() => setEditing({ ...editing, offered: !editing.offered })} className={`min-h-10 rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.offered ? 'border-[#4c8dff]/40 bg-[#4c8dff]/10 text-c-ink-soft' : 'border-white/15 bg-white/[0.04] text-white/60'}`}>
               {editing.offered ? 'معروضة للمحلات' : 'موقوفة (مش بتظهر للمحلات)'}
             </button>
           </div>
           <div className="mt-2 flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-4 text-[13px] font-extrabold text-[#00132e] active:scale-95">
+            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13px] font-extrabold text-c-bg active:scale-95">
               <Check className="h-4 w-4" aria-hidden="true" />
               حفظ
             </button>
@@ -306,25 +306,25 @@ export function ChannelsManager() {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] font-bold text-[#cfe0f5]">
+        <p className="text-[12px] font-bold text-c-ink-soft">
           {channels === null ? 'بنحمّل الطرق...' : channels.length ? `${count(channels.length)} طريقة` : 'مفيش طرق دفع'}
         </p>
-        <button type="button" onClick={() => { setEditing(blankChannel()); setNotice(null); setError(null) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e] active:scale-95">
+        <button type="button" onClick={() => { setEditing(blankChannel()); setNotice(null); setError(null) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg active:scale-95">
           <Plus className="h-4 w-4" aria-hidden="true" />
           أضف طريقة
         </button>
       </div>
 
-      {notice && <p className="rounded-xl border border-[#5cc98a]/30 bg-[#5cc98a]/10 px-3 py-2 text-[12px] font-bold text-[#a8e6bf]">{notice}</p>}
-      {error && <p className="rounded-xl border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2 text-[12px] font-bold text-[#ffb3b3]">{error}</p>}
+      {notice && <p className="rounded-xl border border-[#5cc98a]/30 bg-[#5cc98a]/10 px-3 py-2 text-[12px] font-bold text-c-ink-muted">{notice}</p>}
+      {error && <p className="rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2 text-[12px] font-bold text-c-danger-ink">{error}</p>}
 
       {channels !== null && channels.length === 0 && !editing && (
         <div className={`${PANEL} !rounded-[20px] text-center`}>
           <p className="text-[13px] font-extrabold text-white">مفيش طرق دفع متسجلة</p>
-          <p className="mt-1 text-[12px] leading-6 text-[#9fb3cf]">
+          <p className="mt-1 text-[12px] leading-6 text-c-ink-muted">
             المحل مش هيشوف أي رقم يحوّل عليه، ومش هيقدر يبعت إيصال. أضف طريقة واحدة على الأقل (فودافون كاش، حساب بنكي، إنستاباي).
           </p>
-          <button type="button" onClick={() => setEditing(blankChannel())} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-3 text-[12.5px] font-extrabold text-[#00132e]">
+          <button type="button" onClick={() => setEditing(blankChannel())} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-accent px-3 text-[12.5px] font-extrabold text-c-bg">
             <Plus className="h-4 w-4" aria-hidden="true" />
             أضف أول طريقة
           </button>
@@ -336,20 +336,20 @@ export function ChannelsManager() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[14px] font-extrabold text-white">{channel.label_ar || channel.method}</p>
-              <p className="mt-0.5 text-[12px] text-[#cfe0f5]" dir="ltr">{channel.account}</p>
-              {channel.holder && <p className="text-[11.5px] text-[#9fb3cf]">{channel.holder}</p>}
-              {channel.note_ar && <p className="text-[11.5px] text-[#9fb3cf]">{channel.note_ar}</p>}
+              <p className="mt-0.5 text-[12px] text-c-ink-soft" dir="ltr">{channel.account}</p>
+              {channel.holder && <p className="text-[11.5px] text-c-ink-muted">{channel.holder}</p>}
+              {channel.note_ar && <p className="text-[11.5px] text-c-ink-muted">{channel.note_ar}</p>}
             </div>
-            <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${channel.is_active === false ? 'bg-white/10 text-white/50' : 'bg-[#4c8dff]/15 text-[#a8c8ff]'}`}>
+            <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${channel.is_active === false ? 'bg-white/10 text-white/50' : 'bg-[#4c8dff]/15 text-c-ink-soft'}`}>
               {channel.is_active === false ? 'موقوفة' : 'شغالة'}
             </span>
           </div>
 
           {confirming?.method === channel.method ? (
-            <div className="mt-2 rounded-xl border border-[#ff6b6b]/30 bg-[#ff6b6b]/10 px-3 py-2">
-              <p className="text-[12px] font-bold text-[#ffb3b3]">هتشيل «{channel.label_ar || channel.method}». المحل مش هيشوف الرقم ده تاني، والدفعات القديمة بتفضل زي ما هي.</p>
+            <div className="mt-2 rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2">
+              <p className="text-[12px] font-bold text-c-danger-ink">هتشيل «{channel.label_ar || channel.method}». المحل مش هيشوف الرقم ده تاني، والدفعات القديمة بتفضل زي ما هي.</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" disabled={busy} onClick={() => void remove(channel)} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#ff6b6b] px-3 text-[12px] font-extrabold text-[#2a0b0b]">
+                <button type="button" disabled={busy} onClick={() => void remove(channel)} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-c-danger px-3 text-[12px] font-extrabold text-c-bg">
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   اشيلها
                 </button>
@@ -396,11 +396,11 @@ export function ChannelsManager() {
             <span className={LABEL}>ملاحظة للمحل (اختياري)</span>
             <input className={FIELD} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} placeholder="مثال: اكتب رقم المحل في خانة الملاحظات" />
           </label>
-          <button type="button" onClick={() => setEditing({ ...editing, offered: !editing.offered })} className={`mt-2 min-h-10 w-full rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.offered ? 'border-[#4c8dff]/40 bg-[#4c8dff]/10 text-[#a8c8ff]' : 'border-white/15 bg-white/[0.04] text-white/60'}`}>
+          <button type="button" onClick={() => setEditing({ ...editing, offered: !editing.offered })} className={`mt-2 min-h-10 w-full rounded-xl border px-3 text-right text-[12.5px] font-bold ${editing.offered ? 'border-[#4c8dff]/40 bg-[#4c8dff]/10 text-c-ink-soft' : 'border-white/15 bg-white/[0.04] text-white/60'}`}>
             {editing.offered ? 'شغالة (المحل بيشوفها)' : 'موقوفة (مش بتظهر للمحل)'}
           </button>
           <div className="mt-2 flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#fc7c01] px-4 text-[13px] font-extrabold text-[#00132e] active:scale-95">
+            <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13px] font-extrabold text-c-bg active:scale-95">
               <Check className="h-4 w-4" aria-hidden="true" />
               حفظ
             </button>

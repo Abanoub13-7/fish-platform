@@ -80,47 +80,47 @@ export default function AccountSecurityPage() {
     }
   }
 
-  const field = 'w-full rounded-lg border border-[#e3e6ee] px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-[#001a3d]'
+  const field = 'w-full rounded-lg border border-c-ink-soft px-3 py-2.5 text-[16px] md:text-sm outline-none focus:border-c-bg-deep'
 
   return (
-    <div className="min-h-screen bg-[#fbfaf6] px-4 py-8 text-[#0b1b33]">
+    <div className="min-h-screen bg-c-ink px-4 py-8 text-c-bg-deep">
       <div className="mx-auto w-full max-w-sm">
         <h1 className="font-display text-2xl font-bold">التحقق بخطوتين</h1>
-        <p className="mt-1 text-sm leading-6 text-[#5b6b80]">
+        <p className="mt-1 text-sm leading-6 text-c-ink-faint">
           بعد كلمة المرور، الحساب بيطلب كود من تطبيق على تليفونك. لو حد عرف كلمة المرور لوحده، مش هيعرف يدخل.
         </p>
 
-        {!backend.configured && <p className="mt-4 rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">قاعدة البيانات مش متوصّلة حاليًا</p>}
-        {done && <p className="mt-4 rounded-xl bg-[#eef3fa] px-4 py-3 text-sm text-[#001a3d]">{done}</p>}
-        {error && <p className="mt-4 rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
+        {!backend.configured && <p className="mt-4 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">قاعدة البيانات مش متوصّلة حاليًا</p>}
+        {done && <p className="mt-4 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-bg-deep">{done}</p>}
+        {error && <p className="mt-4 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">{error}</p>}
 
         {factorId && !enrollment && (
-          <div className="mt-5 rounded-xl border border-[#e3e6ee] bg-white px-4 py-3">
-            <p className="text-sm font-bold text-[#001a3d]">مفعّل على حسابك</p>
-            <p className="mt-1 text-[12.5px] leading-5 text-[#5b6b80]">كل دخول هيطلب الكود بعد كلمة المرور.</p>
-            <button type="button" onClick={() => void turnOff()} disabled={busy} className="mt-3 rounded-full border border-[#e3e6ee] px-3 py-1.5 text-[12px] font-bold text-[#9b2c2c] disabled:opacity-40">
+          <div className="mt-5 rounded-xl border border-c-ink-soft bg-white px-4 py-3">
+            <p className="text-sm font-bold text-c-bg-deep">مفعّل على حسابك</p>
+            <p className="mt-1 text-[12.5px] leading-5 text-c-ink-faint">كل دخول هيطلب الكود بعد كلمة المرور.</p>
+            <button type="button" onClick={() => void turnOff()} disabled={busy} className="mt-3 rounded-full border border-c-ink-soft px-3 py-1.5 text-[12px] font-bold text-c-danger disabled:opacity-40">
               إلغاء التفعيل
             </button>
           </div>
         )}
 
         {!factorId && !enrollment && (
-          <button type="button" onClick={() => void begin()} disabled={busy} className="mt-5 w-full rounded-full bg-[#001a3d] py-3 font-bold text-white disabled:opacity-40">
+          <button type="button" onClick={() => void begin()} disabled={busy} className="mt-5 w-full rounded-full bg-c-bg-deep py-3 font-bold text-white disabled:opacity-40">
             {busy ? 'جارٍ التحضير...' : 'فعّل التحقق بخطوتين'}
           </button>
         )}
 
         {enrollment && (
           <form onSubmit={confirm} className="mt-5">
-            <p className="text-[13px] leading-6 text-[#5b6b80]">
+            <p className="text-[13px] leading-6 text-c-ink-faint">
               افتح Google Authenticator أو أي تطبيق مصادقة، وامسح الكود ده:
             </p>
-            <img src={enrollment.qr} alt="كود التحقق" className="mx-auto mt-3 h-44 w-44 rounded-xl border border-[#e3e6ee] bg-white p-2" />
-            <p className="mt-2 text-center text-[11.5px] text-[#5b6b80]">
+            <img src={enrollment.qr} alt="كود التحقق" className="mx-auto mt-3 h-44 w-44 rounded-xl border border-c-ink-soft bg-white p-2" />
+            <p className="mt-2 text-center text-[11.5px] text-c-ink-faint">
               مش عارف تمسحه؟ اكتب السر ده في التطبيق: <span dir="ltr" className="font-bold">{enrollment.secret}</span>
             </p>
             <label className="mt-4 block">
-              <span className="mb-1 block text-xs text-[#5b6b80]">الكود اللي ظهر في التطبيق</span>
+              <span className="mb-1 block text-xs text-c-ink-faint">الكود اللي ظهر في التطبيق</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -133,16 +133,16 @@ export default function AccountSecurityPage() {
                 className={`${field} text-center text-[22px] font-bold tracking-[0.3em]`}
               />
             </label>
-            <button type="submit" disabled={busy} className="mt-4 w-full rounded-full bg-[#001a3d] py-3 font-bold text-white disabled:opacity-40">
+            <button type="submit" disabled={busy} className="mt-4 w-full rounded-full bg-c-bg-deep py-3 font-bold text-white disabled:opacity-40">
               {busy ? 'جارٍ التحقق...' : 'تأكيد وتفعيل'}
             </button>
           </form>
         )}
 
         <div className="mt-6 space-y-2 text-center text-[12.5px]">
-          <Link to="/account/password" className="block font-bold text-[#001a3d]">تغيير كلمة المرور</Link>
-          <Link to="/platform" className="block font-bold text-[#66758a]">رجوع للوحة المنصة</Link>
-          <Link to="/shops" className="block font-bold text-[#66758a]">رجوع لمحلاتي</Link>
+          <Link to="/account/password" className="block font-bold text-c-bg-deep">تغيير كلمة المرور</Link>
+          <Link to="/platform" className="block font-bold text-c-ink-faint">رجوع للوحة المنصة</Link>
+          <Link to="/shops" className="block font-bold text-c-ink-faint">رجوع لمحلاتي</Link>
         </div>
       </div>
     </div>

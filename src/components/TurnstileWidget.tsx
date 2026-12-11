@@ -127,14 +127,14 @@ export default function TurnstileWidget({
     <div className="mt-3">
       <div ref={box} className="min-h-[65px]" />
       {(failed || stuck) && (
-        <div className="mt-1 rounded-lg bg-[#9b2c2c]/8 px-2.5 py-2">
-          <p className="text-[11.5px] leading-5 text-[#9b2c2c]">
+        <div className="mt-1 rounded-lg bg-c-danger/8 px-2.5 py-2">
+          <p className="text-[11.5px] leading-5 text-c-danger">
             التحقق مش راضي يظهر. دوس الزرار ده، ولو فضل كده كلّم المحل واطلب على التليفون.
           </p>
           <button
             type="button"
             onClick={() => { setFailed(false); setStuck(false); setAttempt((value) => value + 1) }}
-            className="mt-1.5 h-8 rounded-lg bg-[#9b2c2c] px-3 text-[12px] font-extrabold text-white active:scale-95"
+            className="mt-1.5 h-8 rounded-lg bg-c-danger px-3 text-[12px] font-extrabold text-white active:scale-95"
           >
             جرّب التحقق تاني
           </button>

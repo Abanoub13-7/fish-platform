@@ -305,7 +305,7 @@ export default function BaristaDashboardPage() {
   const columns = allColumns.filter((status) => ['new', 'preparing', 'ready'].includes(status) || orders.some((order) => order.status === status))
 
   return (
-    <div className="min-h-screen bg-[#00132e] px-3 pb-3 pt-5 text-[#eef3fb] sm:px-4 sm:pb-4 sm:pt-6">
+    <div className="min-h-screen bg-c-bg px-3 pb-3 pt-5 text-c-ink sm:px-4 sm:pb-4 sm:pt-6">
       <StaffNav admin={admin} role={role} />
       <OrderNotificationCenter orders={orders} />
 
@@ -313,7 +313,7 @@ export default function BaristaDashboardPage() {
 
 
       {error && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#ff6b6b]/15 px-3 py-2 text-sm text-[#ffb4b4]">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-c-danger/15 px-3 py-2 text-sm text-c-danger-ink">
           <p>{error}</p>
           <button type="button" onClick={refresh} className="shrink-0 font-bold underline">
             إعادة المحاولة
@@ -336,7 +336,7 @@ export default function BaristaDashboardPage() {
       )}
 
       {focusNote && (
-        <div className="mb-3 flex items-start justify-between gap-3 rounded-lg bg-[#fc7c01]/10 px-3 py-2 text-[12.5px] font-bold leading-6 text-[#ffc49b]">
+        <div className="mb-3 flex items-start justify-between gap-3 rounded-lg bg-c-accent/10 px-3 py-2 text-[12.5px] font-bold leading-6 text-c-accent-ink">
           <p>{focusNote}</p>
           <button type="button" onClick={clearFocus} aria-label="إغلاق" className="shrink-0 px-1">×</button>
         </div>
@@ -346,13 +346,13 @@ export default function BaristaDashboardPage() {
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.045] p-3">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-bold">الطاولات المفتوحة</h2>
-            <span className="text-[11px] text-[#eef3fb]/40">{openTables.length}</span>
+            <span className="text-[11px] text-c-ink/40">{openTables.length}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {openTables.map((table) => (
               <div key={table.table_number} className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-2.5 py-1.5">
-                <span className="text-[13px] font-bold text-[#ffc49b]">طاولة {table.table_number}</span>
-                <span className="text-[11px] text-[#eef3fb]/50">{table.orders_count} طلب</span>
+                <span className="text-[13px] font-bold text-c-accent-ink">طاولة {table.table_number}</span>
+                <span className="text-[11px] text-c-ink/50">{table.orders_count} طلب</span>
               </div>
             ))}
           </div>
@@ -371,10 +371,10 @@ export default function BaristaDashboardPage() {
                       «تم التسليم» headers. The order's own status word is untouched. */}
                   {status === 'completed' ? 'مكتمل / تم التسليم' : ORDER_STATUS_LABELS_AR[status]}
                   {(status === 'completed' || status === 'delivered') && (
-                    <span className="ms-1 text-[10px] font-normal text-[#eef3fb]/40">النهارده</span>
+                    <span className="ms-1 text-[10px] font-normal text-c-ink/40">النهارده</span>
                   )}
                 </h2>
-                <span className="text-[11px] text-[#eef3fb]/40">{inColumn.length}</span>
+                <span className="text-[11px] text-c-ink/40">{inColumn.length}</span>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -382,7 +382,7 @@ export default function BaristaDashboardPage() {
                   <div
                     key={order.id}
                     id={`board-order-${order.id}`}
-                    className={`flex flex-col gap-1 rounded-2xl transition ${focusId === order.id ? 'ring-2 ring-[#fc7c01] shadow-[0_0_0_5px_rgba(142,224,53,0.16)]' : ''}`}
+                    className={`flex flex-col gap-1 rounded-2xl transition ${focusId === order.id ? 'ring-2 ring-c-accent shadow-[0_0_0_5px_rgba(142,224,53,0.16)]' : ''}`}
                   >
                     <OrderCard
                       order={order}
@@ -396,12 +396,12 @@ export default function BaristaDashboardPage() {
                       onPrint={() => setPrintJob({ order, delivery: deliveryInfo[order.id] ?? null, nonce: Date.now() })}
                     />
                     {status === 'completed' && platformAdmin && (
-                      <button type="button" disabled={!online} onClick={() => { setDeleteError(null); setDeleteTarget(order) }} className="self-end rounded-lg px-2 py-1 text-[10px] font-bold text-[#eef3fb]/30 transition hover:text-[#ff9b9b] disabled:opacity-30">حذف الطلب {order.display_code}</button>
+                      <button type="button" disabled={!online} onClick={() => { setDeleteError(null); setDeleteTarget(order) }} className="self-end rounded-lg px-2 py-1 text-[10px] font-bold text-c-ink/30 transition hover:text-c-danger-ink disabled:opacity-30">حذف الطلب {order.display_code}</button>
                     )}
                   </div>
                 ))}
                 {inColumn.length === 0 && (
-                  <p className="text-[12px] text-[#eef3fb]/30 text-center py-6">لا توجد طلبات</p>
+                  <p className="text-[12px] text-c-ink/30 text-center py-6">لا توجد طلبات</p>
                 )}
               </div>
             </div>
@@ -464,20 +464,20 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
   return (
     <div className="rounded-lg bg-white/[0.06] border border-white/5 p-3 print:text-black print:bg-white">
       <div className="flex items-center justify-between mb-1.5">
-        <span dir="ltr" className="font-mono text-xs font-bold text-[#fc7c01]">
+        <span dir="ltr" className="font-mono text-xs font-bold text-c-accent">
           {order.display_code}
         </span>
         <span className="flex items-center gap-1.5">
           {delivery ? (
-            <span className="rounded-md bg-[#fc7c01]/20 px-1.5 py-0.5 text-[11px] font-extrabold text-[#ffc49b]">دليفري</span>
+            <span className="rounded-md bg-c-accent/20 px-1.5 py-0.5 text-[11px] font-extrabold text-c-accent-ink">دليفري</span>
           ) : null}
           {order.status === 'on_the_way' ? (
-            <span className="rounded-md bg-[#ffb35c] px-1.5 py-0.5 text-[11px] font-extrabold text-[#00132e]">في الطريق</span>
+            <span className="rounded-md bg-c-accent-soft px-1.5 py-0.5 text-[11px] font-extrabold text-c-bg">في الطريق</span>
           ) : null}
           {order.table_number ? (
-            <span className="rounded-md bg-[#fc7c01]/15 px-1.5 py-0.5 text-[11px] font-extrabold text-[#ffc49b]">طاولة {order.table_number}</span>
+            <span className="rounded-md bg-c-accent/15 px-1.5 py-0.5 text-[11px] font-extrabold text-c-accent-ink">طاولة {order.table_number}</span>
           ) : null}
-          <span className="text-[10.5px] text-[#eef3fb]/40">
+          <span className="text-[10.5px] text-c-ink/40">
             {new Date(order.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
           </span>
         </span>
@@ -485,22 +485,22 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
 
       <div className="flex flex-col gap-0.5 mb-2">
         {order.items.map((item) => (
-          <div key={item.id} className="text-[13px] text-[#eef3fb]/90">
-            <p><OrderItemDetail item={item} /> <span className="text-[#eef3fb]/50">× {item.quantity}</span></p>
-            {item.notes && <p className="mt-1 rounded-md bg-[#ffb35c]/10 px-2 py-1 text-[11px] leading-5 text-[#ffc49b]"><span className="font-bold">ملاحظات: </span>{item.notes}</p>}
+          <div key={item.id} className="text-[13px] text-c-ink/90">
+            <p><OrderItemDetail item={item} /> <span className="text-c-ink/50">× {item.quantity}</span></p>
+            {item.notes && <p className="mt-1 rounded-md bg-c-accent-soft/10 px-2 py-1 text-[11px] leading-5 text-c-accent-ink"><span className="font-bold">ملاحظات: </span>{item.notes}</p>}
           </div>
         ))}
       </div>
 
       {delivery && (
-        <div className="mb-2 rounded-lg bg-[#00132e]/40 px-2 py-1.5 text-[11.5px] leading-5 text-[#eef3fb]/85">
+        <div className="mb-2 rounded-lg bg-c-bg/40 px-2 py-1.5 text-[11.5px] leading-5 text-c-ink/85">
           {waitingConfirm && <p className="mb-1 rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[10.5px] font-extrabold text-amber-100">بانتظار تأكيد العميل</p>}
-          <p className="text-[#eef3fb]/60">
+          <p className="text-c-ink/60">
             {delivery.delivery_fee ? 'توصيل ' + delivery.delivery_fee + ' جنيه' : 'من غير أجرة توصيل'}
             {delivery.payment_method === 'vodafone_cash' ? ' · فودافون كاش' : ' · كاش'}
           </p>
           {wantedTime && (
-            <p className="mt-1 rounded-md bg-[#fc7c01]/15 px-1.5 py-0.5 text-[11px] font-extrabold text-[#ffc49b]">
+            <p className="mt-1 rounded-md bg-c-accent/15 px-1.5 py-0.5 text-[11px] font-extrabold text-c-accent-ink">
               مطلوب الساعة {wantedTime}{wantedDay ? ' — ' + wantedDay : ''}
             </p>
           )}
@@ -509,7 +509,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
 
       <div className="flex items-center justify-between mb-2">
         <StatusBadge status={order.status} />
-        <span className="font-bold text-sm text-[#ffc49b]">{order.total_amount} جنيه</span>
+        <span className="font-bold text-sm text-c-accent-ink">{order.total_amount} جنيه</span>
       </div>
 
       <div className="flex gap-1.5">
@@ -518,7 +518,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
             type="button"
             onClick={onConfirm}
             disabled={readOnly}
-            className="flex-1 rounded-full bg-emerald-400 py-1.5 text-xs font-extrabold text-[#00132e] active:scale-95 disabled:opacity-40"
+            className="flex-1 rounded-full bg-emerald-400 py-1.5 text-xs font-extrabold text-c-bg active:scale-95 disabled:opacity-40"
           >
             تأكيد الطلب
           </button>
@@ -529,7 +529,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
               type="button"
               onClick={onApprove}
               disabled={readOnly}
-              className="flex-1 rounded-full bg-[#fc7c01] py-1.5 text-xs font-extrabold text-[#00132e] active:scale-95 disabled:opacity-40"
+              className="flex-1 rounded-full bg-c-accent py-1.5 text-xs font-extrabold text-c-bg active:scale-95 disabled:opacity-40"
             >
               تأكيد للمطبخ
             </button>
@@ -537,7 +537,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
               type="button"
               onClick={onRefuse}
               disabled={readOnly}
-              className="rounded-full border border-[#ff6b6b]/50 px-3 py-1.5 text-xs font-extrabold text-[#ffb4b4] active:scale-95 disabled:opacity-40"
+              className="rounded-full border border-c-danger/50 px-3 py-1.5 text-xs font-extrabold text-c-danger-ink active:scale-95 disabled:opacity-40"
             >
               إلغاء
             </button>
@@ -547,7 +547,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
             type="button"
             onClick={onAdvance}
             disabled={readOnly}
-            className="flex-1 rounded-full bg-[#fc7c01] py-1.5 text-xs font-extrabold text-[#00132e] active:scale-95 disabled:opacity-40"
+            className="flex-1 rounded-full bg-c-accent py-1.5 text-xs font-extrabold text-c-bg active:scale-95 disabled:opacity-40"
           >
             {advanceLabel}
           </button>
@@ -556,7 +556,7 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
           type="button"
           onClick={onPrint}
           aria-label="تحميل الفاتورة PDF" title="تحميل الفاتورة PDF"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00132e]/60 border border-white/10 text-[#eef3fb]/70 active:scale-95"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-c-bg/60 border border-white/10 text-c-ink/70 active:scale-95"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -574,5 +574,5 @@ function OrderCard({ order, delivery, readOnly, canReview, onConfirm, onAdvance,
 }
 
 function Centered({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen flex items-center justify-center px-6 text-center text-[#eef3fb]/70 text-sm">{children}</div>
+  return <div className="min-h-screen flex items-center justify-center px-6 text-center text-c-ink/70 text-sm">{children}</div>
 }

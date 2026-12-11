@@ -138,18 +138,18 @@ export default function ShopIdentityPage() {
     }
   }
 
-  if (checking) return <div className="min-h-[60vh] bg-[#00132e] px-4 py-10 text-sm text-[rgba(238,246,234,0.6)]">جارٍ التحميل...</div>
+  if (checking) return <div className="min-h-[60vh] bg-c-bg px-4 py-10 text-sm text-[rgba(238,246,234,0.6)]">جارٍ التحميل...</div>
 
   if (!canManage) {
     return (
-      <div className="min-h-[60vh] bg-[#00132e] px-4 py-10 text-center text-[#eef3fb]">
+      <div className="min-h-[60vh] bg-c-bg px-4 py-10 text-center text-c-ink">
         <p className="font-display text-xl font-bold">الصفحة دي لصاحب المحل أو المدير</p>
-        <Link to={`/s/${shop.id}/barista`} className="mt-4 inline-block rounded-full bg-[#fc7c01] px-4 py-2 text-sm font-bold text-white">رجوع للطلبات</Link>
+        <Link to={`/s/${shop.id}/barista`} className="mt-4 inline-block rounded-full bg-c-accent px-4 py-2 text-sm font-bold text-white">رجوع للطلبات</Link>
       </div>
     )
   }
 
-  const field = 'w-full rounded-xl border border-[rgba(255,255,255,0.15)] bg-white/[0.045] px-3 py-2.5 text-[16px] text-[#eef3fb] outline-none focus:border-[#fc7c01] md:text-sm'
+  const field = 'w-full rounded-xl border border-[rgba(255,255,255,0.15)] bg-white/[0.045] px-3 py-2.5 text-[16px] text-c-ink outline-none focus:border-c-accent md:text-sm'
   const label = 'mb-1 block text-xs font-bold text-[rgba(238,246,234,0.7)]'
 
   return (
@@ -168,13 +168,13 @@ export default function ShopIdentityPage() {
           }
         />
 
-        {error && <p className="mb-3 rounded-xl bg-[#fdecec] px-4 py-3 text-sm text-[#9b2c2c]">{error}</p>}
-        {notice && <p className="mb-3 rounded-xl bg-[rgba(255,255,255,0.06)] px-4 py-3 text-sm text-[#fc7c01]">{notice}</p>}
+        {error && <p className="mb-3 rounded-xl bg-c-ink px-4 py-3 text-sm text-c-danger">{error}</p>}
+        {notice && <p className="mb-3 rounded-xl bg-[rgba(255,255,255,0.06)] px-4 py-3 text-sm text-c-accent">{notice}</p>}
 
         {form && (
           <form onSubmit={(e) => void handleSave(e)} className="grid gap-4 pb-24">
             <section className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-              <h2 className="text-sm font-extrabold text-[#eef3fb]">الاسم</h2>
+              <h2 className="text-sm font-extrabold text-c-ink">الاسم</h2>
               <div>
                 <label className={label} htmlFor="name-ar">اسم المحل</label>
                 <input id="name-ar" className={field} value={form.name_ar} onChange={(e) => set('name_ar', e.target.value)} required />
@@ -186,7 +186,7 @@ export default function ShopIdentityPage() {
             </section>
 
             <section className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-              <h2 className="text-sm font-extrabold text-[#eef3fb]">التليفون والواتساب</h2>
+              <h2 className="text-sm font-extrabold text-c-ink">التليفون والواتساب</h2>
               <div>
                 <label className={label} htmlFor="phone">التليفون</label>
                 <input id="phone" dir="ltr" inputMode="tel" className={field} value={form.phone} onChange={(e) => set('phone', e.target.value)} required />
@@ -202,7 +202,7 @@ export default function ShopIdentityPage() {
             </section>
 
             <section className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-              <h2 className="text-sm font-extrabold text-[#eef3fb]">العنوان</h2>
+              <h2 className="text-sm font-extrabold text-c-ink">العنوان</h2>
               <div>
                 <label className={label} htmlFor="address-ar">العنوان اللي العميل يشوفه</label>
                 <input id="address-ar" className={field} value={form.address_ar} onChange={(e) => set('address_ar', e.target.value)} />
@@ -215,8 +215,8 @@ export default function ShopIdentityPage() {
 
             <section className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-[#eef3fb]">الفروع</h2>
-                <button type="button" onClick={addBranch} className="inline-flex items-center gap-1 rounded-full border border-[#fc7c01]/40 px-3 py-1.5 text-xs font-bold text-[#fc7c01]">
+                <h2 className="text-sm font-extrabold text-c-ink">الفروع</h2>
+                <button type="button" onClick={addBranch} className="inline-flex items-center gap-1 rounded-full border border-c-accent/40 px-3 py-1.5 text-xs font-bold text-c-accent">
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   فرع
                 </button>
@@ -226,7 +226,7 @@ export default function ShopIdentityPage() {
                 <div key={index} className="grid gap-2 rounded-xl border border-white/[0.08] p-3 sm:grid-cols-[1fr_1.4fr_auto]">
                   <input aria-label={`اسم الفرع ${index + 1}`} placeholder="اسم الفرع" className={field} value={branch.name} onChange={(e) => setBranch(index, 'name', e.target.value)} />
                   <input aria-label={`عنوان الفرع ${index + 1}`} placeholder="العنوان" className={field} value={branch.address} onChange={(e) => setBranch(index, 'address', e.target.value)} />
-                  <button type="button" onClick={() => removeBranch(index)} aria-label={`مسح الفرع ${index + 1}`} className="flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-[#f3d6d6] text-[#9b2c2c]">
+                  <button type="button" onClick={() => removeBranch(index)} aria-label={`مسح الفرع ${index + 1}`} className="flex h-10 w-10 items-center justify-center justify-self-start rounded-full border border-c-ink-soft text-c-danger">
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
@@ -234,7 +234,7 @@ export default function ShopIdentityPage() {
             </section>
 
             <section className="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-              <h2 className="text-sm font-extrabold text-[#eef3fb]">صورة الغلاف</h2>
+              <h2 className="text-sm font-extrabold text-c-ink">صورة الغلاف</h2>
               <div>
                 <label className={label} htmlFor="cover">لينك الصورة (https)</label>
                 <input id="cover" dir="ltr" className={field} value={form.cover_url ?? ''} onChange={(e) => set('cover_url', e.target.value)} placeholder="https://…" />
@@ -242,8 +242,8 @@ export default function ShopIdentityPage() {
               {form.cover_url && <img src={form.cover_url} alt="غلاف المحل" className="h-32 w-full rounded-xl object-cover" />}
             </section>
 
-            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#00132e]/95 px-4 py-3 backdrop-blur">
-              <button type="submit" disabled={saving} className="mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-[#fc7c01] px-4 py-3 text-base font-bold text-white disabled:opacity-60">
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-c-bg/95 px-4 py-3 backdrop-blur">
+              <button type="submit" disabled={saving} className="mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-c-accent px-4 py-3 text-base font-bold text-white disabled:opacity-60">
                 <Save className="h-4 w-4" aria-hidden="true" />
                 {saving ? 'بيحفظ…' : 'حفظ بيانات المحل'}
               </button>

@@ -81,7 +81,7 @@ export default function AdminPricePage() {
       <Message>
         <ShieldAlert className="mx-auto mb-3 h-8 w-8 text-[#c5683e]" aria-hidden="true" />
         <p>هذا القسم مخصص لحسابات الإدارة فقط</p>
-        <Link to={p('barista')} className="mt-4 inline-flex rounded-full bg-[#001a3d] px-4 py-2 font-bold text-white">
+        <Link to={p('barista')} className="mt-4 inline-flex rounded-full bg-c-bg-deep px-4 py-2 font-bold text-white">
           العودة للوحة الطلبات
         </Link>
       </Message>
@@ -97,17 +97,17 @@ export default function AdminPricePage() {
   })
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#fbfaf6] text-[#0b1b33]">
+    <div dir="rtl" className="min-h-screen bg-c-ink text-c-bg-deep">
       <StaffNav admin />
 
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
         <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_220px]">
-          <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-[#e3e6ee] bg-white px-4 shadow-sm">
-            <Search className="h-4 w-4 text-[#001a3d]" aria-hidden="true" />
+          <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-c-ink-soft bg-white px-4 shadow-sm">
+            <Search className="h-4 w-4 text-c-bg-deep" aria-hidden="true" />
             <span className="sr-only">البحث عن منتج</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم المنتج" className="min-w-0 flex-1 bg-transparent text-[16px] md:text-sm outline-none placeholder:text-[#a0a69e]" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم المنتج" className="min-w-0 flex-1 bg-transparent text-[16px] md:text-sm outline-none placeholder:text-c-ink-faint" />
           </label>
-          <label className="flex min-h-12 items-center rounded-2xl border border-[#e3e6ee] bg-white px-4 shadow-sm">
+          <label className="flex min-h-12 items-center rounded-2xl border border-c-ink-soft bg-white px-4 shadow-sm">
             <span className="sr-only">تصفية حسب الفئة</span>
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="w-full bg-transparent text-[16px] md:text-sm font-bold outline-none">
               <option value="all">كل الفئات</option>
@@ -116,8 +116,8 @@ export default function AdminPricePage() {
           </label>
         </div>
 
-        {error && <div className="mb-4 rounded-2xl bg-[#fff0e7] px-4 py-3 text-sm font-bold text-[#c5683e]">{error}</div>}
-        {filteredProducts.length === 0 && <p className="py-12 text-center text-sm text-[#7c847b]">لا توجد منتجات مطابقة</p>}
+        {error && <div className="mb-4 rounded-2xl bg-c-ink px-4 py-3 text-sm font-bold text-[#c5683e]">{error}</div>}
+        {filteredProducts.length === 0 && <p className="py-12 text-center text-sm text-c-ink-faint">لا توجد منتجات مطابقة</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filteredProducts.map((entry) => (
             <PriceCard key={entry.product_id} entry={entry} onUpdated={(updated) => setRows((current) => current.map((row) => row.product_id === updated.product_id && row.size === updated.size ? updated : row))} />
@@ -130,7 +130,7 @@ export default function AdminPricePage() {
 
 function PriceCard({ entry, onUpdated }: { entry: CatalogProduct; onUpdated: (row: CatalogRow) => void }) {
   return (
-    <article className="rounded-[22px] border border-[#e4e7ef] bg-white p-4 shadow-[0_8px_24px_rgba(56,44,24,0.05)]">
+    <article className="rounded-[22px] border border-c-ink-soft bg-white p-4 shadow-[0_8px_24px_rgba(56,44,24,0.05)]">
       <p className="mb-1 text-[11px] font-bold text-[#a86028]">{entry.category_name}{entry.subcategory_name ? ` · ${entry.subcategory_name}` : ''}</p>
       <h2 className="mb-4 text-base font-bold">{entry.product_name}</h2>
       <div className="space-y-2">
@@ -173,11 +173,11 @@ function PriceRow({ row, onUpdated }: { row: CatalogRow; onUpdated: (row: Catalo
 
   return (
     <div>
-    <div className="flex items-center gap-2 rounded-2xl bg-[#faf8f3] p-2">
-      <span className="w-16 shrink-0 text-sm font-bold text-[#5b6b80]">{row.size}</span>
-      <input type="number" min="0.01" step="0.01" inputMode="decimal" value={draft} onChange={(event) => { setDraft(event.target.value); setSaved(false) }} aria-label={`سعر ${row.product_name} حجم ${row.size}`} className="min-w-0 flex-1 rounded-xl border border-[#e6dfd3] bg-white px-3 py-2 text-center font-bold outline-none focus:border-[#001a3d]" />
-      <span className="shrink-0 text-xs text-[#7c847b]">جنيه</span>
-      <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-[#001a3d] text-white disabled:opacity-50" aria-label={`حفظ سعر ${row.product_name} حجم ${row.size}`}>
+    <div className="flex items-center gap-2 rounded-2xl bg-c-ink p-2">
+      <span className="w-16 shrink-0 text-sm font-bold text-c-ink-faint">{row.size}</span>
+      <input type="number" min="0.01" step="0.01" inputMode="decimal" value={draft} onChange={(event) => { setDraft(event.target.value); setSaved(false) }} aria-label={`سعر ${row.product_name} حجم ${row.size}`} className="min-w-0 flex-1 rounded-xl border border-c-ink-soft bg-white px-3 py-2 text-center font-bold outline-none focus:border-c-bg-deep" />
+      <span className="shrink-0 text-xs text-c-ink-faint">جنيه</span>
+      <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-c-bg-deep text-white disabled:opacity-50" aria-label={`حفظ سعر ${row.product_name} حجم ${row.size}`}>
         {saved ? <Check className="h-4 w-4" aria-hidden="true" /> : saving ? <span className="text-xs">...</span> : <span className="text-xs font-bold">حفظ</span>}
       </button>
     </div>
@@ -187,5 +187,5 @@ function PriceRow({ row, onUpdated }: { row: CatalogRow; onUpdated: (row: Catalo
 }
 
 function Message({ children }: { children: ReactNode }) {
-  return <div dir="rtl" className="flex min-h-screen flex-col items-center justify-center bg-[#fbfaf6] px-6 text-center text-[#5b6b80]">{children}</div>
+  return <div dir="rtl" className="flex min-h-screen flex-col items-center justify-center bg-c-ink px-6 text-center text-c-ink-faint">{children}</div>
 }
