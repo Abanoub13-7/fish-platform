@@ -4,7 +4,7 @@ import { RefreshCw, Trash2, UserPlus } from 'lucide-react'
 import { getBaristaSession } from '../lib/baristaAuth'
 import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
-import { friendlyStaffError, shopAccess, staffAdd, staffList, staffRemove, staffSetRole, type ShopRole, type StaffMember } from '../lib/staff'
+import { cancelStaffInvite, friendlyStaffError, shopAccess, shopStaffInvites, staffAdd, staffList, staffRemove, staffSetRole, type ShopRole, type StaffMember } from '../lib/staff'
 import { useShop } from '../context/ShopContext'
 import StaffNav from '../components/StaffNav'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader } from '../components/console'
@@ -24,6 +24,7 @@ export default function StaffPage() {
   const [role, setRole] = useState<ShopRole | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [members, setMembers] = useState<StaffMember[]>([])
+  const [invites, setInvites] = useState<{ id: string; email: string; role: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -41,6 +42,7 @@ export default function StaffPage() {
       setMembers(rows)
       setError(null)
       copy.save({ members: rows, role, canManage: true })
+      setInvites(await shopStaffInvites(shop.id).catch(() => []))
     } catch (err) {
       // The last team this phone saw, with the time it was read.
       const saved = copy.restore()
@@ -97,8 +99,9 @@ export default function StaffPage() {
     try {
       await staffAdd(shop.id, email.trim(), newRole)
       setEmail('')
-      setNotice('اتضاف. لو الإيميل مالوش حساب، الحساب لازم يتعمل الأول.')
+      setNotice('اتبعتتله دعوة. الدور مش شغال غير لما يقبلها من حسابه.')
       await refresh()
+      setInvites(await shopStaffInvites(shop.id).catch(() => []))
     } catch (err) {
       setError(friendlyStaffError(err, 'تعذر إضافة الشخص'))
     } finally {
@@ -179,6 +182,28 @@ export default function StaffPage() {
       {notice && <p className="mb-3 rounded-xl bg-[rgba(255,255,255,0.06)] px-4 py-3 text-sm text-c-accent">{notice}</p>}
 
       <ul className="grid gap-2 lg:grid-cols-2">
+        {invites.length > 0 && (
+          <li className="rounded-2xl border border-dashed border-c-accent/40 bg-c-accent/[0.06] px-4 py-3">
+            <p className="text-[12px] font-extrabold text-c-accent-ink">دعوات مستنية رد</p>
+            <ul className="mt-1.5 space-y-1">
+              {invites.map((invite) => (
+                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-c-ink-soft">
+                  <span dir="ltr" className="font-bold">{invite.email}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-c-ink-muted">{invite.role === 'owner' ? 'صاحب المحل' : invite.role === 'admin' ? 'مدير' : 'باريستا'}</span>
+                    <button
+                      type="button"
+                      onClick={async () => { await cancelStaffInvite(shop.id, invite.id).catch(() => undefined); setInvites(await shopStaffInvites(shop.id).catch(() => [])) }}
+                      className="rounded-lg border border-c-danger/40 px-2 py-0.5 text-[11px] font-extrabold text-c-danger-ink"
+                    >
+                      الغ الدعوة
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        )}
         {members.map((member) => (
           <li key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-c-ink-soft bg-white/[0.045] px-4 py-3">
             <div className="min-w-0">

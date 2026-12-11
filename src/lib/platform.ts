@@ -686,6 +686,7 @@ export interface SubscriptionPlan {
   features_ar?: string[] | null
   /** The features and numbers this plan grants. 0 on a limit means "no cap from the plan". */
   entitlements?: PlanEntitlements | null
+  grace_days?: number
   sort_order?: number
   updated_at?: string
   updated_by_email?: string | null
@@ -956,6 +957,7 @@ export async function saveSubscriptionPlan(plan: {
   orders_enabled?: boolean
   /** The switches and numbers this plan grants. Left out keeps what the row has. */
   entitlements?: PlanEntitlements | null
+  grace_days?: number
 }): Promise<void> {
   const { error } = await backend.call('platform_save_subscription_plan', {
     p_code: plan.code,
@@ -969,6 +971,7 @@ export async function saveSubscriptionPlan(plan: {
     p_features_ar: plan.features_ar ?? null,
     p_orders_enabled: plan.orders_enabled !== false,
     p_entitlements: plan.entitlements ?? null,
+    p_grace_days: plan.grace_days ?? 1,
   })
   if (error) throw new Error(error.message)
 }

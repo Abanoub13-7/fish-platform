@@ -76,6 +76,7 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
           max_tables: Math.max(0, Number(editing.maxTables) || 0),
           max_staff: Math.max(0, Number(editing.maxStaff) || 0),
         },
+        grace_days: Math.max(0, Number(editing.graceDays) || 0),
         sort_order: Number(editing.order) || 0,
         features_ar: editing.features.split('\n').map((line) => line.trim()).filter(Boolean),
       })
@@ -237,6 +238,10 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
             <label className="block">
               <span className={LABEL}>أقصى عدد طاولات (0 = من غير حد من الباقة)</span>
               <input className={FIELD} dir="ltr" inputMode="numeric" value={editing.maxTables} onChange={(e) => setEditing({ ...editing, maxTables: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className={LABEL}>أيام السماح بعد آخر يوم (الافتراضي يوم)</span>
+              <input className={FIELD} dir="ltr" inputMode="numeric" value={editing.graceDays} onChange={(e) => setEditing({ ...editing, graceDays: e.target.value })} />
             </label>
             <label className="block">
               <span className={LABEL}>أقصى عدد حسابات موظفين مع صاحب المحل (0 = من غير حد)</span>
@@ -450,12 +455,13 @@ interface Draft {
   overview: boolean
   maxTables: string
   maxStaff: string
+  graceDays: string
   offered: boolean
   order: string
 }
 
 function blank(): Draft {
-  return { original: false, code: '', name: '', months: '1', price: '', listPrice: '', note: '', features: '', orders: true, overview: true, maxTables: '0', maxStaff: '0', offered: true, order: '0' }
+  return { original: false, code: '', name: '', months: '1', price: '', listPrice: '', note: '', features: '', orders: true, overview: true, maxTables: '0', maxStaff: '0', graceDays: '1', offered: true, order: '0' }
 }
 
 function toDraft(plan: SubscriptionPlan): Draft {
@@ -472,6 +478,7 @@ function toDraft(plan: SubscriptionPlan): Draft {
     overview: plan.entitlements?.overview !== false,
     maxTables: String(plan.entitlements?.max_tables ?? 0),
     maxStaff: String(plan.entitlements?.max_staff ?? 0),
+    graceDays: String(plan.grace_days ?? 1),
     offered: plan.is_active !== false,
     order: String(plan.sort_order ?? 0),
   }

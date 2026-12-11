@@ -101,6 +101,11 @@ const ORDER_LAYER = new Set([
   'shop_request_subscription',
   'shop_plan_quote',
   'shop_entitlements',
+  'my_staff_invites',
+  'staff_accept_invite',
+  'staff_decline_invite',
+  'staff_invites',
+  'staff_cancel_invite',
   'shop_billing_overview',
   'get_shop_billing',
   'platform_save_payment_channel',
@@ -288,6 +293,15 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code }
     case 'shop_entitlements':
       return { shop_id: p.p_shop_id }
+    case 'my_staff_invites':
+      return {}
+    case 'staff_accept_invite':
+    case 'staff_decline_invite':
+      return { invite_id: p.p_invite_id }
+    case 'staff_invites':
+      return { shop_id: p.p_shop_id }
+    case 'staff_cancel_invite':
+      return { shop_id: p.p_shop_id, invite_id: p.p_invite_id }
     case 'shop_request_subscription':
       return { shop_id: p.p_shop_id, plan_code: p.p_plan_code, method: p.p_method, reference: p.p_reference, note: p.p_note, proof_path: p.p_proof_path }
     case 'shop_cancel_subscription_request':
@@ -388,7 +402,7 @@ function orderParams(fn: string, params: Record<string, unknown>): Record<string
     case 'get_menu_addon_rules':
       return { slug: p.p_slug }
     case 'get_menu_addon_rules_admin':
-      return { slug: p.p_shop_id }
+      return { slug: p.p_shop_id, admin: true }
     case 'admin_table_count_preview':
       return { shop_id: p.p_shop_id, count: p.p_count }
     case 'admin_move_menu_category':

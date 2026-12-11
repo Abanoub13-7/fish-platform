@@ -219,3 +219,28 @@ export async function setMyPassword(password: string): Promise<void> {
     // keep going: the change itself succeeded
   }
 }
+
+/** The invitations waiting on this login, from any shop. */
+export type StaffInvite = { id: string; shop_id: string; shop_name: string; role: string; created_at: string }
+export async function myStaffInvites(): Promise<StaffInvite[]> {
+  const { data, error } = await backend.call('my_staff_invites')
+  if (error) throw new Error(error.message)
+  return ((data as { invites?: StaffInvite[] } | null)?.invites ?? []) as StaffInvite[]
+}
+export async function acceptStaffInvite(inviteId: string): Promise<void> {
+  const { error } = await backend.call('staff_accept_invite', { p_invite_id: inviteId })
+  if (error) throw new Error(error.message)
+}
+export async function declineStaffInvite(inviteId: string): Promise<void> {
+  const { error } = await backend.call('staff_decline_invite', { p_invite_id: inviteId })
+  if (error) throw new Error(error.message)
+}
+export async function shopStaffInvites(shopId: string): Promise<{ id: string; email: string; role: string; created_at: string }[]> {
+  const { data, error } = await backend.call('staff_invites', { p_shop_id: shopId })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as { id: string; email: string; role: string; created_at: string }[]
+}
+export async function cancelStaffInvite(shopId: string, inviteId: string): Promise<void> {
+  const { error } = await backend.call('staff_cancel_invite', { p_shop_id: shopId, p_invite_id: inviteId })
+  if (error) throw new Error(error.message)
+}

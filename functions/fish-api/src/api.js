@@ -251,6 +251,7 @@ async function orderByToken(db, { token }) {
 
 /** What the board reads: the shop's live orders, newest first, each with its dishes. */
 async function listOrdersShop(db, { shop_id, limit, user_id }) {
+  await assertOrdersEnabled(db, String(shop_id ?? ''))
   if (!shop_id) throw new ApiError('shop-required', 'No shop.')
   // The board is staff-only. Without this a guest could read every order of a shop.
   await requireRole(db, shop_id, user_id, null)
@@ -577,33 +578,138 @@ async function staffList(db, { shop_id, user_id }) {
 /** Adds someone who already has an account on the platform; it never makes a login. */
 async function staffAdd(db, { shop_id, email, role, user_id }) {
   await requireRole(db, shop_id, user_id, MANAGE_ROLES)
-  if (!email) throw new ApiError('email-required', 'No email.')
-  if (!['owner', 'admin', 'barista'].includes(role)) throw new ApiError('bad-role', 'Unknown role.')
+  if (!email) throw new ApiError('email-required', 'اكتب بريد الشخص.')
+  if (!['owner', 'admin', 'barista'].includes(role)) throw new ApiError('bad-role', 'الدور مش معروف.')
   const found = await db.usersByEmail(String(email).trim())
   const user = found[0]
-  if (!user) throw new ApiError('user-not-found', 'No account with that email.')
+  if (!user) throw new ApiError('user-not-found', 'مفيش حساب بالبريد ده. لازم يعمل حساب الأول.')
   const existing = await db.list('staff', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
     { method: 'equal', attribute: 'user_id', values: [user.$id] },
   ])
-  if (existing[0]) throw new ApiError('already-staff', 'Already a member of this shop.')
+  if (existing[0]) throw new ApiError('already-staff', 'الشخص ده عضو في المحل بالفعل.')
+  const pending = await db.list('staff_invites', [
+    { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+    { method: 'equal', attribute: 'email', values: [String(user.email ?? email).trim()] },
+    { method: 'equal', attribute: 'status', values: ['pending'] },
+    { method: 'limit', values: [1] },
+  ])
+  if (pending[0]) throw new ApiError('already-invited', 'فيه دعوة مستنية منه بالفعل.')
   const entitlements = await shopEntitlements(db, shop_id)
   if (entitlements.max_staff > 0) {
-    const current = await db.list('staff', [
-      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
-      { method: 'limit', values: [200] },
+    const [current, waiting] = await Promise.all([
+      db.list('staff', [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }, { method: 'limit', values: [200] }]),
+      db.list('staff_invites', [
+        { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+        { method: 'equal', attribute: 'status', values: ['pending'] },
+        { method: 'limit', values: [200] },
+      ]),
     ])
-    if (current.length >= entitlements.max_staff) {
+    if (current.length + waiting.length >= entitlements.max_staff) {
       throw new ApiError('staff_limit', `staff_limit:${entitlements.max_staff}`)
     }
   }
-  await db.create('staff', `staff_${shop_id}_${user.$id}`.slice(0, 36), {
-    shop_id,
-    user_id: user.$id,
-    role,
+  await db.create('staff_invites', newId(), {
+    shop_id: String(shop_id),
+    email: String(user.email ?? email).trim(),
+    role: String(role),
+    token: newId(),
+    status: 'pending',
+    invited_by: String(user_id),
     created_at: nowIso(),
+    accepted_at: null,
+    user_id: String(user.$id),
   })
-  return { added: user.$id }
+  return { invited: user.$id, email: String(user.email ?? email), role, status: 'pending' }
+}
+
+async function staffInvites(db, { shop_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const rows = await db.list('staff_invites', [
+    { method: 'equal', attribute: 'shop_id', values: [String(shop_id)] },
+    { method: 'equal', attribute: 'status', values: ['pending'] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [100] },
+  ])
+  return rows.map((row) => ({
+    id: String(row.$id ?? row.id), email: String(row.email ?? ''), role: String(row.role ?? ''),
+    created_at: String(row.created_at ?? ''),
+  }))
+}
+
+async function staffCancelInvite(db, { shop_id, invite_id, user_id }) {
+  await requireRole(db, shop_id, user_id, MANAGE_ROLES)
+  const row = await db.get('staff_invites', String(invite_id ?? ''))
+  if (!row || String(row.shop_id) !== String(shop_id) || String(row.status) !== 'pending') {
+    throw new ApiError('not-found', 'الدعوة مش موجودة.')
+  }
+  await db.update('staff_invites', String(row.$id ?? row.id), { status: 'canceled' })
+  return { canceled: String(invite_id) }
+}
+
+async function myStaffInvites(db, { user_id }) {
+  if (!user_id) throw new ApiError('unauthorized', 'سجّل دخول الأول.')
+  const me = await db.userById(user_id)
+  const email = String(me?.email ?? '').trim().toLowerCase()
+  if (!email) return { invites: [] }
+  const rows = await db.list('staff_invites', [
+    { method: 'equal', attribute: 'status', values: ['pending'] },
+    { method: 'orderDesc', attribute: 'created_at' },
+    { method: 'limit', values: [50] },
+  ])
+  const mine = rows.filter((row) => String(row.email ?? '').trim().toLowerCase() === email)
+  const shops = await db.list('shops', [{ method: 'limit', values: [500] }])
+  const nameOf = new Map(shops.map((shop) => [String(shop.$id ?? shop.id), String(shop.name_ar ?? '')]))
+  return {
+    invites: mine.map((row) => ({
+      id: String(row.$id ?? row.id), shop_id: String(row.shop_id ?? ''),
+      shop_name: nameOf.get(String(row.shop_id ?? '')) ?? '', role: String(row.role ?? ''),
+      created_at: String(row.created_at ?? ''),
+    })),
+  }
+}
+
+async function staffAcceptInvite(db, { invite_id, user_id }) {
+  if (!user_id) throw new ApiError('unauthorized', 'سجّل دخول الأول.')
+  const row = await db.get('staff_invites', String(invite_id ?? ''))
+  if (!row || String(row.status) !== 'pending') throw new ApiError('not-found', 'الدعوة مش موجودة أو اتقفلت.')
+  const me = await db.userById(user_id)
+  const email = String(me?.email ?? '').trim().toLowerCase()
+  if (!email || email !== String(row.email ?? '').trim().toLowerCase()) {
+    throw new ApiError('forbidden', 'الدعوة دي مش على حسابك.')
+  }
+  const shopId = String(row.shop_id)
+  const entitlements = await shopEntitlements(db, shopId)
+  if (entitlements.max_staff > 0) {
+    const current = await db.list('staff', [
+      { method: 'equal', attribute: 'shop_id', values: [shopId] },
+      { method: 'limit', values: [200] },
+    ])
+    if (current.length >= entitlements.max_staff) throw new ApiError('staff_limit', `staff_limit:${entitlements.max_staff}`)
+  }
+  const already = await db.list('staff', [
+    { method: 'equal', attribute: 'shop_id', values: [shopId] },
+    { method: 'equal', attribute: 'user_id', values: [user_id] },
+  ])
+  if (!already[0]) {
+    await db.create('staff', `staff_${shopId}_${user_id}`.slice(0, 36), {
+      shop_id: shopId, user_id, role: String(row.role ?? 'barista'), created_at: nowIso(),
+    })
+  }
+  await db.update('staff_invites', String(row.$id ?? row.id), { status: 'accepted', accepted_at: nowIso(), user_id })
+  return { accepted: String(invite_id), shop_id: shopId, role: String(row.role ?? '') }
+}
+
+async function staffDeclineInvite(db, { invite_id, user_id }) {
+  if (!user_id) throw new ApiError('unauthorized', 'سجّل دخول الأول.')
+  const row = await db.get('staff_invites', String(invite_id ?? ''))
+  if (!row || String(row.status) !== 'pending') throw new ApiError('not-found', 'الدعوة مش موجودة أو اتقفلت.')
+  const me = await db.userById(user_id)
+  if (String(me?.email ?? '').trim().toLowerCase() !== String(row.email ?? '').trim().toLowerCase()) {
+    throw new ApiError('forbidden', 'الدعوة دي مش على حسابك.')
+  }
+  await db.update('staff_invites', String(row.$id ?? row.id), { status: 'declined', accepted_at: nowIso() })
+  return { declined: String(invite_id) }
 }
 
 async function staffSetRole(db, { shop_id, target_user_id, user_id, role }) {
@@ -614,6 +720,13 @@ async function staffSetRole(db, { shop_id, target_user_id, user_id, role }) {
     { method: 'equal', attribute: 'user_id', values: [target_user_id] },
   ])
   if (!rows[0]) throw new ApiError('not-staff', 'Not a member of this shop.')
+  if (String(rows[0].role) === 'owner' && String(role) !== 'owner') {
+    const owners = await db.list('staff', [
+      { method: 'equal', attribute: 'shop_id', values: [shop_id] },
+      { method: 'equal', attribute: 'role', values: ['owner'] },
+    ])
+    if (owners.length <= 1) throw new ApiError('last-owner', 'ده صاحب المحل الوحيد. عيّن صاحب تاني الأول قبل ما تغيّر دوره.')
+  }
   await db.update('staff', rows[0].$id ?? rows[0].id, { role })
   return { updated: target_user_id, role }
 }
@@ -642,6 +755,7 @@ async function staffRemove(db, { shop_id, target_user_id, user_id }) {
 /** Every order of one trading day, newest first, with its dishes. The overview and the
  *  day report both read this, so the numbers come from the same rows the board shows. */
 async function listOrdersForDay(db, { shop_id, from, to, user_id }) {
+  await assertOrdersEnabled(db, String(shop_id ?? ''))
   await requireRole(db, shop_id, user_id, null)
   const orders = await db.list('orders', [
     { method: 'equal', attribute: 'shop_id', values: [shop_id] },
@@ -735,6 +849,7 @@ async function pushStatus(db, { shop_id, user_id }) {
 /** The archive: the shop's whole history, paged, with the filters the screen offers.
  *  `settled` is the screen's own word for the finished set, not a stored status. */
 async function listOrdersArchive(db, { shop_id, from, to, status, channel, search, limit, offset, user_id }) {
+  await assertOrdersEnabled(db, String(shop_id ?? ''))
   await requireRole(db, shop_id, user_id, null)
   const filters = [{ method: 'equal', attribute: 'shop_id', values: [shop_id] }]
   if (from) filters.push({ method: 'greaterThanEqual', attribute: 'created_at', values: [String(from)] })
@@ -1023,13 +1138,31 @@ function planEntitlements(plan) {
 
 /** What this shop is entitled to today. A shop with no plan row keeps everything:
  *  a missing subscription is not a downgrade. */
+/** How long a paid plan keeps working after its due day. The plan carries the number;
+ *  a row without one gets a day, which is the rule the owner set. What happens after the
+ *  grace is a decision he has not made yet, so nothing here changes it. */
+function graceWindow(sub, plan) {
+  const grace = Math.max(0, Math.round(num(plan?.grace_days ?? sub?.grace_days ?? 1)))
+  const dueOn = dayOnly(sub?.due_on)
+  if (!dueOn) return { grace_days: grace, due_on: null, grace_ends_on: null, in_grace: false, past_grace: false }
+  const ends = new Date(`${dueOn}T00:00:00Z`)
+  ends.setUTCDate(ends.getUTCDate() + grace)
+  const endsOn = ends.toISOString().slice(0, 10)
+  const today = tradingDate()
+  return {
+    grace_days: grace, due_on: dueOn, grace_ends_on: endsOn,
+    in_grace: today > dueOn && today <= endsOn,
+    past_grace: today > endsOn,
+  }
+}
+
 async function shopEntitlements(db, shopId) {
   const sub = await db.get('shop_subscriptions', String(shopId ?? ''))
   const code = sub?.plan_code ? String(sub.plan_code) : ''
-  if (!code) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: null, plan_name_ar: null }
+  if (!code) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: null, plan_name_ar: null, ...graceWindow(sub, null) }
   const plan = await db.get('subscription_plans', code)
-  if (!plan) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: code, plan_name_ar: null }
-  return { ...planEntitlements(plan), plan_code: code, plan_name_ar: String(plan.name_ar ?? '') }
+  if (!plan) return { ...ENTITLEMENT_DEFAULTS.paid, plan_code: code, plan_name_ar: null, ...graceWindow(sub, null) }
+  return { ...planEntitlements(plan), plan_code: code, plan_name_ar: String(plan.name_ar ?? ''), ...graceWindow(sub, plan) }
 }
 
 async function shopEntitlementsView(db, { shop_id, p_shop_id, user_id }) {
@@ -1072,10 +1205,11 @@ async function platformPlans(db, { user_id }) {
     // A menu-only plan sells nothing: the menu is a window, and the server refuses orders.
     orders_enabled: row.orders_enabled !== false,
     entitlements: planEntitlements(row),
+    grace_days: Math.max(0, Math.round(num(row.grace_days ?? 1))),
   }))
 }
 
-async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, orders_enabled, entitlements, user_id }) {
+async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list_price_egp, offer_note_ar, features_ar, is_active, sort_order, orders_enabled, entitlements, grace_days, user_id }) {
   await requirePlatformAdmin(db, user_id)
   const key = String(code ?? '').trim()
   if (!key) throw new ApiError('plan-code-required', 'الباقة محتاجة كود.')
@@ -1090,6 +1224,7 @@ async function saveSubscriptionPlan(db, { code, name_ar, months, price_egp, list
     is_active: is_active === undefined ? true : Boolean(is_active),
     sort_order: Math.floor(num(sort_order ?? 0)),
     orders_enabled: orders_enabled === undefined ? true : orders_enabled !== false,
+    grace_days: grace_days === undefined || grace_days === null ? 1 : Math.max(0, Math.round(num(grace_days))),
     entitlements: entitlements && typeof entitlements === 'object'
       ? JSON.stringify({
         orders: entitlements.orders !== false,
@@ -2694,8 +2829,9 @@ async function setAddonEnglish(db, { id, name_en, shop_id, user_id }) {
 }
 
 /** The menu's read: the two shop rules and the per-product rows, by slug. Public. */
-async function menuAddonRules(db, { slug }) {
+async function menuAddonRules(db, { slug, admin, user_id }) {
   const shopId = String(slug ?? '')
+  if (admin) await requireRole(db, shopId, user_id, MANAGE_ROLES)
   const settings = addonSettingsOf(await addonSettingsRow(db, shopId))
   const rows = await productAddonRows(db, shopId)
   return { blocked_sizes: settings.blocked_sizes, products_off: settings.products_off, rules: rows.map(productAddonRow) }
@@ -3328,7 +3464,24 @@ async function logSignIn(db, { p_user_agent, user_id }) {
 /** A sign-in that was refused. Only the address is kept, never the password. */
 async function logSignInFailed(db, { p_email, p_user_agent }) {
   const email = String(p_email ?? '').trim().slice(0, 200)
-  if (!email) return { logged: false }
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { logged: false }
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const [recent, hour] = await Promise.all([
+    db.list('security_alerts', [
+      { method: 'equal', attribute: 'kind', values: ['sign_in_failed'] },
+      { method: 'equal', attribute: 'email', values: [email] },
+      { method: 'greaterThanEqual', attribute: 'created_at', values: [since] },
+      { method: 'limit', values: [1] },
+    ]),
+    db.list('security_alerts', [
+      { method: 'equal', attribute: 'kind', values: ['sign_in_failed'] },
+      { method: 'greaterThanEqual', attribute: 'created_at', values: [hourAgo] },
+      { method: 'limit', values: [200] },
+    ]),
+  ])
+  if (recent.length) return { logged: false, reason: 'recent' }
+  if (hour.length >= 50) return { logged: false, reason: 'cap' }
   await writeAlert(db, {
     kind: 'sign_in_failed',
     severity: 'warning',
@@ -3697,6 +3850,11 @@ const HANDLERS = {
   my_shops: myShops,
   staff_list: staffList,
   staff_add: staffAdd,
+  staff_invites: staffInvites,
+  staff_cancel_invite: staffCancelInvite,
+  my_staff_invites: myStaffInvites,
+  staff_accept_invite: staffAcceptInvite,
+  staff_decline_invite: staffDeclineInvite,
   staff_set_role: staffSetRole,
   staff_remove: staffRemove,
   list_orders_for_day_shop: listOrdersForDay,

@@ -5,7 +5,7 @@ import ThemeToggle from './ThemeToggle'
 import DeviceAlertsButton from './DeviceAlertsButton'
 import { signOutBarista } from '../lib/baristaAuth'
 import { amIPlatformAdmin } from '../lib/staff'
-import { useShopLogo, useShopPath, useShopIfReady, useShopSubscription, useStoreConfig } from '../context/ShopContext'
+import { useShopLogo, useShopOrdersEnabled, useShopPath, useShopIfReady, useShopSubscription, useStoreConfig } from '../context/ShopContext'
 import ShopMark from './ShopMark'
 import { addDays, cairoToday, dayMonth, duePhase, shopBilling, type ShopBilling } from '../lib/platform'
 import type { ShopRole } from '../lib/staff'
@@ -78,6 +78,7 @@ export default function StaffNav({ admin, role }: Props) {
   // A platform admin opens every shop as if it were its manager; a shop login sees
   // the manager sections only with the role it holds inside that shop.
   const manager = role === 'owner' || role === 'admin' || Boolean(admin && !role) || platformAdmin
+  const ordersEnabled = useShopOrdersEnabled()
 
   useEffect(() => {
     let cancelled = false
@@ -93,7 +94,9 @@ export default function StaffNav({ admin, role }: Props) {
   // section, and the menu settings. Everything else is a page inside «لوحة التحكم», and
   // that tab lights up for every page of the section.
   const sections: { to: string; label: string; icon?: typeof ReceiptText; show: boolean; also?: string[] }[] = [
-    { to: p('barista'), label: 'الطلبات', icon: ReceiptText, show: true },
+    // A plan with no orders has no orders to board: the tab goes, and the pages behind it
+    // refuse on the server, so hiding it is a courtesy and not the guard.
+    { to: p('barista'), label: 'الطلبات', icon: ReceiptText, show: ordersEnabled },
     {
       to: p('admin/dashboard'),
       label: 'لوحة التحكم',

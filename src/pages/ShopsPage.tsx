@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, LogOut, Store } from 'lucide-react'
 import { getBaristaSession, signOutBarista } from '../lib/baristaAuth'
-import { amIPlatformAdmin, friendlyStaffError, myShops, type MyShop } from '../lib/staff'
+import { acceptStaffInvite, amIPlatformAdmin, declineStaffInvite, friendlyStaffError, myShops, myStaffInvites, type MyShop, type StaffInvite } from '../lib/staff'
 import { shopPath } from '../lib/shopPath'
 import { backend } from '../backend'
 import { BRAND } from '../branding'
@@ -15,6 +15,7 @@ export default function ShopsPage() {
   const [loading, setLoading] = useState(true)
   const [shops, setShops] = useState<MyShop[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [invites, setInvites] = useState<StaffInvite[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -38,6 +39,7 @@ export default function ShopsPage() {
           return
         }
         setShops(list)
+        setInvites(await myStaffInvites().catch(() => []))
       } catch (err) {
         if (!cancelled) setError(friendlyStaffError(err, 'تعذر تحميل محلاتك'))
       } finally {
@@ -48,9 +50,38 @@ export default function ShopsPage() {
     return () => { cancelled = true }
   }, [navigate])
 
+  async function answerInvite(invite: StaffInvite, accept: boolean) {
+    try {
+      if (accept) await acceptStaffInvite(invite.id)
+      else await declineStaffInvite(invite.id)
+      setInvites(await myStaffInvites().catch(() => []))
+      if (accept) setShops(await myShops().catch(() => shops))
+    } catch (err) {
+      setError(friendlyStaffError(err, 'الدعوة ما اتنفذتش. جرّب تاني.'))
+    }
+  }
+
   return (
     <div className="min-h-screen bg-c-ink px-4 py-8 text-c-bg-deep">
       <div className="mx-auto w-full max-w-2xl lg:max-w-4xl">
+        {invites.length > 0 && (
+          <section className="mb-4 rounded-2xl border border-c-accent/40 bg-c-accent/[0.08] px-4 py-3">
+            <p className="text-[13px] font-extrabold text-c-accent-ink">عندك دعوة للانضمام</p>
+            <ul className="mt-2 space-y-2">
+              {invites.map((invite) => (
+                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12px] font-bold text-c-bg-deep">
+                    {invite.shop_name || invite.shop_id} · {invite.role === 'owner' ? 'صاحب المحل' : invite.role === 'admin' ? 'مدير' : 'باريستا'}
+                  </span>
+                  <span className="flex gap-2">
+                    <button type="button" onClick={() => void answerInvite(invite, true)} className="min-h-9 rounded-xl bg-c-accent px-3 text-[12px] font-extrabold text-c-bg">أقبل</button>
+                    <button type="button" onClick={() => void answerInvite(invite, false)} className="min-h-9 rounded-xl border border-c-danger/40 px-3 text-[12px] font-extrabold text-c-danger-ink">أرفض</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={BRAND.logo} alt="fish-menu" className="brand-lockup h-9 w-auto shrink-0" />
