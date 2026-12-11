@@ -47,7 +47,7 @@ export default function Header({
             {/* In English the line above is already the English name, so repeating it here
                 would only eat the room the name needs. In Arabic it stays as the second line. */}
             {lang === 'ar' && storeConfig.nameEn && storeConfig.nameEn !== storeConfig.nameAr && (
-              <p className="truncate text-[10px] leading-tight tracking-wide text-on-brand/70">{storeConfig.nameEn}</p>
+              <p className="truncate text-[10px] leading-tight tracking-wide text-on-brand/85">{storeConfig.nameEn}</p>
             )}
           </div>
         </div>
