@@ -359,7 +359,7 @@ export default function BaristaDashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:[grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
         {columns.map((status) => {
           const inColumn = orders.filter((o) => o.status === status)
           return (
