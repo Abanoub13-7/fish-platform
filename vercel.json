@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/v1/:path*",
+      "destination": "/api/v1-proxy?__p=:path*"
+    },
+    {
       "source": "/((?!assets/|fonts/|images/|sounds/).*)",
       "destination": "/index.html"
     }

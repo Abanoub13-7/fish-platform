@@ -19,7 +19,22 @@ import type { Backend, MfaApi, PushInput, PushSubscriptionRow, Result, Session, 
 import { AuthError } from './types'
 import { tradingDate } from '../lib/tradingDate'
 
-const ENDPOINT = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ?? ''
+/**
+ * The API answers on this site's own domain: `/v1/*` reaches `api/v1-proxy`, which forwards
+ * to Appwrite and rewrites the session cookie so it belongs to this site. That is what lets
+ * an owner stay signed in on a browser that blocks third-party cookies.
+ *
+ * `VITE_APPWRITE_ENDPOINT` still wins when it names another endpoint on purpose (a local
+ * database); the cloud URL is ignored because it is the third-party origin this exists to
+ * avoid, and naming it would put the old problem back without anyone noticing.
+ */
+const CONFIGURED_ENDPOINT = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ?? ''
+const ENDPOINT =
+  CONFIGURED_ENDPOINT && !/cloud\.appwrite\.io/.test(CONFIGURED_ENDPOINT)
+    ? CONFIGURED_ENDPOINT
+    : typeof window !== 'undefined'
+      ? `${window.location.origin}/v1`
+      : CONFIGURED_ENDPOINT
 const PROJECT_ID = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) ?? ''
 const DATABASE_ID = (import.meta.env.VITE_APPWRITE_DATABASE_ID as string | undefined) ?? 'fish'
 

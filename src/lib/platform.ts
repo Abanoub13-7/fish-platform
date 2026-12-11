@@ -487,12 +487,19 @@ export async function deleteShopAsset(url: string | null): Promise<void> {
  * folder a signed-out visitor can read.
  */
 export async function uploadSubscriptionProof(shopId: string, file: File): Promise<string> {
-  const base64 = await readAsBase64(file)
+  // A transfer confirmation is read at arm's length on a phone screen, and a camera photo of
+  // one is several megabytes. The bytes travel inside a function call, so the picture is
+  // shrunk first: 1400 px is still sharp for a receipt, and it keeps the call far below the
+  // size a request is allowed to carry. Anything that is not a picture (a PDF) goes as it is.
+  const picture = file.type.startsWith('image/')
+    ? (await resizeToWebp(file, 1400, 0.85)).file
+    : file
+  const base64 = await readAsBase64(picture)
   const { data, error } = await backend.call('shop_save_receipt', {
     p_shop_id: shopId,
     p_data_base64: base64,
-    p_mime: file.type || 'image/jpeg',
-    p_filename: file.name || 'transfer.jpg',
+    p_mime: picture.type || 'image/jpeg',
+    p_filename: picture.name || 'transfer.jpg',
   })
   if (error) throw new Error(error.message)
   const path = (data as { path?: string } | null)?.path
