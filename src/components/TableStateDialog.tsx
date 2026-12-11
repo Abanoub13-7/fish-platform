@@ -27,7 +27,7 @@ export default function TableStateDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="close-table-title"
-        className="w-full max-w-sm rounded-[22px] bg-white p-4 shadow-xl"
+        className="w-full max-w-sm rounded-[18px] bg-white p-4 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="close-table-title" className="font-display text-lg font-bold text-ink">

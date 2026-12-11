@@ -435,7 +435,7 @@ export default function PlatformSubscriptionsPage() {
             })}
           </div>
 
-          <div className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
+          <div className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
             {shown.map((item) => (
               <ShopRow key={item.shop.id} shop={item.shop} windowDays={windowDays} />
             ))}
@@ -455,13 +455,13 @@ export default function PlatformSubscriptionsPage() {
           delay={140}
         >
           {requests.length === 0 ? (
-            <p className={`${PANEL} !rounded-[20px] text-[12px] leading-6 text-white/50`}>
+            <p className={`${PANEL} !rounded-[18px] text-[12px] leading-6 text-white/50`}>
               مفيش طلبات مستنية. أول ما محل يبعت طلب تجديد أو تغيير باقة، هيظهر هنا بصوره التحويل وكل تفاصيله.
             </p>
           ) : (
             <div className="space-y-2.5">
               {requests.map((request) => (
-                <div key={request.payment_id} className="rounded-[20px] border border-c-accent-soft/30 bg-c-accent-soft/10 p-3.5">
+                <div key={request.payment_id} className="rounded-[18px] border border-c-accent-soft/30 bg-c-accent-soft/10 p-3.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-bold text-white">{request.shop_name}</p>
@@ -533,7 +533,7 @@ export default function PlatformSubscriptionsPage() {
           meta={decided.length > 0 ? `${count(decided.length)}` : undefined}
           delay={190}
         >
-          <div className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
+          <div className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
             {decided.length === 0 && (
               <p className="px-3.5 py-4 text-center text-[12px] text-white/45">مفيش طلبات اتحسمت لحد دلوقتي</p>
             )}

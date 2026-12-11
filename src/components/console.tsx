@@ -110,7 +110,7 @@ export function ConsoleStyle() {
 }
 
 export const CONSOLE_PAGE = 'relative min-h-screen overflow-hidden bg-c-bg px-4 pb-10 pt-5 text-c-ink'
-export const PANEL = 'rounded-[28px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur'
+export const PANEL = 'rounded-[24px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur'
 
 /** The two soft lights behind the content, in the logo's two colours. */
 export function ConsoleGlow() {

@@ -48,7 +48,7 @@ export default function ConfirmOrderDeleteDialog({ displayCode, busy, error, onC
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 px-3 pb-3 sm:items-center sm:pb-0" role="dialog" aria-modal="true" aria-labelledby="confirm-order-delete-title">
-      <div className="w-full max-w-sm rounded-[22px] bg-white p-4 shadow-xl">
+      <div className="w-full max-w-sm rounded-[18px] bg-white p-4 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-clay-500" aria-hidden="true" />

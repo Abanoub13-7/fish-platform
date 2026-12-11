@@ -248,7 +248,7 @@ export default function AdminTablesPage() {
 
         {manager && (
           <>
-            <section className="mt-5 rounded-[22px] border border-white/10 bg-white/[0.045] p-4 shadow-sm">
+            <section className="mt-5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 shadow-sm">
               <label htmlFor="table-count" className="block text-[13px] font-extrabold text-white">عدد الطاولات</label>
               {limit !== null && (
                 <p className="mt-1 text-[11.5px] font-bold text-white/50">الحد الأقصى اللي حددته المنصة {limit} طاولة</p>

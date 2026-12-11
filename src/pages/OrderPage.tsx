@@ -186,7 +186,7 @@ export default function OrderPage() {
         </div>
 
         {(!online || (lastUpdatedAt !== null && clock - lastUpdatedAt > 60000)) && (
-          <div role="status" className="mb-3 flex items-start gap-2 rounded-[16px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] font-bold leading-5 text-amber-900">
+          <div role="status" className="mb-3 flex items-start gap-2 rounded-[14px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] font-bold leading-5 text-amber-900">
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
               {online
@@ -346,7 +346,7 @@ export default function OrderPage() {
         {shopPhone && channel === 'delivery' && (
           <a
             href={`tel:${shopPhone.replace(/[^\d+]/g, '')}`}
-            className="flex items-center justify-between gap-3 rounded-[20px] border border-brand-89 bg-white px-4 py-3 shadow-sm active:scale-[0.99]"
+            className="flex items-center justify-between gap-3 rounded-[18px] border border-brand-89 bg-white px-4 py-3 shadow-sm active:scale-[0.99]"
           >
             <span className="flex items-center gap-2.5 text-brand-strong">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-96">
@@ -385,7 +385,7 @@ export default function OrderPage() {
 function CenteredMessage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-97 px-5 py-16">
-      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[20px] border border-line bg-white px-5 py-6 text-center text-[13.5px] leading-relaxed text-ink shadow-[0_8px_24px_rgba(16,44,110,0.06)]">
+      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[18px] border border-line bg-white px-5 py-6 text-center text-[13.5px] leading-relaxed text-ink shadow-[0_8px_24px_rgba(16,44,110,0.06)]">
         {children}
       </div>
     </div>

@@ -62,7 +62,7 @@ export default function CartDrawer({ onClose, tableSession }: CartDrawerProps) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('cartReview')} className="fixed inset-0 z-40 flex flex-col justify-end bg-ink/45 sm:items-center sm:justify-center sm:p-6">
-      <div className="flex max-h-[88dvh] w-full flex-col rounded-t-[26px] bg-paper pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-w-md sm:rounded-[26px] sm:pb-0">
+      <div className="flex max-h-[88dvh] w-full flex-col rounded-t-[26px] bg-paper pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-w-md sm:rounded-[24px] sm:pb-0">
         <div className="flex items-center justify-between border-b border-line px-4 py-4">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-ink">{t('cart')}</h2>
@@ -186,7 +186,7 @@ export default function CartDrawer({ onClose, tableSession }: CartDrawerProps) {
               type="button"
               onClick={handleConfirm}
               disabled={!canSubmit}
-              className="w-full rounded-[16px] bg-brand py-3.5 text-center font-bold text-on-brand transition-colors hover:bg-brand-29 active:scale-[0.98] disabled:opacity-40"
+              className="w-full rounded-[14px] bg-brand py-3.5 text-center font-bold text-on-brand transition-colors hover:bg-brand-29 active:scale-[0.98] disabled:opacity-40"
             >
               {submitting ? t('submitting') : L('أرسل الطلب للمطبخ', 'Send the order to the kitchen')}
             </button>

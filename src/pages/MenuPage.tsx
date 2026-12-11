@@ -393,7 +393,7 @@ export default function MenuPage() {
           put on the wall, and his name under it in the shop's blue. Text never sits on the
           food; the panel is its own surface. */}
       <section ref={heroRef} className="mx-auto w-full max-w-6xl px-4 pb-2 pt-4 sm:px-6 md:pt-6">
-        <div className="relative overflow-hidden rounded-[30px] bg-hero text-on-hero shadow-[0_18px_45px_var(--brand-glow)]">
+        <div className="relative overflow-hidden rounded-[24px] bg-hero text-on-hero shadow-[0_18px_45px_var(--brand-glow)]">
           {/* The photo he set from his own page is the first screen. Without one the poster's
               dish art stands in, and a shop with neither keeps the built-in platter. */}
           <div className="relative mx-auto h-[248px] w-full sm:h-[292px] md:absolute md:inset-y-0 md:left-0 md:h-full md:w-[48%]">

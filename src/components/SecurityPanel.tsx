@@ -211,7 +211,7 @@ export default function SecurityPanel() {
 
   return (
     <div className="space-y-2.5">
-      <div className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
+      <div className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
           <p className="flex items-center gap-2 text-[12.5px] font-bold text-white">
             <ShieldAlert className="h-4 w-4 text-c-accent" aria-hidden="true" />
@@ -291,7 +291,7 @@ export default function SecurityPanel() {
         )}
       </div>
 
-      <div className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
+      <div className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
         <details className="border-b border-white/10 last:border-b-0">
           <summary className={rowClass}>
             <div className="min-w-0 flex-1">

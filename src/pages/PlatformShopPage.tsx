@@ -489,7 +489,7 @@ export default function PlatformShopPage() {
         <ConsoleStyle />
         <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl">
           <Link to="/platform" className="text-[12px] font-bold text-c-accent">← كل المحلات</Link>
-          <p className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.045] px-4 py-6 text-center text-sm text-c-ink-muted">
+          <p className="mt-6 rounded-[24px] border border-white/10 bg-white/[0.045] px-4 py-6 text-center text-sm text-c-ink-muted">
             {deleted ?? 'المحل ده مش موجود'}
           </p>
         </div>
@@ -719,7 +719,7 @@ export default function PlatformShopPage() {
           </div>
 
           {staffRows.length > 0 && (
-            <div className={`${PANEL} mt-2.5 !rounded-[20px] !p-0 overflow-hidden`}>
+            <div className={`${PANEL} mt-2.5 !rounded-[18px] !p-0 overflow-hidden`}>
               <ul>
                 {staffRows.map((person) => {
                   const onNow = Boolean(person.last_seen && Date.parse(person.last_seen) >= hourAgo)
@@ -752,7 +752,7 @@ export default function PlatformShopPage() {
               الاشتراك
             </h2>
           </div>
-          <p className="rounded-[20px] border border-white/10 bg-white/[0.04] px-3.5 py-3 text-[12px] leading-6 text-white/55">
+          <p className="rounded-[18px] border border-white/10 bg-white/[0.04] px-3.5 py-3 text-[12px] leading-6 text-white/55">
             مفيش اشتراك متسجل للمحل ده — ولا باقة ولا دفعة ولا استحقاق.
           </p>
         </section>
@@ -768,7 +768,7 @@ export default function PlatformShopPage() {
             <span className="truncate text-[10px] text-c-ink-faint">{accountSummary}</span>
           </div>
 
-          <div className={`${PANEL} !rounded-[20px]`}>
+          <div className={`${PANEL} !rounded-[18px]`}>
             <div className="flex items-start gap-3">
               <div className="shrink-0 rounded-xl bg-white p-1.5">
                 <QRCodeSVG value={signupUrl} size={84} />
@@ -906,12 +906,12 @@ export default function PlatformShopPage() {
           </div>
 
           {faults.length === 0 ? (
-            <p className={`${PANEL} !rounded-[20px] flex items-start gap-2 text-[11.5px] leading-6 text-c-ink-muted`}>
+            <p className={`${PANEL} !rounded-[18px] flex items-start gap-2 text-[11.5px] leading-6 text-c-ink-muted`}>
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-c-accent" aria-hidden="true" />
               مفيش حاجة بايظة دلوقتي: المنيو موجود، والتوصيل شغال، والإشعارات واصلة.
             </p>
           ) : (
-            <ul className={`${PANEL} !rounded-[20px] !p-0 overflow-hidden`}>
+            <ul className={`${PANEL} !rounded-[18px] !p-0 overflow-hidden`}>
               {faults.map((fault) => (
                 <li key={fault.key} className="flex items-start gap-2 border-b border-white/10 px-3.5 py-2.5 last:border-b-0">
                   <span
@@ -931,7 +931,7 @@ export default function PlatformShopPage() {
         {/* 5. The numbers he did not ask for, folded away: revenue, averages, the best sellers. */}
         <Accordion title="الأرقام والتحليلات" summary="الإيراد والمتوسط والأكثر طلبًا وآخر 14 يوم">
         <section
-          className="pf-rise relative mb-4 overflow-hidden rounded-[32px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-5"
+          className="pf-rise relative mb-4 overflow-hidden rounded-[24px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-5"
           style={{ animationDelay: '60ms' }}
         >
           <div aria-hidden="true" className="absolute -left-10 -top-10 h-40 w-40 rounded-full border-[14px] border-c-accent-soft/20" />

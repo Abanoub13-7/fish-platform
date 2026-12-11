@@ -117,7 +117,7 @@ function ShopCard({ shop, delay }: { shop: BoardShop; delay: number }) {
   return (
     <Link
       to={`/platform/shop/${shop.id}`}
-      className="pf-rise block rounded-[22px] border border-white/10 bg-white/[0.045] p-3.5 active:bg-white/[0.08]"
+      className="pf-rise block rounded-[18px] border border-white/10 bg-white/[0.045] p-3.5 active:bg-white/[0.08]"
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center gap-3">
@@ -324,7 +324,7 @@ export default function PlatformPage() {
 
         {/* 1. The shops, and what they are doing with the platform. */}
         <section
-          className="pf-rise relative mb-3 overflow-hidden rounded-[26px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-4"
+          className="pf-rise relative mb-3 overflow-hidden rounded-[24px] border border-c-accent/25 bg-gradient-to-br from-c-bg-deep via-c-bg to-c-bg p-4"
           style={{ animationDelay: '40ms' }}
         >
           <div className="relative flex items-start justify-between gap-3">
@@ -437,7 +437,7 @@ export default function PlatformPage() {
               const issues = healthIssues(shop)
               if (issues.length === 0) return null
               return (
-                <div key={shop.id} className="rounded-[20px] border border-white/10 bg-white/[0.045] p-3.5">
+                <div key={shop.id} className="rounded-[18px] border border-white/10 bg-white/[0.045] p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-[13.5px] font-bold text-white">{shop.name_ar}</p>
                     <Link to={`/platform/shop/${shop.id}`} className="shrink-0 text-[11px] font-bold text-c-accent">
@@ -459,7 +459,7 @@ export default function PlatformPage() {
               )
             })}
             {healthyShops.length > 0 && (
-              <p className="flex items-center gap-2 rounded-[20px] border border-c-accent/25 bg-c-accent/10 px-3.5 py-3 text-[12.5px] text-c-accent-ink">
+              <p className="flex items-center gap-2 rounded-[18px] border border-c-accent/25 bg-c-accent/10 px-3.5 py-3 text-[12.5px] text-c-accent-ink">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {count(healthyShops.length)} محل مفيش عليه أي ملاحظة: منيو وبيانات وطاولات وإشعارات تمام.
               </p>

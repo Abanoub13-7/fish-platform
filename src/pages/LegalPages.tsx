@@ -96,7 +96,7 @@ function LegalShell({ title, intro, current, operator, children }: { title: stri
         <p className="mb-6 mt-1.5 text-[13px] leading-7 text-muted">{intro}</p>
         {children}
 
-        <div className="mt-8 rounded-[20px] border border-line bg-white p-4">
+        <div className="mt-8 rounded-[18px] border border-line bg-white p-4">
           <p className="mb-2.5 flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
             <Mail className="h-4 w-4 shrink-0 text-brand-strong" aria-hidden="true" />
             التواصل

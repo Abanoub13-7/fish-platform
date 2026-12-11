@@ -31,7 +31,7 @@ export default function TableCountDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="table-count-title"
-        className="w-full max-w-sm rounded-[22px] bg-white p-4 shadow-xl"
+        className="w-full max-w-sm rounded-[18px] bg-white p-4 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="table-count-title" className="font-display text-lg font-bold text-ink">

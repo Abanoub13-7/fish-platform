@@ -117,7 +117,7 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
       {error && <p className="rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2 text-[12px] font-bold text-c-danger-ink">{error}</p>}
 
       {plans !== null && plans.length === 0 && !editing && (
-        <div className={`${PANEL} !rounded-[20px] text-center`}>
+        <div className={`${PANEL} !rounded-[18px] text-center`}>
           <p className="text-[13px] font-extrabold text-white">مفيش باقات لسه</p>
           <p className="mt-1 text-[12px] leading-6 text-c-ink-muted">
             من غير باقة، المحل بيشوف صفحة اشتراك فاضية ومش بيعرف يطلب تجديد. أضف أول باقة وحدد سعرها وهل فيها طلبات.
@@ -132,7 +132,7 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
       {plans?.map((plan) => {
         const perMonth = plan.months > 0 ? plan.price_egp / plan.months : plan.price_egp
         return (
-          <div key={plan.code} className={`${PANEL} !rounded-[20px]`}>
+          <div key={plan.code} className={`${PANEL} !rounded-[18px]`}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[14px] font-extrabold text-white">{plan.name_ar}</p>
@@ -184,7 +184,7 @@ export function PlansManager({ onChanged }: { onChanged?: () => void }) {
       })}
 
       {editing && (
-        <div className={`${PANEL} !rounded-[20px]`}>
+        <div className={`${PANEL} !rounded-[18px]`}>
           <p className="text-[13px] font-extrabold text-white">{editing.original ? 'تعديل باقة' : 'باقة جديدة'}</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <label className="block">
@@ -319,7 +319,7 @@ export function ChannelsManager() {
       {error && <p className="rounded-xl border border-c-danger/30 bg-c-danger/10 px-3 py-2 text-[12px] font-bold text-c-danger-ink">{error}</p>}
 
       {channels !== null && channels.length === 0 && !editing && (
-        <div className={`${PANEL} !rounded-[20px] text-center`}>
+        <div className={`${PANEL} !rounded-[18px] text-center`}>
           <p className="text-[13px] font-extrabold text-white">مفيش طرق دفع متسجلة</p>
           <p className="mt-1 text-[12px] leading-6 text-c-ink-muted">
             المحل مش هيشوف أي رقم يحوّل عليه، ومش هيقدر يبعت إيصال. أضف طريقة واحدة على الأقل (فودافون كاش، حساب بنكي، إنستاباي).
@@ -332,7 +332,7 @@ export function ChannelsManager() {
       )}
 
       {channels?.map((channel) => (
-        <div key={channel.method} className={`${PANEL} !rounded-[20px]`}>
+        <div key={channel.method} className={`${PANEL} !rounded-[18px]`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[14px] font-extrabold text-white">{channel.label_ar || channel.method}</p>
@@ -372,7 +372,7 @@ export function ChannelsManager() {
       ))}
 
       {editing && (
-        <div className={`${PANEL} !rounded-[20px]`}>
+        <div className={`${PANEL} !rounded-[18px]`}>
           <p className="text-[13px] font-extrabold text-white">{editing.original ? 'تعديل طريقة دفع' : 'طريقة دفع جديدة'}</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <label className="block">

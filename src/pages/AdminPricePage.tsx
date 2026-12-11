@@ -130,7 +130,7 @@ export default function AdminPricePage() {
 
 function PriceCard({ entry, onUpdated }: { entry: CatalogProduct; onUpdated: (row: CatalogRow) => void }) {
   return (
-    <article className="rounded-[22px] border border-c-ink-soft bg-white p-4 shadow-[0_8px_24px_rgba(56,44,24,0.05)]">
+    <article className="rounded-[18px] border border-c-ink-soft bg-white p-4 shadow-[0_8px_24px_rgba(56,44,24,0.05)]">
       <p className="mb-1 text-[11px] font-bold text-[#a86028]">{entry.category_name}{entry.subcategory_name ? ` · ${entry.subcategory_name}` : ''}</p>
       <h2 className="mb-4 text-base font-bold">{entry.product_name}</h2>
       <div className="space-y-2">

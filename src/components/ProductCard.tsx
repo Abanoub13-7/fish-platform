@@ -167,7 +167,7 @@ function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <article ref={cardRef} className="min-w-0 scroll-mb-[calc(5.2rem+env(safe-area-inset-bottom))] scroll-mt-36 overflow-hidden rounded-[16px] border border-line bg-white shadow-[0_5px_16px_rgba(56,44,24,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(56,44,24,0.09)] motion-reduce:transition-none">
+    <article ref={cardRef} className="min-w-0 scroll-mb-[calc(5.2rem+env(safe-area-inset-bottom))] scroll-mt-36 overflow-hidden rounded-[14px] border border-line bg-white shadow-[0_5px_16px_rgba(56,44,24,0.05)] transition-shadow duration-200 hover:shadow-[0_8px_20px_rgba(56,44,24,0.09)] motion-reduce:transition-none">
       <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="flex w-full items-stretch gap-3 px-3 py-3 text-right">
         {/* Every row carries the same square on the same edge, at the same size: a dish with a
             photo shows the photo, a dish without one shows the shop's own blue tile with the

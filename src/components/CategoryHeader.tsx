@@ -53,7 +53,7 @@ export default function CategoryHeader({ category, priority = false }: { categor
           )}
         </div>
       </div>
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[22px] bg-hero shadow-[0_10px_28px_rgba(16,44,110,0.12)] sm:aspect-[16/5] sm:max-h-[240px]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[18px] bg-hero shadow-[0_10px_28px_rgba(16,44,110,0.12)] sm:aspect-[16/5] sm:max-h-[240px]">
         <img
           src={photo}
           srcSet={small ? `${small} 640w, ${photo} 1200w` : undefined}

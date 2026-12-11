@@ -34,7 +34,7 @@ export default function ReviewOrderDialog({ displayCode, busy, error, onClose, o
 
   return (
     <div dir="rtl" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-3 pb-3 sm:items-center sm:pb-0" role="dialog" aria-modal="true" aria-labelledby="review-order-title">
-      <div className="w-full max-w-sm rounded-[22px] border border-white/10 bg-c-bg-deep p-4 shadow-xl">
+      <div className="w-full max-w-sm rounded-[18px] border border-white/10 bg-c-bg-deep p-4 shadow-xl">
         <h2 id="review-order-title" className="text-[15px] font-extrabold text-c-ink">
           إلغاء الطلب <span dir="ltr" className="text-c-danger-ink">{displayCode}</span>
         </h2>
