@@ -146,7 +146,7 @@ export default function ConsoleHubPage() {
     if (!known) return setTestNote('معرفناش نقرا أجهزة المحل. جرّب تاني.')
     if (!known.configured) return setTestNote('الإشعارات مش متظبطة على السيرفر، فمفيش إشعار هيتابع.')
     if (known.devices === 0) {
-      return setTestNote('مفيش أجهزة متسجلة، فمفيش جهاز هيوصله الإشعار. فعّل التنبيهات من الجرس اللي فوق الأول.')
+      return setTestNote('فعّل التنبيهات من الجرس اللي فوق، وبعدها جرّب الإشعار تاني.')
     }
     setTesting(true)
     try {
