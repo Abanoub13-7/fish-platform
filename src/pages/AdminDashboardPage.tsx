@@ -242,7 +242,7 @@ export default function AdminDashboardPage() {
       <ConsoleStyle />
       <ConsoleGlow />
       <StaffNav admin={admin} role={role} />
-      <div className="relative z-10 mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl pt-4">
+      <div className="relative z-10 mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl pt-4">
         {copy.offline && (
           <OfflineBanner
             offline

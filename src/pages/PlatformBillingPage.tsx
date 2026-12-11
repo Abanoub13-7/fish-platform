@@ -264,7 +264,7 @@ export default function PlatformBillingPage() {
     <div dir="rtl" className={CONSOLE_PAGE}>
       <ConsoleStyle />
       <ConsoleGlow />
-      <div className="relative mx-auto w-full max-w-3xl lg:max-w-4xl">
+      <div className="relative mx-auto w-full max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl">
         <div className="mb-3 flex items-center justify-between gap-3">
           <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-c-accent">
             ← لوحة المنصة

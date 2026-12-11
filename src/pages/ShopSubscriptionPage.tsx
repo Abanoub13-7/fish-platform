@@ -223,7 +223,7 @@ export default function ShopSubscriptionPage() {
       <ConsoleStyle />
       <ConsoleGlow />
       <StaffNav admin={platformAdmin} role={role} />
-      <div className="relative z-10 mx-auto w-full max-w-3xl lg:max-w-4xl pt-4">
+      <div className="relative z-10 mx-auto w-full max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl pt-4">
         <PageHeader
           icon={<Banknote className="h-4 w-4" aria-hidden="true" />}
           title="الاشتراك والدفع"

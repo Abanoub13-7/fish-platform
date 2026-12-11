@@ -290,7 +290,7 @@ export default function PlatformPage() {
       <ConsoleStyle />
       <ConsoleGlow />
 
-      <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl">
+      <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl">
         <header className="pf-rise mb-4 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={BRAND.badge} alt="fish-menu" className="brand-badge h-12 w-12 shrink-0" />
@@ -354,7 +354,7 @@ export default function PlatformPage() {
         </section>
 
         {/* 2. Four things he may have to act on today. */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Tile
             label="اشتراكات محتاجة متابعة"
             value={count(subsNeedAttention)}

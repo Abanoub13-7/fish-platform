@@ -487,7 +487,7 @@ export default function PlatformShopPage() {
     return (
       <div dir="rtl" className={CONSOLE_PAGE}>
         <ConsoleStyle />
-        <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl">
+        <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl">
           <Link to="/platform" className="text-[12px] font-bold text-c-accent">← كل المحلات</Link>
           <p className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.045] px-4 py-6 text-center text-sm text-c-ink-muted">
             {deleted ?? 'المحل ده مش موجود'}
@@ -624,7 +624,7 @@ export default function PlatformShopPage() {
       <ConsoleStyle />
       <ConsoleGlow />
 
-      <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl">
+      <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl">
         <div className="flex items-center justify-between gap-3">
           <Link to="/platform" className="inline-flex items-center gap-1 text-[12px] font-bold text-c-accent">
             ← كل المحلات
