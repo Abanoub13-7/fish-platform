@@ -84,11 +84,10 @@ function cookiesFrom(headers: Headers): string[] {
 async function handle(request: Request): Promise<Response> {
   try {
     return await forward(request)
-  } catch (error) {
-    // Loud and readable while this route is being proven; the page then shows a failure
-    // instead of an empty list. Nothing secret is in here.
-    const detail = error instanceof Error ? `${error.message}\n${(error.stack ?? '').split('\n').slice(0, 4).join('\n')}` : String(error)
-    return new Response(JSON.stringify({ message: 'proxy-crashed', detail }), {
+  } catch {
+    // Loud, and nothing more than the failure itself: the page shows a failure instead of
+    // an empty list, and no internal detail is handed to a visitor.
+    return new Response(JSON.stringify({ message: 'proxy-crashed', code: 500 }), {
       status: 500,
       headers: { 'content-type': 'application/json' },
     })
