@@ -17,6 +17,7 @@ import OfflineBanner from '../components/OfflineBanner'
 import { loadAdminSnapshot, useAdminCopy } from '../lib/adminCache'
 import { amIPlatformAdmin, shopAccess, staffList, type ShopRole } from '../lib/staff'
 import { useShop, useShopOrdersEnabled, useShopPath } from '../context/ShopContext'
+import { useShopPlan } from '../components/PlanNotIncluded'
 import { backend } from '../backend'
 import { getDeliveryOrderInfo } from '../lib/delivery'
 import { listOrders, listOrderArchive } from '../lib/orders'
@@ -48,6 +49,9 @@ export default function ConsoleHubPage() {
   const p = useShopPath()
   // A menu-only plan: the console says so where the owner starts his day, with the way out.
   const ordersEnabled = useShopOrdersEnabled()
+  // A tile for a part the plan does not include leads to a locked screen: the hub is the
+  // list of what the owner can actually open, so the plan takes its rows out of the list.
+  const plan = useShopPlan()
   const shop = useShop()
   const [role, setRole] = useState<ShopRole | null>(null)
   const [admin, setAdmin] = useState(false)
@@ -123,7 +127,7 @@ export default function ConsoleHubPage() {
   if (checking) return <Centered>جارِ التحقق من الدخول...</Centered>
   if (!allowed) return <Centered>الشاشة دي لصاحب المحل أو المدير.</Centered>
 
-  const rows: HubRow[] = [
+  const rows = ([
     {
       key: 'overview',
       path: 'admin/overview',
@@ -169,7 +173,11 @@ export default function ConsoleHubPage() {
       icon: Users,
       badge: counts.staff !== undefined ? { text: `${count(counts.staff)} حساب`, tone: 'quiet' } : undefined,
     },
-  ]
+  ] satisfies HubRow[]).filter((row) => {
+    if (row.key === 'all') return ordersEnabled
+    if (row.key === 'overview') return plan?.overview !== false
+    return true
+  })
 
   return (
     <div dir="rtl" className={`${CONSOLE_PAGE} pf-console`}>
