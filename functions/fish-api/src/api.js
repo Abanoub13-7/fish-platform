@@ -1846,6 +1846,10 @@ async function maySeeReceipts(db, shopId, userId) {
   await requireRole(db, shopId, userId, MANAGE_ROLES)
 }
 
+function receiptShopKey(shopId) {
+  return String(shopId ?? '').replace(/[^A-Za-z0-9]/g, '')
+}
+
 function receiptShopFromPath(path) {
   const text = String(path ?? '')
   if (!text.startsWith(RECEIPT_PREFIX)) return null
@@ -1867,7 +1871,9 @@ async function shopSaveReceipt(db, { p_shop_id, p_data_base64, p_mime, p_filenam
   const mime = String(p_mime ?? '').toLowerCase()
   const extension = RECEIPT_TYPES[mime]
   if (!extension) throw new ApiError('bad-type', 'الملف لازم يكون صورة أو PDF.')
-  const fileId = `receipt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  // The id carries the shop it belongs to. A receipt is then bound to its shop by the
+  // file itself, not by the path a caller sends in.
+  const fileId = `receipt-${receiptShopKey(shopId)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   await db.saveFile(RECEIPT_BUCKET, fileId, data, mime, `${fileId}.${extension}`)
   return { path: `${RECEIPT_PREFIX}${shopId}/${fileId}.${extension}`, mime }
 }
@@ -1877,9 +1883,24 @@ async function shopReadReceipt(db, { p_path, user_id }) {
   const path = String(p_path ?? '')
   const shopId = receiptShopFromPath(path)
   if (!shopId) throw new ApiError('not-found', 'الإيصال مش موجود.')
-  await maySeeReceipts(db, shopId, user_id)
   const name = path.slice(RECEIPT_PREFIX.length + shopId.length + 1)
   const fileId = name.replace(/\.[a-z0-9]+$/i, '')
+  // The path is written by the caller, so it proves nothing on its own. The file must be
+  // this shop's: either its id was minted with the shop inside it, or a payment row of this
+  // same shop points at this exact path. Otherwise a member of one shop could read another
+  // shop's receipt by putting his own shop's name in front of their file id.
+  const boundToShop = fileId.startsWith(`receipt-${receiptShopKey(shopId)}-`)
+  if (!boundToShop) {
+    const rows = await db.list('subscription_payments', [
+      { method: 'equal', attribute: 'proof_path', values: [path] },
+      { method: 'limit', values: [1] },
+    ])
+    const owner = rows[0]
+    if (!owner || String(owner.shop_id) !== String(shopId)) {
+      throw new ApiError('not-found', 'الإيصال مش موجود.')
+    }
+  }
+  await maySeeReceipts(db, shopId, user_id)
   const extension = (name.split('.').pop() ?? '').toLowerCase()
   const mime = Object.entries(RECEIPT_TYPES).find(([, ext]) => ext === extension)?.[0] ?? 'image/jpeg'
   const base64 = await db.readFile(RECEIPT_BUCKET, fileId)
