@@ -82,6 +82,20 @@ function cookiesFrom(headers: Headers): string[] {
 }
 
 async function handle(request: Request): Promise<Response> {
+  try {
+    return await forward(request)
+  } catch (error) {
+    // Loud and readable while this route is being proven; the page then shows a failure
+    // instead of an empty list. Nothing secret is in here.
+    const detail = error instanceof Error ? `${error.message}\n${(error.stack ?? '').split('\n').slice(0, 4).join('\n')}` : String(error)
+    return new Response(JSON.stringify({ message: 'proxy-crashed', detail }), {
+      status: 500,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+}
+
+async function forward(request: Request): Promise<Response> {
   const url = new URL(request.url)
   // The rewrite hands the rest of the path over as ?__p=…; the API's own query string is
   // kept as it is, because Appwrite reads it.
