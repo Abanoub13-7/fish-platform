@@ -65,6 +65,8 @@ const ORDER_LAYER = new Set([
   'my_shops',
   'am_i_platform_admin',
   'staff_list',
+  'shop_notices',
+  'shop_notice_read',
   'staff_add',
   'staff_set_role',
   'staff_remove',
