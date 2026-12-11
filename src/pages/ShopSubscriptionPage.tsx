@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BadgeCheck, Banknote, Clock, RefreshCw, Send, X } from 'lucide-react'
+import { BadgeCheck, Banknote, CalendarCheck, Clock, Eye, RefreshCw, Send, ShoppingBag, X, type LucideIcon } from 'lucide-react'
 import StaffNav from '../components/StaffNav'
 import { CONSOLE_PAGE, ConsoleGlow, ConsoleStyle, PageHeader, PANEL } from '../components/console'
 import { getBaristaSession } from '../lib/baristaAuth'
@@ -13,12 +13,14 @@ import {
   dayMonth,
   PLAN_ACTION_LABEL,
   planPrice,
+  planQuote,
   requestSubscription,
   shopBillingOverview,
   subscriptionProofUrl,
   uploadSubscriptionProof,
   type BillingOverview,
   type PaymentChannel,
+  type PlanQuote,
   type SubscriptionStatus,
 } from '../lib/platform'
 
@@ -62,6 +64,25 @@ function egp(value: number | string | null | undefined): string {
   return `${planPrice(value)} جنيه`
 }
 
+/** One mark per plan, the same shape and the same place on every card, so «منيو» and
+ *  «أوردر» and «أوردر سنوي» are told apart at a glance instead of read twice. */
+const PLAN_LOOK: Record<string, { icon: LucideIcon; label: string; tone: string }> = {
+  menu: { icon: Eye, label: 'منيو للعرض', tone: 'border-c-ink-muted/40 bg-c-ink-muted/10 text-c-ink-muted' },
+  orders_monthly: { icon: ShoppingBag, label: 'طلبات شهري', tone: 'border-c-accent/50 bg-c-accent/15 text-c-accent' },
+  orders_yearly: { icon: CalendarCheck, label: 'سنة كاملة', tone: 'border-c-success/50 bg-c-success/15 text-c-success' },
+}
+
+function PlanBadge({ code, className = '' }: { code: string; className?: string }) {
+  const look = PLAN_LOOK[code] ?? { icon: BadgeCheck, label: 'باقة', tone: 'border-c-line bg-c-panel text-c-ink-muted' }
+  const Icon = look.icon
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold leading-5 ${look.tone} ${className}`}>
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {look.label}
+    </span>
+  )
+}
+
 function day(value: string | null | undefined): string {
   if (!value) return '—'
   const clean = String(value).slice(0, 10)
@@ -87,6 +108,8 @@ export default function ShopSubscriptionPage() {
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [proof, setProof] = useState<File | null>(null)
+  const [quote, setQuote] = useState<PlanQuote | null>(null)
+  const [confirmSwitch, setConfirmSwitch] = useState(false)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -134,6 +157,19 @@ export default function ShopSubscriptionPage() {
 
   const pending = data?.pending ?? null
   const chosen = data?.plans.find((plan) => plan.code === planCode) ?? null
+
+  // What the move costs, straight from the server, whenever another plan is picked.
+  useEffect(() => {
+    let cancelled = false
+    setConfirmSwitch(false)
+    if (!planCode || !data?.plan || planCode === data.plan.code) { setQuote(null); return }
+    planQuote(shop.id, planCode)
+      .then((result) => { if (!cancelled) setQuote(result) })
+      .catch(() => { if (!cancelled) setQuote(null) })
+    return () => { cancelled = true }
+  }, [planCode, data?.plan?.code, shop.id])
+
+  const switching = Boolean(quote?.switching)
 
   async function openProof(path: string | null | undefined) {
     if (!path) return
@@ -361,6 +397,13 @@ export default function ShopSubscriptionPage() {
                   : 'تقدر تطلب باقة من هنا في أي وقت.'}
             </p>
 
+            {(data?.plans ?? []).length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                <span className="text-[11px] font-extrabold text-c-ink-muted">علامة كل باقة:</span>
+                {(data?.plans ?? []).map((plan) => <PlanBadge key={`legend-${plan.code}`} code={plan.code} />)}
+              </div>
+            )}
+
             <div className="mt-3 grid gap-2">
               {(data?.plans ?? []).map((plan) => {
                 const active = plan.code === planCode
@@ -374,6 +417,12 @@ export default function ShopSubscriptionPage() {
                       active ? 'border-c-accent bg-c-accent/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
                     }`}
                   >
+                    <span className="mb-1.5 flex items-center justify-between gap-2">
+                      <PlanBadge code={plan.code} />
+                      {data?.plan?.code === plan.code && (
+                        <span className="text-[10px] font-extrabold text-c-ink-muted">باقتك الحالية</span>
+                      )}
+                    </span>
                     <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="text-[13px] font-extrabold text-c-ink">{plan.name_ar}</span>
                       <span className="text-[13px] font-extrabold text-c-accent"><span dir="ltr">{egp(plan.price_egp)}</span></span>
@@ -399,6 +448,22 @@ export default function ShopSubscriptionPage() {
                 </p>
               )}
             </div>
+
+            {switching && quote && (
+              <div className="mt-3 rounded-2xl border border-c-accent/40 bg-c-accent/[0.07] px-3.5 py-3">
+                <p className="text-[12px] font-extrabold text-c-accent-ink">الانتقال من {quote.current_plan_name_ar} إلى {quote.plan_name_ar}</p>
+                <ul className="mt-2 space-y-1 text-[12px] leading-6 text-c-ink-soft">
+                  <li className="flex items-center justify-between gap-2"><span>سعر {quote.plan_name_ar}</span><span dir="ltr" className="font-extrabold text-c-ink">{egp(quote.price_egp)}</span></li>
+                  <li className="flex items-center justify-between gap-2"><span>المتبقي في {quote.current_plan_name_ar} ({quote.days_left} يوم)</span><span dir="ltr" className="font-extrabold text-c-ink">- {egp(quote.credit_egp)}</span></li>
+                  <li className="flex items-center justify-between gap-2 border-t border-white/10 pt-1"><span className="font-extrabold text-c-ink">اللي هتدفعه دلوقتي</span><span dir="ltr" className="text-[13px] font-extrabold text-c-accent">{egp(quote.payable_egp)}</span></li>
+                </ul>
+                <p className="mt-1.5 text-[11px] font-bold leading-5 text-c-ink-muted">
+                  الباقة الجديدة تبدأ النهارده وتنتهي {day(quote.period_end)}
+                  {quote.extra_days > 0 ? `، وزدنا لك ${quote.extra_days} يوم من فرق السعر` : ''}.
+                  {' '}باقتك الحالية شغالة زي ما هي لحد ما المنصة تأكد التحويل.
+                </p>
+              </div>
+            )}
 
             {(data?.channels ?? []).length > 0 && (
               <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
@@ -447,15 +512,43 @@ export default function ShopSubscriptionPage() {
                   className="w-full rounded-xl border border-white/15 bg-c-bg/60 px-3 py-2 text-[12px] font-bold text-c-ink placeholder:text-c-ink-faint"
                 />
               </label>
-              <button
-                type="button"
-                onClick={() => void submit()}
-                disabled={busy || !chosen || !reference.trim()}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13px] font-extrabold text-c-bg disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" aria-hidden="true" />
-                {busy ? 'بيبعت...' : chosen ? `ابعت طلب ${chosen.name_ar}` : 'اختار باقة'}
-              </button>
+              {confirmSwitch && quote ? (
+                <div className="rounded-xl border border-c-accent/50 bg-c-accent/[0.08] px-3 py-2.5">
+                  <p className="text-[12px] font-extrabold leading-6 text-c-ink">
+                    متأكد؟ هتنتقل من {quote.current_plan_name_ar} لـ{quote.plan_name_ar} وتدفع <span dir="ltr">{egp(quote.payable_egp)}</span>،
+                    والباقة الجديدة تبدأ {day(quote.period_start)} وتنتهي {day(quote.period_end)}.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void submit()}
+                      disabled={busy}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[12px] font-extrabold text-c-bg disabled:opacity-40"
+                    >
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                      {busy ? 'بيبعت...' : 'أكد الانتقال'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSwitch(false)}
+                      disabled={busy}
+                      className="inline-flex min-h-10 items-center justify-center rounded-xl border border-white/15 px-4 text-[12px] font-extrabold text-c-ink-soft disabled:opacity-40"
+                    >
+                      رجوع
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { if (switching) setConfirmSwitch(true); else void submit() }}
+                  disabled={busy || !chosen || !reference.trim()}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-c-accent px-4 text-[13px] font-extrabold text-c-bg disabled:opacity-40"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  {busy ? 'بيبعت...' : switching ? 'راجع الانتقال' : chosen ? `ابعت طلب ${chosen.name_ar}` : 'اختار باقة'}
+                </button>
+              )}
             </div>
           </div>
         )}

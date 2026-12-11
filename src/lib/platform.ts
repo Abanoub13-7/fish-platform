@@ -810,6 +810,32 @@ export async function shopBillingOverview(shopId: string): Promise<BillingOvervi
   return (data ?? null) as BillingOverview | null
 }
 
+/** What a move to another plan costs today, worked out by the server, not by the page. */
+export interface PlanQuote {
+  kind: PlanAction
+  switching: boolean
+  plan_code: string
+  plan_name_ar: string
+  price_egp: number
+  months: number
+  /** The unused part of the plan the shop is on, in EGP. */
+  credit_egp: number
+  /** What is left to pay after the credit comes off. */
+  payable_egp: number
+  period_start: string
+  period_end: string
+  days_left: number
+  extra_days: number
+  current_plan_code: string | null
+  current_plan_name_ar: string | null
+}
+
+export async function planQuote(shopId: string, planCode: string): Promise<PlanQuote> {
+  const { data, error } = await backend.call('shop_plan_quote', { p_shop_id: shopId, p_plan_code: planCode })
+  if (error) throw new Error(error.message)
+  return data as PlanQuote
+}
+
 /** The shop owner asks to renew. The price comes from the plan row, never from the page. */
 export async function requestSubscription(
   shopId: string,

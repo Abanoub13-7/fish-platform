@@ -1208,6 +1208,78 @@ function planKind(sub, plan) {
   return num(plan.price_egp) >= num(sub.last_amount_egp ?? 0) ? 'upgrade' : 'downgrade'
 }
 
+/** What moving to another plan costs on this day.
+ *
+ *  The unused part of the plan the shop is on is money already paid, so it comes off the
+ *  price of the new plan instead of being lost. The new period starts the day of the move
+ *  and runs for the new plan's own months. If the unused part is worth more than the new
+ *  plan (a move down), nothing is charged now and the surplus is given as extra days on
+ *  the new plan: the shop keeps what it paid for, and the platform never owes cash back.
+ *  A plain renewal is not a switch: it keeps the old rule, where the new period starts
+ *  after the current one ends.
+ */
+function planSwitchQuote(sub, currentPlan, nextPlan, today) {
+  const DAY = 86400000
+  const price = num(nextPlan?.price_egp)
+  const months = Math.max(1, Math.floor(num(nextPlan?.months ?? 1)))
+  const dueOn = dayOnly(sub?.due_on)
+  const paidOn = dayOnly(sub?.last_paid_on)
+  let periodDays = 0
+  let daysLeft = 0
+  let credit = 0
+  if (sub?.plan_code && currentPlan && dueOn && paidOn) {
+    const start = Date.parse(`${paidOn}T00:00:00Z`)
+    const end = Date.parse(`${dueOn}T00:00:00Z`)
+    const now = Date.parse(`${today}T00:00:00Z`)
+    periodDays = Math.max(1, Math.round((end - start) / DAY))
+    daysLeft = Math.max(0, Math.round((end - now) / DAY))
+    const paid = num(sub.last_amount_egp ?? currentPlan.price_egp)
+    credit = Math.round((paid * Math.min(daysLeft, periodDays)) / periodDays)
+  }
+  const payable = Math.max(0, Math.round(price - credit))
+  const surplus = Math.max(0, credit - Math.round(price))
+  const dailyRate = months > 0 ? price / (months * 30.4375) : 0
+  const extraDays = surplus > 0 && dailyRate > 0 ? Math.floor(surplus / dailyRate) : 0
+  const end = new Date(`${today}T00:00:00Z`)
+  end.setUTCMonth(end.getUTCMonth() + months)
+  if (extraDays > 0) end.setUTCDate(end.getUTCDate() + extraDays)
+  return {
+    price, months, credit, payable, surplus, extraDays,
+    period_days: periodDays, days_left: daysLeft,
+    period_start: today, period_end: end.toISOString().slice(0, 10),
+  }
+}
+
+/** The same numbers the request would be filed with, without filing anything. */
+async function shopPlanQuote(db, { shop_id, plan_code, user_id }) {
+  await requireRole(db, shop_id, user_id, null)
+  const next = await db.get('subscription_plans', String(plan_code ?? ''))
+  if (!next) throw new ApiError('plan-not-found', 'الباقة مش موجودة.')
+  const sub = await db.get('shop_subscriptions', String(shop_id))
+  const current = sub?.plan_code ? await db.get('subscription_plans', String(sub.plan_code)) : null
+  const today = tradingDate()
+  const switching = Boolean(sub?.plan_code) && String(next.code) !== String(sub.plan_code)
+  const kind = planKind(sub, next)
+  if (!switching) {
+    const months = Math.max(1, Math.floor(num(next.months ?? 1)))
+    const window = renewalWindow(sub, today, months)
+    return {
+      kind, switching: false, plan_code: String(next.code), plan_name_ar: String(next.name_ar ?? ''),
+      price_egp: num(next.price_egp), months, credit_egp: 0, payable_egp: num(next.price_egp),
+      period_start: window.start, period_end: window.end, days_left: window.carried, extra_days: 0,
+      current_plan_code: sub?.plan_code ?? null, current_plan_name_ar: current ? String(current.name_ar ?? '') : null,
+    }
+  }
+  const q = planSwitchQuote(sub, current, next, today)
+  return {
+    kind, switching: true, plan_code: String(next.code), plan_name_ar: String(next.name_ar ?? ''),
+    price_egp: q.price, months: q.months, credit_egp: q.credit, payable_egp: q.payable,
+    period_start: q.period_start, period_end: q.period_end, days_left: q.days_left,
+    extra_days: q.extraDays, current_plan_code: sub?.plan_code ?? null,
+    current_plan_name_ar: current ? String(current.name_ar ?? '') : null,
+  }
+}
+
 async function shopBilling(db, { shop_id, user_id }) {
   await requireRole(db, shop_id, user_id, null)
   const sub = await db.get('shop_subscriptions', String(shop_id))
@@ -1430,15 +1502,23 @@ async function shopRequestSubscription(db, { shop_id, plan_code, method, referen
   const sub = await db.get('shop_subscriptions', String(shop_id))
   const today = tradingDate()
   const months = Math.max(1, Math.floor(num(plan.months ?? 1)))
-  const window = renewalWindow(sub, today, months)
   const kind = planKind(sub, plan)
+  // A move between plans credits the unused part of the current one; a renewal or a first
+  // plan keeps the old rule and starts after the current period.
+  const switching = Boolean(sub?.plan_code) && String(plan.code) !== String(sub.plan_code)
+  const currentPlan = switching ? await db.get('subscription_plans', String(sub.plan_code)) : null
+  const switchQuote = switching ? planSwitchQuote(sub, currentPlan, plan, today) : null
+  const window = switchQuote
+    ? { start: switchQuote.period_start, end: switchQuote.period_end, carried: 0 }
+    : renewalWindow(sub, today, months)
+  const amount = switchQuote ? switchQuote.payable : num(plan.price_egp)
   const proof = proof_path ? String(proof_path).slice(0, 500) : null
   const all = await db.list('subscription_payments', [{ method: 'orderDesc', attribute: 'payment_id' }, { method: 'limit', values: [1] }])
   const nextId = num(all[0]?.payment_id ?? 0) + 1
   const email = await userEmail(db, user_id)
   await db.create('subscription_payments', newId(), {
     payment_id: nextId, shop_id: String(shop_id), status: 'pending',
-    amount_egp: num(plan.price_egp), plan_code: String(plan_code), months,
+    amount_egp: amount, plan_code: String(plan_code), months,
     kind, method: method ? String(method) : null, reference: reference ? String(reference) : null,
     note: note ? String(note) : null, proof_path: proof, requested_by_email: email,
     previous_plan_code: sub?.plan_code ?? null,
@@ -1446,9 +1526,13 @@ async function shopRequestSubscription(db, { shop_id, plan_code, method, referen
     requested_at: new Date().toISOString(),
   })
   return {
-    payment_id: nextId, status: 'pending', plan_code: String(plan_code), amount_egp: num(plan.price_egp),
+    payment_id: nextId, status: 'pending', plan_code: String(plan_code), amount_egp: amount,
     months, kind, carried_days: window.carried, period_start: window.start, period_end: window.end,
     proof_path: proof,
+    credit_egp: switchQuote ? switchQuote.credit : 0,
+    plan_price_egp: num(plan.price_egp),
+    extra_days: switchQuote ? switchQuote.extraDays : 0,
+    current_plan_code: sub?.plan_code ?? null,
   }
 }
 
@@ -3544,6 +3628,7 @@ const HANDLERS = {
   platform_shop_subscription_history: platformShopSubscriptionHistory,
   platform_update_shop: platformUpdateShop,
   shop_request_subscription: shopRequestSubscription,
+  shop_plan_quote: shopPlanQuote,
   shop_cancel_subscription_request: shopCancelSubscriptionRequest,
   admin_patch_delivery_settings: patchDeliverySettings,
   public_delivery_settings: publicDeliverySettings,
