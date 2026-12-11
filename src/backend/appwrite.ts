@@ -19,7 +19,18 @@ import type { Backend, MfaApi, PushInput, PushSubscriptionRow, Result, Session, 
 import { AuthError } from './types'
 import { tradingDate } from '../lib/tradingDate'
 
-const ENDPOINT = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ?? ''
+/**
+ * The API answers on this site's own domain: `/v1/*` is a Vercel rewrite to Appwrite.
+ *
+ * That is not cosmetic. The Appwrite endpoint is a third-party domain, and a browser that
+ * blocks third-party cookies (Safari on iOS, and Chrome's own mode) then cannot keep a
+ * session: the owner signs in, the next read finds nobody, and the console sends him back
+ * to the login page. Through this path the cookie belongs to the site itself, so it is
+ * kept. `VITE_APPWRITE_ENDPOINT` still wins when it is set, which is the way back.
+ */
+const ENDPOINT =
+  (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined) ||
+  (typeof window !== 'undefined' ? `${window.location.origin}/v1` : '')
 const PROJECT_ID = (import.meta.env.VITE_APPWRITE_PROJECT_ID as string | undefined) ?? ''
 const DATABASE_ID = (import.meta.env.VITE_APPWRITE_DATABASE_ID as string | undefined) ?? 'fish'
 
