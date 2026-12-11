@@ -79,7 +79,7 @@ export default function StoreInfo() {
           )}
 
           {shop?.name_en ? (
-            <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.18em] text-on-brand/85">{shop.name_en}</p>
+            <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.18em] text-c-ink-muted">{shop.name_en}</p>
           ) : null}
         </div>
       </div>
